@@ -80,6 +80,7 @@ export function InventorySheet({ skuId, onClose }: Props) {
 
           <InventoryAdjustForm key={detail.id} skuId={detail.id} stock={detail.stock} />
 
+
           {/* <section className="border-t pt-4">
             <h3 className="mb-1 text-sm font-semibold">ล่าสุด</h3>
             {detail.recentMovements.length > 0 ? (
