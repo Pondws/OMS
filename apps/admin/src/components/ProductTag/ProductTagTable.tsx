@@ -92,7 +92,7 @@ function ProductTagTableComp() {
   }
 
   return (
-<div className="flex h-full flex-col overflow-hidden p-4">
+    <div className="flex h-full flex-col overflow-hidden p-4">
       <Header
         title={PRODUCT_TAG.name}
         actionButton={
@@ -168,23 +168,3 @@ function ProductTagTableComp() {
 }
 
 export const ProductTagTable = memo(ProductTagTableComp)
-
-
-// const {
-//   mutate,
-// } = useMutation({
-//   mutationFn: (id: string) => productTagApi.deleteByID(id),
-//   onSuccess: () => queryClient.invalidateQueries({ queryKey: ["product-tag"] })
-// })
-
-{/* <Table
-        rows={rows}
-        columns={PRODUCT_TAG.columns({
-          onEdit: (id) => router.push(`${PRODUCT_TAG.path('edit')}/${id}`),
-          onDelete: (id) => mutate(id),
-        })}
-        loading={isFetching}
-        totalRows={totalRows}
-        height={height}
-        onRowClick={(row) => router.push(`${PRODUCT_TAG.path('edit')}/${row?.id}`)}
-      /> */}

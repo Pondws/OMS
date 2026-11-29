@@ -32,7 +32,7 @@ function ProductVariantTableComp() {
   const { data } = useQuery({
     queryKey: PRODUCT_VARIANT.queryKey.list(params),
     queryFn: () => productVariantApi.getAll(params),
-    placeholderData: keepPreviousData, // ตอนเปลี่ยนหน้า ตารางไม่กระพริบว่าง
+    placeholderData: keepPreviousData,
   })
 
   const changePage = (page: number, limit: number) => {
@@ -41,7 +41,7 @@ function ProductVariantTableComp() {
   }
 
   return (
-    <div className="overflow-hidden p-4">
+    <div className="flex h-full flex-col overflow-hidden p-4">
       <Header
         title={PRODUCT_VARIANT.name}
         actionButton={
