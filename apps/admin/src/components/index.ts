@@ -12,6 +12,7 @@ export * from './Autocomplete'
 export * from './Select'
 export * from './Sortable'
 export * from './ImageUpload'
+export * from './SideSheet'
 
 export * from './ProductTag'
 export * from './ProductVariant'

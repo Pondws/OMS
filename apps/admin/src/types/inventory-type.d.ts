@@ -2,6 +2,7 @@ import { Status } from "types"
 
 export namespace InventoryType {
   export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK"
+  export type AdjustType = "RESTOCK" | "DAMAGED" | "COUNT"
 
   export interface Item {
     id: string                 // skuId
@@ -21,4 +22,18 @@ export namespace InventoryType {
   //   categoryId?: string
   //   stockStatus?: "all" | "low" | "out"
   // }
+
+  export interface AdjustBody {
+    skuId: string
+    type: AdjustType
+    quantity: number
+    note?: string
+  }
+
+  export interface AdjustResult {
+    skuId: string
+    stock: number
+    stockStatus: StockStatus
+    movement: Movement
+  }
 }
