@@ -56,13 +56,78 @@ import { authApi } from 'apis'
 import { toast } from 'sonner'
 import { useMe } from 'hooks'
 
+type MenuItem = (typeof LAYOUT_OPTIONS)[number]["menus"][number]
+
+function CollapsedSubMenu({
+  menu,
+  segment,
+  isParentActive,
+}: {
+  menu: MenuItem
+  segment: string | null
+  isParentActive: boolean
+}) {
+  return (
+    <SidebarMenuItem>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<SidebarMenuButton isActive={isParentActive} />}
+        >
+          {menu.icon && <menu.icon strokeWidth={isParentActive ? 2.5 : 2} />}
+          <span>{menu.title}</span>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent side="right" align="start" sideOffset={16} className="min-w-42">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{menu.title}</DropdownMenuLabel>
+            {menu.items?.map((item) => {
+              const isActive = item.id === segment
+              return (
+                <DropdownMenuItem
+                  key={item.id}
+                  render={<Link href={item.url} />}
+                  className={isActive ? "bg-accent font-medium" : ""}
+                >
+                  <item.icon strokeWidth={isActive ? 2.5 : 2} />
+                  {item.title}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SidebarMenuItem>
+  )
+}
+
 export function Sidebar() {
   const router = useRouter()
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
+  const isIconMode = state === "collapsed" && !isMobile
   const { data } = useMe()
   const segment = useSelectedLayoutSegment()
   const queryClient = useQueryClient()
-  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({})
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>(() => {
+    const parentId = findParentMenuId(segment)
+    return parentId ? { [parentId]: true } : {}
+  })
+
+  function findParentMenuId(segment: string | null) {
+    if (!segment) return undefined
+    return LAYOUT_OPTIONS.flatMap((g) => g.menus).find(
+      (m) => m.id === segment || m.items?.some((i) => i.id === segment)
+    )?.id
+  }
+
+
+  const [prevSegment, setPrevSegment] = useState(segment)
+  if (segment !== prevSegment) {
+    setPrevSegment(segment)
+    const parentId = findParentMenuId(segment)
+    if (parentId && !openMenus[parentId]) {
+      setOpenMenus((prev) => ({ ...prev, [parentId]: true }))
+    }
+  }
 
   const handleMenuOpenChange = (menuId: string, open: boolean) => {
     setOpenMenus((prev) => ({
@@ -88,14 +153,14 @@ export function Sidebar() {
   return (
     <SidebarBase collapsible="icon">
       <SidebarHeader>
-        <div className="flex">
+        <div className="flex gap-2">
           <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
             {/* <activeTeam.logo className="size-4" /> */}
           </div>
-          {/* <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">OMS</span>
-            <span className="truncate text-xs">{activeTeam.plan}</span>
-          </div> */}
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            <span className="truncate font-semibold text-lg">ระบบจัดการออเดอร์</span>
+            {/* <span className="truncate text-xs">{activeTeam.plan}</span> */}
+          </div>
         </div>
       </SidebarHeader>
 
@@ -110,9 +175,20 @@ export function Sidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {item.menus.map((menu) => {
-                  const isParentActive = menu.id === segment || menu.items?.some((m) => m.id === segment);
-                  // const isOpen = openMenus[menu.id] ?? isParentActive
+                  const isParentActive =
+                    menu.id === segment || menu.items?.some((m) => m.id === segment)
                   const isOpen = openMenus[menu.id] === true
+
+                  if (isIconMode && menu.items?.length) {
+                    return (
+                      <CollapsedSubMenu
+                        key={menu.id}
+                        menu={menu}
+                        segment={segment}
+                        isParentActive={!!isParentActive}
+                      />
+                    )
+                  }
 
                   return (
                     <Collapsible
