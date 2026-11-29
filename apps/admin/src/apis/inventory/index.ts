@@ -1,17 +1,21 @@
-import { PaginationType } from "types"
+import { InventoryType, PaginationType } from "types"
 import { axios } from 'utils'
 
 const PREFIX_INVENTORY = '/inventory'
 
-export const InventoryApi = {
+export const inventoryApi = {
   getAll: async (params?: PaginationType) => {
     const res = await axios.get(PREFIX_INVENTORY, {
       params
     })
     return res?.data
   },
-  getByID: async (id: string) => {
+  getById: async (id: string) => {
     const res = await axios.get(`${PREFIX_INVENTORY}/${id}`)
-    return res?.data?.data
+    return res?.data
   },
+  adjust: async (body: InventoryType.AdjustBody) => {
+    const res = await axios.post(`${PREFIX_INVENTORY}/adjust`, body)
+    return res?.data?.data
+  }
 }

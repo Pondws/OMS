@@ -1,25 +1,20 @@
 "use client"
 
-import { memo } from "react"
+import { memo, useState } from "react"
 import {
-  Button,
   Header,
   DatePicker,
   DataTable,
-  Select,
-  Input
 } from "components"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { useRouter } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import { useTableQuery } from "hooks"
-import { Plus } from "lucide-react"
-import { STATUS } from "consts"
 import { useForm, useWatch } from "react-hook-form"
 import { Helper } from "utils"
 import omitBy from "lodash/omitBy"
 import { inventoryColumns } from "./inventory.columns"
-import { InventoryApi } from "apis"
+import { inventoryApi } from "apis"
 import { INVENTORY } from "./inventory.const"
+import { InventorySheet } from "./InventorySheet"
 
 const defaultValues = {
   name: "",
@@ -47,16 +42,18 @@ function InventoryTableComp() {
     },
   })
 
+  const [selectedSkuId, setSelectedSkuId] = useState<string | null>(null)
+
   const value = useWatch({ control })
   const apiValue = omitBy(value, Helper.omitEmptyField)
-  const selectSku = (skuId: string | null) => updateQuery({ sku: skuId ?? undefined })
+  // const selectSku = (skuId: string | null) => updateQuery({ sku: skuId ?? undefined })
 
   const {
     data,
     isFetching
   } = useQuery({
     queryKey: ['inventory', apiValue],
-    queryFn: () => InventoryApi.getAll(apiValue)
+    queryFn: () => inventoryApi.getAll(apiValue)
   })
 
   const rows = data?.data ?? []
@@ -146,9 +143,10 @@ function InventoryTableComp() {
         totalPages={totalPages}
         onPageChange={handlePageChange}
         onLimitChange={handleLimitChange}
-        onRowClick={(row) => selectSku(row.id)}
+        onRowClick={(row) => setSelectedSkuId(row.id)}
       />
 
+      <InventorySheet skuId={selectedSkuId} onClose={() => setSelectedSkuId(null)} />
     </div>
   )
 }
