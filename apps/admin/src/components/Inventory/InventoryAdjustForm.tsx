@@ -122,10 +122,8 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
       <Input
         {...register("quantity")}
         label={quantityLabel}
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
+        numericOnly
+        maxLength={4}
         placeholder="0"
         disabled={isPending}
         error={isError}
