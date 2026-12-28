@@ -9,8 +9,8 @@
 
 ## งานตอนนี้
 
-กำลัง refactor ตาม `docs/refactor/plan.md` ทำทีละ PR ตามลำดับ
-ยังไม่เริ่มทำดีไซน์ใหม่หรือโมดูลใหม่จนกว่าแผนนี้จะจบ
+ทำตาม `docs/plans/README.md` ทีละแผนตามลำดับ
+ยังไม่เริ่มทำดีไซน์ใหม่หรือโมดูลใหม่จนกว่าจะครบทั้ง 5 งาน
 
 ## กติกา
 
@@ -48,6 +48,7 @@
 - admin: `npm --prefix apps/admin run typecheck`, `lint`, `test`, `build`
 - api: `npm --prefix apps/api run typecheck`, `test`
 - บอกผลจริงทุกคำสั่ง ถ้ามีข้อไหนไม่ผ่านหรือไม่ได้รัน ให้บอกตรง ๆ
+- CI (`.github/workflows/ci.yml`) ต้องผ่านทั้ง 3 งานก่อน merge
 
 ## สเปก UI
 
