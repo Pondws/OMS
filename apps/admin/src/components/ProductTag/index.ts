@@ -1,2 +1,2 @@
-export * from './ProductTagTable'
-export * from './ProductTagForm'
+export * from "./ProductTagTable"
+export * from "./ProductTagForm"

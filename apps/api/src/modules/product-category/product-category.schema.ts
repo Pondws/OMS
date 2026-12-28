@@ -4,19 +4,19 @@ import { listQuerySchema } from "../../shard/schemas/list-query"
 const productCategorySchema = {
   create: z.object({
     name: z.string().trim().min(1).max(100),
-    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE")
+    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
   update: z.object({
     name: z.string().trim().min(1).max(100),
-    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE")
+    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
   get: listQuerySchema.extend({
     name: z.string().optional(),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   }),
   params: z.object({
-    id: z.uuid()
-  })
+    id: z.uuid(),
+  }),
 }
 
 export default productCategorySchema

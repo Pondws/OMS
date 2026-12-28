@@ -1,3 +1,1 @@
-export type ImageFolderType = 
-  | "users"
-  | "products"
+export type ImageFolderType = "users" | "products"

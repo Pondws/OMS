@@ -1,10 +1,7 @@
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shard/schemas/get-search-options"
 import productTagSchema from "./product-tag.schema"
-import {
-  CreateProductTag,
-  UpdateProductTag
-} from "./product-tag.type"
+import { CreateProductTag, UpdateProductTag } from "./product-tag.type"
 import { z } from "zod"
 
 const paginationSchema = z.object({
@@ -21,7 +18,7 @@ const productTagService = {
     const validated = productTagSchema.create.parse(data)
 
     return prisma.productTag.create({
-      data: validated
+      data: validated,
     })
   },
   getAll: async (query: any) => {
@@ -47,10 +44,10 @@ const productTagService = {
         // where: filter,
         skip,
         take: limit,
-        orderBy: { createdAt: "desc" }
+        orderBy: { createdAt: "desc" },
       }),
 
-      prisma.productTag.count()
+      prisma.productTag.count(),
     ])
 
     const totalPages = Math.ceil(total / limit)
@@ -61,48 +58,45 @@ const productTagService = {
         page,
         limit,
         total,
-        totalPages
-      }
+        totalPages,
+      },
     }
   },
   getById: (id: string) => {
     return prisma.productTag.findUnique({
       where: {
         id,
-      }
+      },
     })
   },
   getOptions: async (query: GetSearchOptions) => {
-    const {
-      search,
-      limit = 10,
-    } = query
+    const { search, limit = 10 } = query
 
     const options = await prisma.productTag.findMany({
       where: {
         status: "ACTIVE",
         ...(search
           ? {
-            name: {
-              contains: search,
-              mode: "insensitive"
+              name: {
+                contains: search,
+                mode: "insensitive",
+              },
             }
-          } : {}
-        )
+          : {}),
       },
       select: {
         id: true,
-        name: true
+        name: true,
       },
       orderBy: {
-        createdAt: "desc"
+        createdAt: "desc",
       },
-      take: Math.min(limit, 50)
+      take: Math.min(limit, 50),
     })
 
     const result = options.map((item) => ({
       value: item.id,
-      label: item.name
+      label: item.name,
     }))
 
     return result
@@ -114,16 +108,16 @@ const productTagService = {
       where: {
         id,
       },
-      data: validated
+      data: validated,
     })
   },
   delete: (id: string) => {
     return prisma.productTag.delete({
       where: {
-        id
-      }
+        id,
+      },
     })
-  }
+  },
 }
 
 export default productTagService

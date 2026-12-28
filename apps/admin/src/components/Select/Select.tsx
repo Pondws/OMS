@@ -31,32 +31,17 @@ type SelectProps = {
   onChange?: (value: string | null) => void
 }
 
-export function Select({
-  className,
-  placeholder,
-  options,
-  value,
-  onChange,
-}: SelectProps) {
+export function Select({ className, placeholder, options, value, onChange }: SelectProps) {
   return (
-    <SelectBase
-      items={options}
-      value={value}
-      onValueChange={onChange}
-    >
+    <SelectBase items={options} value={value} onValueChange={onChange}>
       <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
 
-      <SelectContent
-        alignItemWithTrigger={false}
-      >
+      <SelectContent alignItemWithTrigger={false}>
         <SelectGroup>
           {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-            >
+            <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
           ))}

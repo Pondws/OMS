@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useState } from "react"
 import {
   SidebarBase,
   SidebarContent,
@@ -16,11 +16,9 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-
   Avatar,
   AvatarFallback,
   // AvatarImage,
-
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -28,33 +26,21 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "components"
 
-import {
-  ChevronRight,
-  ChevronsUpDown,
-  LogOut,
-  Settings,
-} from 'lucide-react'
+import { ChevronRight, ChevronsUpDown, LogOut, Settings } from "lucide-react"
 
-import {
-  useQueryClient,
-  useMutation
-} from '@tanstack/react-query'
+import { useQueryClient, useMutation } from "@tanstack/react-query"
 
 import { LAYOUT_OPTIONS } from "consts"
 import Link from "next/link"
-import {
-  useRouter,
-  useSelectedLayoutSegment
-} from 'next/navigation'
-import { authApi } from 'apis'
-import { toast } from 'sonner'
-import { useMe } from 'hooks'
+import { useRouter, useSelectedLayoutSegment } from "next/navigation"
+import { authApi } from "apis"
+import { toast } from "sonner"
+import { useMe } from "hooks"
 
 type MenuItem = (typeof LAYOUT_OPTIONS)[number]["menus"][number]
 
@@ -70,9 +56,7 @@ function CollapsedSubMenu({
   return (
     <SidebarMenuItem>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<SidebarMenuButton isActive={isParentActive} />}
-        >
+        <DropdownMenuTrigger render={<SidebarMenuButton isActive={isParentActive} />}>
           {menu.icon && <menu.icon strokeWidth={isParentActive ? 2.5 : 2} />}
           <span>{menu.title}</span>
         </DropdownMenuTrigger>
@@ -115,10 +99,9 @@ export function Sidebar() {
   function findParentMenuId(segment: string | null) {
     if (!segment) return undefined
     return LAYOUT_OPTIONS.flatMap((g) => g.menus).find(
-      (m) => m.id === segment || m.items?.some((i) => i.id === segment)
+      (m) => m.id === segment || m.items?.some((i) => i.id === segment),
     )?.id
   }
-
 
   const [prevSegment, setPrevSegment] = useState(segment)
   if (segment !== prevSegment) {
@@ -140,10 +123,7 @@ export function Sidebar() {
     mutationFn: authApi.logout,
 
     onSuccess: () => {
-      queryClient.setQueryData(
-        ["auth", "me"],
-        null
-      )
+      queryClient.setQueryData(["auth", "me"], null)
 
       toast.success("ออกจากระบบเรียบร้อย")
       router.replace("/login")
@@ -167,11 +147,7 @@ export function Sidebar() {
       <SidebarContent>
         {LAYOUT_OPTIONS.map((item, index) => (
           <SidebarGroup key={index}>
-            {item.label && (
-              <SidebarGroupLabel>
-                {item.label}
-              </SidebarGroupLabel>
-            )}
+            {item.label && <SidebarGroupLabel>{item.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
               <SidebarMenu>
                 {item.menus.map((menu) => {
@@ -202,17 +178,10 @@ export function Sidebar() {
                         <>
                           <CollapsibleTrigger
                             render={
-                              <SidebarMenuButton
-                                tooltip={menu.title}
-                                isActive={isParentActive}
-                              />
+                              <SidebarMenuButton tooltip={menu.title} isActive={isParentActive} />
                             }
                           >
-                            {menu.icon && (
-                              <menu.icon
-                                strokeWidth={isParentActive ? 2.5 : 2}
-                              />
-                            )}
+                            {menu.icon && <menu.icon strokeWidth={isParentActive ? 2.5 : 2} />}
 
                             <span>{menu.title}</span>
 
@@ -226,28 +195,17 @@ export function Sidebar() {
                               return (
                                 <SidebarMenuSub
                                   key={item.id}
-                                  className={`relative ${isActive
-                                    ? "border-l border-primary"
-                                    : ""
-                                    }`}
+                                  className={`relative ${
+                                    isActive ? "border-l border-primary" : ""
+                                  }`}
                                 >
                                   <SidebarMenuSubItem>
                                     <SidebarMenuSubButton
-                                      render={
-                                        <Link href={item.url} />
-                                      }
+                                      render={<Link href={item.url} />}
                                       isActive={isActive}
-                                      className={
-                                        isActive
-                                          ? "font-medium"
-                                          : ""
-                                      }
+                                      className={isActive ? "font-medium" : ""}
                                     >
-                                      <item.icon
-                                        strokeWidth={
-                                          isActive ? 2.5 : 2
-                                        }
-                                      />
+                                      <item.icon strokeWidth={isActive ? 2.5 : 2} />
 
                                       <span>{item.title}</span>
                                     </SidebarMenuSubButton>
@@ -259,19 +217,11 @@ export function Sidebar() {
                         </>
                       ) : (
                         <SidebarMenuButton
-                          render={
-                            <Link href={menu.url || "/"} />
-                          }
+                          render={<Link href={menu.url || "/"} />}
                           tooltip={menu.title}
                           isActive={isParentActive}
                         >
-                          {menu.icon && (
-                            <menu.icon
-                              strokeWidth={
-                                isParentActive ? 2.5 : 2
-                              }
-                            />
-                          )}
+                          {menu.icon && <menu.icon strokeWidth={isParentActive ? 2.5 : 2} />}
 
                           <span>{menu.title}</span>
                         </SidebarMenuButton>
@@ -282,8 +232,7 @@ export function Sidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        ))
-        }
+        ))}
       </SidebarContent>
 
       <SidebarFooter>
@@ -299,18 +248,12 @@ export function Sidebar() {
                 }
               >
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarFallback className="rounded-lg">
-                    CN
-                  </AvatarFallback>
+                  <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                 </Avatar>
 
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">
-                    {data?.user?.name ?? null}
-                  </span>
-                  <span className="truncate">
-                    {data?.user?.email ?? null}
-                  </span>
+                  <span className="truncate font-medium">{data?.user?.name ?? null}</span>
+                  <span className="truncate">{data?.user?.email ?? null}</span>
                 </div>
 
                 <ChevronsUpDown className="ml-auto size-4" />
@@ -325,22 +268,16 @@ export function Sidebar() {
                   <DropdownMenuLabel className="p-0 font-normal">
                     <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                       <Avatar className="h-8 w-8 rounded-lg">
-                        <AvatarFallback className="rounded-lg">
-                          CN
-                        </AvatarFallback>
+                        <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                       </Avatar>
 
                       <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium">
-                          {data?.user?.name ?? null}
-                        </span>
+                        <span className="truncate font-medium">{data?.user?.name ?? null}</span>
                       </div>
                     </div>
                   </DropdownMenuLabel>
 
-                  <DropdownMenuItem
-                    render={<Link href="/setting" />}
-                  >
+                  <DropdownMenuItem render={<Link href="/setting" />}>
                     <Settings />
                     Setting
                   </DropdownMenuItem>

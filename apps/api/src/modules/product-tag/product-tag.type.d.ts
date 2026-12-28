@@ -5,10 +5,6 @@ export type ProductTagParams = {
   id: string
 }
 
-export type CreateProductTag = z.infer<
-  typeof productTagSchema.create
->
+export type CreateProductTag = z.infer<typeof productTagSchema.create>
 
-export type UpdateProductTag = z.infer<
-  typeof productTagSchema.update
->
+export type UpdateProductTag = z.infer<typeof productTagSchema.update>

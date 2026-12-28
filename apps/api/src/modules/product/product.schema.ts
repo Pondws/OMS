@@ -1,14 +1,18 @@
-import { z } from "zod";
+import { z } from "zod"
 
-const statusSchema = z.enum(["ACTIVE", "INACTIVE"]);
-const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง");
-const cmSchema = z.number().positive().max(99_999).nullable().optional();
+const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
+const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
+const cmSchema = z.number().positive().max(99_999).nullable().optional()
 const MAX_IMAGES = 5
 
 const imageSchema = z.object({
-  url: z.url().max(2048),   // TODO: ตอนทำ Supabase เพิ่ม .refine(isProductImageUrl, "รูปไม่ถูกต้อง")
+  url: z.url().max(2048), // TODO: ตอนทำ Supabase เพิ่ม .refine(isProductImageUrl, "รูปไม่ถูกต้อง")
   alt: z.string().trim().max(200).nullable().optional(),
-  sortOrder: z.number().int().min(0).max(MAX_IMAGES - 1),
+  sortOrder: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_IMAGES - 1),
 })
 
 const imageList = (min: number) =>
@@ -45,7 +49,7 @@ const skuSchema = z
     lengthCm: cmSchema,
     widthCm: cmSchema,
     heightCm: cmSchema,
-    variantIds: z.array(z.uuid()).max(3).default([]),              // ← เดิม optionValueIds
+    variantIds: z.array(z.uuid()).max(3).default([]), // ← เดิม optionValueIds
   })
   .refine((s) => !s.compareAtPrice || Number(s.compareAtPrice) > Number(s.price), {
     path: ["compareAtPrice"],
@@ -64,7 +68,11 @@ export const productBodySchema = z
     description: z.string().max(5000).nullable().optional(),
     status: statusSchema.default("ACTIVE"),
     categoryId: z.uuid("เลือกหมวดหมู่"),
-    tagIds: z.array(z.uuid()).max(50).default([]).transform((ids) => [...new Set(ids)]),
+    tagIds: z
+      .array(z.uuid())
+      .max(50)
+      .default([])
+      .transform((ids) => [...new Set(ids)]),
     options: z.array(optionSchema).max(3, "ตัวเลือกได้ไม่เกิน 3 ตัว").default([]),
     skus: z.array(skuSchema).min(1, "ต้องมีอย่างน้อย 1 SKU").max(200),
     images: imageList(1),
@@ -102,7 +110,10 @@ export const productBodySchema = z
       const opts = s.variantIds.map((id) => optionOf.get(id))
       if (opts.some((o) => o === undefined)) {
         issue(["skus", i, "variantIds"], "มีค่าที่ไม่ได้เลือกไว้ในตัวเลือก")
-      } else if (s.variantIds.length !== v.options.length || new Set(opts).size !== v.options.length) {
+      } else if (
+        s.variantIds.length !== v.options.length ||
+        new Set(opts).size !== v.options.length
+      ) {
         issue(["skus", i, "variantIds"], "ต้องเลือกตัวเลือกละ 1 ค่า")
       }
 

@@ -1,12 +1,12 @@
 import { PaginationType, ProductTagType, GetSearchOptions } from "types"
-import { axios } from 'utils'
+import { axios } from "utils"
 
-const PREFIX_PRODUCT_CATEGORY = '/product-categories'
+const PREFIX_PRODUCT_CATEGORY = "/product-categories"
 
 export const productCategoryApi = {
   getAll: async (params?: PaginationType) => {
     const res = await axios.get(PREFIX_PRODUCT_CATEGORY, {
-      params
+      params,
     })
     return res?.data
   },
@@ -19,12 +19,9 @@ export const productCategoryApi = {
     return res?.data
   },
   getOptions: async (query: GetSearchOptions) => {
-    const res = await axios.get(
-      `${PREFIX_PRODUCT_CATEGORY}/options`,
-      {
-        params: query,
-      }
-    )
+    const res = await axios.get(`${PREFIX_PRODUCT_CATEGORY}/options`, {
+      params: query,
+    })
     return res?.data
   },
   update: async (id: string, data: ProductTagType.ProductTagForm) => {

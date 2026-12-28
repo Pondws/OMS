@@ -1,28 +1,16 @@
-import {
-  isNil
-} from "lodash"
+import { isNil } from "lodash"
 import { format } from "date-fns"
 
 const HEX_REGEX = /^#[0-9A-Fa-f]{6}$/
 
 export const Helper = {
-  handleColorStatus: (
-    status: "ACTIVE" | "INACTIVE" | undefined
-  ) => {
+  handleColorStatus: (status: "ACTIVE" | "INACTIVE" | undefined) => {
     switch (status) {
       case "ACTIVE":
-        return [
-          "border-success",
-          "text-success",
-          "font-semibold"
-        ].join(" ")
+        return ["border-success", "text-success", "font-semibold"].join(" ")
 
       case "INACTIVE":
-        return [
-          "border-muted-foreground",
-          "text-muted-foreground",
-          "font-semibold"
-        ].join(" ")
+        return ["border-muted-foreground", "text-muted-foreground", "font-semibold"].join(" ")
 
       default:
         return [
@@ -38,11 +26,7 @@ export const Helper = {
     const params = new URLSearchParams()
 
     Object.entries(values).forEach(([key, value]) => {
-      if (
-        value !== undefined &&
-        value !== null &&
-        value !== ""
-      ) {
+      if (value !== undefined && value !== null && value !== "") {
         params.set(key, String(value))
       }
     })

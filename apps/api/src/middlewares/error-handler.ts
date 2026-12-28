@@ -2,12 +2,7 @@ import { ErrorRequestHandler } from "express"
 import { ZodError } from "zod"
 import { AppError } from "../errors/app-error"
 
-export const errorHandler: ErrorRequestHandler = (
-  err,
-  req,
-  res,
-  next,
-) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof ZodError) {
     return res.status(400).json({
       message: "ข้อมูลไม่ถูกต้อง",

@@ -1,14 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Calendar,
-  Button,
-  Select
-} from "components"
+import { Popover, PopoverContent, PopoverTrigger, Calendar, Button, Select } from "components"
 import { DATETYPE_OPTION } from "consts"
 import type { DateRange } from "react-day-picker"
 
@@ -63,10 +56,7 @@ export function DatePicker({
         }}
       />
 
-      <Popover
-        open={open}
-        onOpenChange={handleOpenChange}
-      >
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           render={
             <Button
@@ -79,19 +69,14 @@ export function DatePicker({
           {dateRange?.from ? (
             <>
               {dateRange.from.toLocaleDateString()}
-              {dateRange.to && (
-                <> - {dateRange.to.toLocaleDateString()}</>
-              )}
+              {dateRange.to && <> - {dateRange.to.toLocaleDateString()}</>}
             </>
           ) : (
             "เลือกวันที่"
           )}
         </PopoverTrigger>
 
-        <PopoverContent
-          className="w-auto overflow-hidden p-0"
-          align="start"
-        >
+        <PopoverContent className="w-auto overflow-hidden p-0" align="start">
           <Calendar
             mode="range"
             defaultMonth={dateRange?.from}

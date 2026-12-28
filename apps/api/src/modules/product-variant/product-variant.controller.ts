@@ -50,7 +50,7 @@ const productVariantController = {
   //   await productCategoryService.delete(id)
   //   res.json({
   //     message: "ลบหมวดหมู่สินค้าเรียบร้อย"
-  //   }) 
+  //   })
   // }),
 }
 

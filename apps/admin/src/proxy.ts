@@ -12,7 +12,7 @@ async function hasValidSession(req: NextRequest) {
       {
         headers: { cookie: req.headers.get("cookie") ?? "" },
         timeout: 3000,
-      }
+      },
     )
     return !!data?.user
   } catch (error) {
@@ -36,5 +36,7 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|\\.well-known|.*\\.(?:png|jpg|jpeg|svg|webp)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|\\.well-known|.*\\.(?:png|jpg|jpeg|svg|webp)$).*)",
+  ],
 }

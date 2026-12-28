@@ -22,17 +22,12 @@ interface RoutesProps {
 }
 
 export function Header(props: HeaderProps) {
-  const {
-    routes,
-    title,
-    actionButton,
-    filterBox
-  } = props
+  const { routes, title, actionButton, filterBox } = props
   return (
-    <header id='header-box' className="flex flex-col gap-3 mb-4">
+    <header id="header-box" className="flex flex-col gap-3 mb-4">
       <div className="flex items-center justify-between">
         <div>
-          {routes &&
+          {routes && (
             <Breadcrumb>
               <BreadcrumbList>
                 {routes.map((route, index) => {
@@ -54,20 +49,12 @@ export function Header(props: HeaderProps) {
                 })}
               </BreadcrumbList>
             </Breadcrumb>
-          }
-          <h1 className="text-3xl font-bold">
-            {title}
-          </h1>
+          )}
+          <h1 className="text-3xl font-bold">{title}</h1>
         </div>
-        <div className="flex gap-2 flex-wrap justify-end">
-          {actionButton}
-        </div>
+        <div className="flex gap-2 flex-wrap justify-end">{actionButton}</div>
       </div>
-      {filterBox && (
-        <div>
-          {filterBox}
-        </div>
-      )}
+      {filterBox && <div>{filterBox}</div>}
     </header>
   )
 }

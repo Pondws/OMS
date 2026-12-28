@@ -13,7 +13,13 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
-import { SelectBase, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  SelectBase,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
@@ -126,17 +132,18 @@ export function DataTable<TData extends RowData>({
                   onKeyDown={
                     onRowClick
                       ? (e) => {
-                        if (e.target !== e.currentTarget) return
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault()
-                          onRowClick(row.original)
+                          if (e.target !== e.currentTarget) return
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            onRowClick(row.original)
+                          }
                         }
-                      }
                       : undefined
                   }
                   className={cn(
                     isLoading && "opacity-60",
-                    onRowClick && "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                    onRowClick &&
+                      "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   )}
                 >
                   {row.getVisibleCells().map((cell) => (
@@ -165,7 +172,10 @@ export function DataTable<TData extends RowData>({
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">แถวต่อหน้า</span>
-            <SelectBase value={String(limit)} onValueChange={(value) => onLimitChange(Number(value))}>
+            <SelectBase
+              value={String(limit)}
+              onValueChange={(value) => onLimitChange(Number(value))}
+            >
               <SelectTrigger className="w-20" aria-label="จำนวนแถวต่อหน้า">
                 <SelectValue />
               </SelectTrigger>

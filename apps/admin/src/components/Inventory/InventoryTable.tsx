@@ -1,11 +1,7 @@
 "use client"
 
 import { memo, useState } from "react"
-import {
-  Header,
-  DatePicker,
-  DataTable,
-} from "components"
+import { Header, DatePicker, DataTable } from "components"
 import { useQuery } from "@tanstack/react-query"
 import { useTableQuery } from "hooks"
 import { useForm, useWatch } from "react-hook-form"
@@ -22,20 +18,14 @@ const defaultValues = {
   page: 1,
   limit: 10,
   dateType: "createdAt",
-  startDate: '',
-  endDate: '',
+  startDate: "",
+  endDate: "",
 }
 
 function InventoryTableComp() {
-  const {
-    queryValues,
-    updateQuery
-  } = useTableQuery()
+  const { queryValues, updateQuery } = useTableQuery()
 
-  const {
-    control,
-    setValue,
-  } = useForm({
+  const { control, setValue } = useForm({
     defaultValues: {
       ...defaultValues,
       ...queryValues,
@@ -48,12 +38,9 @@ function InventoryTableComp() {
   const apiValue = omitBy(value, Helper.omitEmptyField)
   // const selectSku = (skuId: string | null) => updateQuery({ sku: skuId ?? undefined })
 
-  const {
-    data,
-    isFetching
-  } = useQuery({
-    queryKey: ['inventory', apiValue],
-    queryFn: () => inventoryApi.getAll(apiValue)
+  const { data, isFetching } = useQuery({
+    queryKey: ["inventory", apiValue],
+    queryFn: () => inventoryApi.getAll(apiValue),
   })
 
   const rows = data?.data ?? []

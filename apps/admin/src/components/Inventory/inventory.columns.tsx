@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import type { DataTableFeatures } from "../DataTable/data-table-features"  
+import type { DataTableFeatures } from "../DataTable/data-table-features"
 import { InventoryType } from "types"
 import { cn } from "@/lib/utils"
 
@@ -28,7 +28,8 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
   {
     id: "variant",
     header: "ตัวเลือก",
-    cell: ({ row }) => row.original.variantLabel || <span className="text-muted-foreground">–</span>,
+    cell: ({ row }) =>
+      row.original.variantLabel || <span className="text-muted-foreground">–</span>,
   },
   {
     accessorKey: "sku",
@@ -41,7 +42,9 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
     cell: ({ row: { original: r } }) => (
       <div className="flex items-center justify-end gap-2 font-semibold tabular-nums">
         {r.stockStatus === "IN_STOCK" && (
-          <span className="rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-700">ใกล้หมด</span>
+          <span className="rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-700">
+            ใกล้หมด
+          </span>
         )}
         {r.stockStatus === "OUT_OF_STOCK" && (
           <span className="rounded-full bg-red-100 px-2 text-xs font-medium text-red-700">หมด</span>
@@ -57,7 +60,9 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
       <span
         className={cn(
           "rounded-full px-2 py-0.5 text-xs font-medium",
-          row.original.status === "ACTIVE" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground",
+          row.original.status === "ACTIVE"
+            ? "bg-green-100 text-green-700"
+            : "bg-muted text-muted-foreground",
         )}
       >
         {row.original.status === "ACTIVE" ? "เปิดขาย" : "ปิดขาย"}

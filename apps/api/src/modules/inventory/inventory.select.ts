@@ -9,7 +9,12 @@ export const inventorySelect = {
     select: {
       id: true,
       name: true,
-      images: { where: { groupId: null }, orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+      images: {
+        where: { groupId: null },
+        orderBy: { sortOrder: "asc" },
+        take: 1,
+        select: { url: true },
+      },
       options: { select: { productVariantId: true, sortOrder: true } },
     },
   },
@@ -38,4 +43,6 @@ export const inventoryDetailSelect = {
 } satisfies Prisma.ProductSkuSelect
 
 export type InventoryRow = Prisma.ProductSkuGetPayload<{ select: typeof inventorySelect }>
-export type InventoryDetailRow = Prisma.ProductSkuGetPayload<{ select: typeof inventoryDetailSelect }>
+export type InventoryDetailRow = Prisma.ProductSkuGetPayload<{
+  select: typeof inventoryDetailSelect
+}>

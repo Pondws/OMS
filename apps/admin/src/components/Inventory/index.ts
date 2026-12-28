@@ -1,1 +1,1 @@
-export * from './InventoryTable'
+export * from "./InventoryTable"

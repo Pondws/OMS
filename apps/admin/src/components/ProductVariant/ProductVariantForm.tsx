@@ -3,7 +3,14 @@
 import { memo, useEffect, useId } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, FormProvider, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form"
+import {
+  Controller,
+  FormProvider,
+  useFieldArray,
+  useForm,
+  useFormContext,
+  useWatch,
+} from "react-hook-form"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
@@ -39,7 +46,9 @@ const DISPLAY_TYPE_OPTIONS: {
     preview: (
       <span className="flex gap-1.5" aria-hidden>
         <span className="rounded-md border px-2.5 py-0.5 text-xs">S</span>
-        <span className="rounded-md border border-primary bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">M</span>
+        <span className="rounded-md border border-primary bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+          M
+        </span>
         <span className="rounded-md border px-2.5 py-0.5 text-xs">L</span>
       </span>
     ),
@@ -87,7 +96,9 @@ function DisplayTypeField() {
                   />
                   <div className="grid gap-1.5">
                     <span className="text-sm font-medium">{DISPLAY_TYPE_LABEL[opt.value]}</span>
-                    <span id={descId} className="text-xs text-muted-foreground">{opt.description}</span>
+                    <span id={descId} className="text-xs text-muted-foreground">
+                      {opt.description}
+                    </span>
                     {opt.preview}
                   </div>
                 </label>
@@ -113,14 +124,29 @@ type OptionRowProps = {
   onRemove: () => void
 }
 
-function OptionRow({ index, isCircle, isFirst, isLast, canRemove, onMoveUp, onMoveDown, onRemove }: OptionRowProps) {
-  const { control, register, formState: { errors } } = useFormContext<ProductVariantFormValues>()
+function OptionRow({
+  index,
+  isCircle,
+  isFirst,
+  isLast,
+  canRemove,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+}: OptionRowProps) {
+  const {
+    control,
+    register,
+    formState: { errors },
+  } = useFormContext<ProductVariantFormValues>()
   const no = index + 1
   const nameError = errors.options?.[index]?.name
 
   return (
     <li className="flex items-start gap-2">
-      <span className="w-6 shrink-0 pt-2 text-right text-sm tabular-nums text-muted-foreground">{no}</span>
+      <span className="w-6 shrink-0 pt-2 text-right text-sm tabular-nums text-muted-foreground">
+        {no}
+      </span>
 
       {isCircle && (
         <Controller
@@ -161,10 +187,24 @@ function OptionRow({ index, isCircle, isFirst, isLast, canRemove, onMoveUp, onMo
       </div>
 
       <div className="flex shrink-0">
-        <Button type="button" variant="ghost" className="size-9 p-0" aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`} disabled={isFirst} onClick={onMoveUp}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="size-9 p-0"
+          aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`}
+          disabled={isFirst}
+          onClick={onMoveUp}
+        >
           <ArrowUp />
         </Button>
-        <Button type="button" variant="ghost" className="size-9 p-0" aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`} disabled={isLast} onClick={onMoveDown}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="size-9 p-0"
+          aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`}
+          disabled={isLast}
+          onClick={onMoveDown}
+        >
           <ArrowDown />
         </Button>
         <Button
@@ -195,7 +235,13 @@ function ProductVariantFormComp({ id }: { id?: string }) {
     resolver: zodResolver(productVariantSchema),
     defaultValues: DEFAULT_VALUES,
   })
-  const { control, register, handleSubmit, reset, formState: { errors, isDirty } } = form
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty },
+  } = form
 
   const { fields, append, remove, move } = useFieldArray({ control, name: "options" })
   const isCircle = useWatch({ control, name: "type" }) === "CIRCLE"
@@ -237,7 +283,12 @@ function ProductVariantFormComp({ id }: { id?: string }) {
                 <ArrowLeft />
                 กลับ
               </Button>
-              <Button type="submit" form={formId} size="lg" disabled={isPending || (isEdit && !isDirty)}>
+              <Button
+                type="submit"
+                form={formId}
+                size="lg"
+                disabled={isPending || (isEdit && !isDirty)}
+              >
                 <Save />
                 {isPending ? "กำลังบันทึก..." : "บันทึก"}
               </Button>
@@ -307,7 +358,12 @@ function ProductVariantFormComp({ id }: { id?: string }) {
 
             {listError && <p className="mt-2 text-sm text-destructive">{listError}</p>}
 
-            <Button type="button" variant="outline" className="mt-4" onClick={() => append(EMPTY_OPTION)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4"
+              onClick={() => append(EMPTY_OPTION)}
+            >
               <CirclePlus />
               เพิ่มตัวเลือก
             </Button>

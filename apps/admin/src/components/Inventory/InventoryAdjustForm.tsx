@@ -14,9 +14,24 @@ import { INVENTORY } from "./inventory.const"
 
 const TYPES = [
   { value: "RESTOCK", label: "รับเข้า", hint: "เพิ่มตามจำนวนที่รับ", quantityLabel: "จำนวนที่รับเข้า" },
-  { value: "DAMAGED", label: "เสียหาย / สูญหาย", hint: "ลดตามจำนวนที่เสีย", quantityLabel: "จำนวนที่เสียหาย / สูญหาย" },
-  { value: "COUNT", label: "ปรับตามที่นับได้", hint: "กรอกจำนวนที่นับได้จริง", quantityLabel: "จำนวนที่นับได้จริง" },
-] as const satisfies readonly { value: InventoryType.AdjustType; label: string; hint: string; quantityLabel: string }[]
+  {
+    value: "DAMAGED",
+    label: "เสียหาย / สูญหาย",
+    hint: "ลดตามจำนวนที่เสีย",
+    quantityLabel: "จำนวนที่เสียหาย / สูญหาย",
+  },
+  {
+    value: "COUNT",
+    label: "ปรับตามที่นับได้",
+    hint: "กรอกจำนวนที่นับได้จริง",
+    quantityLabel: "จำนวนที่นับได้จริง",
+  },
+] as const satisfies readonly {
+  value: InventoryType.AdjustType
+  label: string
+  hint: string
+  quantityLabel: string
+}[]
 
 type FormValues = {
   type: InventoryType.AdjustType
@@ -27,7 +42,7 @@ type FormValues = {
 const defaultValues: FormValues = {
   type: "RESTOCK",
   quantity: "",
-  note: ""
+  note: "",
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
@@ -38,7 +53,8 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
  */
 function checkQuantity(type: InventoryType.AdjustType, text: string, stock: number) {
   if (text === "") {
-    const message = type === "COUNT" ? `ระบบมี ${stock} ชิ้น กรอกจำนวนที่นับได้จริง ระบบจะคำนวณส่วนต่างให้` : null
+    const message =
+      type === "COUNT" ? `ระบบมี ${stock} ชิ้น กรอกจำนวนที่นับได้จริง ระบบจะคำนวณส่วนต่างให้` : null
     return { delta: null, message, isError: false }
   }
 
@@ -54,7 +70,8 @@ function checkQuantity(type: InventoryType.AdjustType, text: string, stock: numb
 
   if (type === "DAMAGED") {
     if (quantity === 0) return { delta: null, message: "จำนวนต้องมากกว่า 0", isError: true }
-    if (quantity > stock) return { delta: null, message: `สต็อกมีแค่ ${stock} ชิ้น ลดได้ไม่เกินนี้`, isError: true }
+    if (quantity > stock)
+      return { delta: null, message: `สต็อกมีแค่ ${stock} ชิ้น ลดได้ไม่เกินนี้`, isError: true }
     return { delta: -quantity, message: null, isError: false }
   }
 
@@ -142,7 +159,10 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-md border border-dashed px-3 py-2 text-sm" aria-live="polite">
+      <div
+        className="flex items-center justify-between rounded-md border border-dashed px-3 py-2 text-sm"
+        aria-live="polite"
+      >
         <span className="text-muted-foreground">สต็อกหลังปรับ</span>
         <span className="font-semibold tabular-nums">
           {delta === null ? (

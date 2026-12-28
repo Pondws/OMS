@@ -2,7 +2,12 @@ import { StockMovementReason } from "../../../generated/prisma/client"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { AdjustStock, GetInventory, LOW_STOCK_THRESHOLD } from "./inventory.schema"
-import { inventoryDetailSelect, InventoryRow, inventorySelect, movementSelect } from "./inventory.select"
+import {
+  inventoryDetailSelect,
+  InventoryRow,
+  inventorySelect,
+  movementSelect,
+} from "./inventory.select"
 
 const stockStatusOf = (stock: number) =>
   stock === 0 ? "OUT_OF_STOCK" : stock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK"
@@ -10,7 +15,10 @@ const stockStatusOf = (stock: number) =>
 function variantLabel(row: InventoryRow) {
   const order = new Map(row.product.options.map((o) => [o.productVariantId, o.sortOrder]))
   return [...row.values]
-    .sort((a, b) => (order.get(a.variant.productVariantId) ?? 0) - (order.get(b.variant.productVariantId) ?? 0))
+    .sort(
+      (a, b) =>
+        (order.get(a.variant.productVariantId) ?? 0) - (order.get(b.variant.productVariantId) ?? 0),
+    )
     .map((v) => v.variant.name)
     .join(" / ")
 }
@@ -70,16 +78,16 @@ export const inventoryService = {
 
     return {
       data: data.map(toInventoryItem),
-      meta: getPaginationMeta(query.page, query.limit, total)
+      meta: getPaginationMeta(query.page, query.limit, total),
     }
   },
   getById: async (id: string) => {
     const data = await prisma.productSku.findFirst({
       where: {
         id,
-        product: { deletedAt: null }
+        product: { deletedAt: null },
       },
-      select: inventoryDetailSelect
+      select: inventoryDetailSelect,
     })
 
     if (!data) throw new Error("ไม่พบ SKU นี้")
@@ -134,8 +142,8 @@ export const inventoryService = {
         skuId: body.skuId,
         stock: stockAfter,
         stockStatus: stockStatusOf(stockAfter),
-        movement
+        movement,
       }
     })
-  }
+  },
 }

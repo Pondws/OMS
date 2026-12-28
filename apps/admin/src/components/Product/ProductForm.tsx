@@ -10,8 +10,23 @@ import { ArrowLeft, Save, X } from "lucide-react"
 import { arrayMove } from "@dnd-kit/sortable"
 
 import { Textarea } from "@/components/ui/textarea"
-import { Input, Button, Header, CardBody, Select, Autocomplete, ImageUpload, AutocompleteOption } from "components"
-import { productApi, productCategoryApi, productTagApi, productVariantApi, uploadImageApi } from "apis"
+import {
+  Input,
+  Button,
+  Header,
+  CardBody,
+  Select,
+  Autocomplete,
+  ImageUpload,
+  AutocompleteOption,
+} from "components"
+import {
+  productApi,
+  productCategoryApi,
+  productTagApi,
+  productVariantApi,
+  uploadImageApi,
+} from "apis"
 import { ProductType } from "types"
 import { handleError, Helper } from "utils"
 import { STATUS } from "consts"
@@ -109,7 +124,8 @@ function buildSkus(options: ProductOption[], current: SkuRow[]): SkuRow[] {
 
     // SKU เดิมที่เกี่ยวข้อง: ชุดใหม่ครอบชุดเดิม (เพิ่มตัวเลือก) หรือชุดเดิมครอบชุดใหม่ (ลบตัวเลือก)
     const isRelated = (s: SkuRow) =>
-      s.variantIds.every((id) => variantIds.includes(id)) || variantIds.every((id) => s.variantIds.includes(id))
+      s.variantIds.every((id) => variantIds.includes(id)) ||
+      variantIds.every((id) => s.variantIds.includes(id))
     const related = current.find((s) => isRelated(s) && !claimed.has(s)) ?? current.find(isRelated)
     if (!related) return base
 
@@ -300,7 +316,11 @@ function ProductFormComp({ id }: { id?: string }) {
   }
 
   const removeImage = (path: ImagePath, index: number) => {
-    setValue(path, getValues(path).filter((_, i) => i !== index), dirty)
+    setValue(
+      path,
+      getValues(path).filter((_, i) => i !== index),
+      dirty,
+    )
   }
 
   const reorderImages = (path: ImagePath, from: number, to: number) => {
@@ -337,7 +357,9 @@ function ProductFormComp({ id }: { id?: string }) {
     const hasImages = getValues("imageGroups").some((g) => g.images.length > 0)
     if (hasImages && !window.confirm("รูปตามตัวเลือกที่อัปโหลดไว้จะถูกล้างทั้งหมด ต้องการทำต่อไหม?")) return
 
-    const next = getValues("options").map((o, i) => (i === index ? { ...o, showImage: !o.showImage } : o))
+    const next = getValues("options").map((o, i) =>
+      i === index ? { ...o, showImage: !o.showImage } : o,
+    )
     setValue("options", next, dirty)
     // ชุดของตัวเลือกที่มีผลต่อรูปเปลี่ยน กลุ่มเดิมจึงใช้ไม่ได้แล้ว
     setValue("imageGroups", buildImageGroups(next, []), { shouldDirty: true })
@@ -362,7 +384,9 @@ function ProductFormComp({ id }: { id?: string }) {
   const toggleAllValues = (index: number, selectAll: boolean) => {
     applyOptions(
       options.map((o, i) =>
-        i === index ? { ...o, selectedVariantIds: selectAll ? o.variants.map((x) => x.id) : [] } : o,
+        i === index
+          ? { ...o, selectedVariantIds: selectAll ? o.variants.map((x) => x.id) : [] }
+          : o,
       ),
     )
   }
@@ -444,8 +468,15 @@ function ProductFormComp({ id }: { id?: string }) {
               <label htmlFor={descId} className="text-sm font-medium">
                 รายละเอียดสินค้า <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
               </label>
-              <Textarea id={descId} rows={5} placeholder="กรอกรายละเอียดสินค้า" {...register("description")} />
-              {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
+              <Textarea
+                id={descId}
+                rows={5}
+                placeholder="กรอกรายละเอียดสินค้า"
+                {...register("description")}
+              />
+              {errors.description && (
+                <p className="text-xs text-destructive">{errors.description.message}</p>
+              )}
             </div>
           </div>
         </CardBody>
@@ -513,7 +544,10 @@ function ProductFormComp({ id }: { id?: string }) {
               label="ตัวเลือกสินค้า"
               placeholder="เลือกตัวเลือกสินค้า เช่น สี ไซส์ (ไม่บังคับ)"
               options={(search) => productVariantApi.getOptions({ search })}
-              value={options.map(({ productVariantId, name }) => ({ value: productVariantId, label: name }))}
+              value={options.map(({ productVariantId, name }) => ({
+                value: productVariantId,
+                label: name,
+              }))}
               onChange={handleOptionsChange}
               multiple
               clearable
@@ -590,7 +624,10 @@ function ProductFormComp({ id }: { id?: string }) {
                               )}
                             >
                               {v.colorHex && (
-                                <span className="size-3 rounded-full border" style={{ backgroundColor: v.colorHex }} />
+                                <span
+                                  className="size-3 rounded-full border"
+                                  style={{ backgroundColor: v.colorHex }}
+                                />
                               )}
                               {v.name}
                             </button>
@@ -601,7 +638,9 @@ function ProductFormComp({ id }: { id?: string }) {
                       {error ? (
                         <p className="text-sm text-destructive">{error}</p>
                       ) : (
-                        selected.size === 0 && <p className="text-sm text-muted-foreground">เลือกอย่างน้อย 1 ค่า</p>
+                        selected.size === 0 && (
+                          <p className="text-sm text-muted-foreground">เลือกอย่างน้อย 1 ค่า</p>
+                        )
                       )}
                     </div>
                   )
@@ -634,7 +673,10 @@ function ProductFormComp({ id }: { id?: string }) {
                             className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm"
                           >
                             {v?.colorHex && (
-                              <span className="size-3 rounded-full border" style={{ backgroundColor: v.colorHex }} />
+                              <span
+                                className="size-3 rounded-full border"
+                                style={{ backgroundColor: v.colorHex }}
+                              />
                             )}
                             {v?.name}
                           </span>

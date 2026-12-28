@@ -4,7 +4,10 @@ import { Helper } from "utils"
 
 export const DEFAULT_HEX = "#000000"
 
-export const DISPLAY_TYPES = ["TEXT", "CIRCLE"] as const satisfies readonly ProductVariantType.DisplayType[]
+export const DISPLAY_TYPES = [
+  "TEXT",
+  "CIRCLE",
+] as const satisfies readonly ProductVariantType.DisplayType[]
 
 export const DISPLAY_TYPE_LABEL: Record<ProductVariantType.DisplayType, string> = {
   TEXT: "ปุ่มข้อความ",
@@ -34,7 +37,11 @@ export const productVariantSchema = z
     if (values.type === "CIRCLE") {
       values.options.forEach((option, index) => {
         if (!Helper.isHex(option.colorHex)) {
-          ctx.addIssue({ code: "custom", path: ["options", index, "colorHex"], message: "รหัสสีต้องเป็น #RRGGBB" })
+          ctx.addIssue({
+            code: "custom",
+            path: ["options", index, "colorHex"],
+            message: "รหัสสีต้องเป็น #RRGGBB",
+          })
         }
       })
     }

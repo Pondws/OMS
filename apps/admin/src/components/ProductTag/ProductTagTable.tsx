@@ -9,7 +9,7 @@ import {
   DataTable,
   Autocomplete,
   Select,
-  Input
+  Input,
 } from "components"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
@@ -28,24 +28,15 @@ const defaultValues = {
   page: 1,
   limit: 3,
   // dateType: "createdAt",
-  startDate: '',
-  endDate: '',
+  startDate: "",
+  endDate: "",
 }
 
 function ProductTagTableComp() {
   const router = useRouter()
-  const {
-    queryValues,
-    updateQuery
-  } = useTableQuery()
+  const { queryValues, updateQuery } = useTableQuery()
 
-  const {
-    control,
-    register,
-    watch,
-    setValue,
-    reset
-  } = useForm({
+  const { control, register, watch, setValue, reset } = useForm({
     defaultValues: {
       ...defaultValues,
       ...queryValues,
@@ -58,13 +49,10 @@ function ProductTagTableComp() {
 
   const apiValue = omitBy(value, Helper.omitEmptyField)
 
-  const {
-    data,
-    isFetching
-  } = useQuery({
-    queryKey: ['product-tag', apiValue],
+  const { data, isFetching } = useQuery({
+    queryKey: ["product-tag", apiValue],
 
-    queryFn: () => productTagApi.getAll(apiValue)
+    queryFn: () => productTagApi.getAll(apiValue),
   })
 
   const rows = data?.data ?? []
@@ -96,12 +84,9 @@ function ProductTagTableComp() {
       <Header
         title={PRODUCT_TAG.name}
         actionButton={
-          <Button
-            onClick={() => router.push(PRODUCT_TAG.path('create'))}
-            size='lg'
-          >
+          <Button onClick={() => router.push(PRODUCT_TAG.path("create"))} size="lg">
             <Plus />
-            {PRODUCT_TAG.text('create')}
+            {PRODUCT_TAG.text("create")}
           </Button>
         }
         filterBox={

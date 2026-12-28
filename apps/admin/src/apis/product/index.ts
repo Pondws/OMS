@@ -1,12 +1,12 @@
 import { PaginationType, ProductType } from "types"
-import { axios } from 'utils'
+import { axios } from "utils"
 
-const PREFIX_PRODUCT = '/products'
+const PREFIX_PRODUCT = "/products"
 
 export const productApi = {
   getAll: async (params?: PaginationType) => {
     const res = await axios.get(PREFIX_PRODUCT, {
-      params
+      params,
     })
     return res?.data?.data
   },

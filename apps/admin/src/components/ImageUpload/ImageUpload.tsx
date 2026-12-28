@@ -105,12 +105,12 @@ const TONES = {
 const iconButton = cn(
   "absolute z-10 cursor-pointer rounded-full bg-background/80 p-1 shadow-sm",
   "hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-  "disabled:pointer-events-none disabled:opacity-50"
+  "disabled:pointer-events-none disabled:opacity-50",
 )
 
 const previewButton = cn(
   "block size-full cursor-pointer",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
 )
 
 type Activator = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -129,8 +129,15 @@ function SortableTile({
   className: string
   children: (activator: Activator) => React.ReactNode
 }) {
-  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
-    useSortable({ id, disabled })
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled })
 
   return (
     <div
@@ -274,7 +281,7 @@ export function ImageUpload({
       coordinateGetter: sortableKeyboardCoordinates,
       // Enter opens the preview; Space picks up / drops
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
-    })
+    }),
   )
 
   const pick = (list: FileList | null) => {
@@ -352,7 +359,10 @@ export function ImageUpload({
                         aria-label={`Preview image ${index + 1}`}
                         {...activator}
                         onClick={() => setPreviewIndex(index)}
-                        className={cn(previewButton, sortable && "cursor-grab active:cursor-grabbing")}
+                        className={cn(
+                          previewButton,
+                          sortable && "cursor-grab active:cursor-grabbing",
+                        )}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -366,7 +376,7 @@ export function ImageUpload({
                         <span
                           className={cn(
                             "pointer-events-none absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
-                            tone.badge
+                            tone.badge,
                           )}
                         >
                           {primaryBadge}
@@ -397,7 +407,12 @@ export function ImageUpload({
               setDragging(false)
               pick(e.dataTransfer.files)
             }}
-            className={cn(tile, "group", singleImage && "border", singleImage && error && "border-destructive")}
+            className={cn(
+              tile,
+              "group",
+              singleImage && "border",
+              singleImage && error && "border-destructive",
+            )}
           >
             {singleImage ? (
               // Single: the image replaces the drop zone; click to preview, ↻ or drop to replace
@@ -446,15 +461,23 @@ export function ImageUpload({
                   "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-transparent",
                   tone.border,
                   tone.hover,
-                  tone.dragging
+                  tone.dragging,
                 )}
               >
                 {/* Icon inside two circles */}
                 <span
-                  className={cn("flex size-11 items-center justify-center rounded-full", tone.outer)}
+                  className={cn(
+                    "flex size-11 items-center justify-center rounded-full",
+                    tone.outer,
+                  )}
                   aria-hidden
                 >
-                  <span className={cn("flex size-8 items-center justify-center rounded-full", tone.inner)}>
+                  <span
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-full",
+                      tone.inner,
+                    )}
+                  >
                     {uploading ? (
                       <Loader2 className={cn("size-4 animate-spin", tone.icon)} />
                     ) : (
@@ -467,7 +490,9 @@ export function ImageUpload({
                     ? uploadingLabel
                     : (placeholder ?? (multiple ? "Upload images" : "Upload an image"))}
                 </span>
-                {hint && <span className="text-xs leading-tight text-muted-foreground">{hint}</span>}
+                {hint && (
+                  <span className="text-xs leading-tight text-muted-foreground">{hint}</span>
+                )}
               </label>
             )}
 

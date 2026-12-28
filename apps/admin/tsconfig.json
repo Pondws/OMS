@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -23,27 +19,13 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "components": [
-        "./src/components/index.ts"
-      ],
-      "apis": [
-        "./src/apis/index.ts"
-      ],
-      "types": [
-        "./src/types/index.ts"
-      ],
-      "consts": [
-        "./src/consts/index.ts"
-      ],
-      "utils": [
-        "./src/utils/index.ts"
-      ],
-      "hooks": [
-        "./src/hooks/index.ts"
-      ],
+      "@/*": ["./src/*"],
+      "components": ["./src/components/index.ts"],
+      "apis": ["./src/apis/index.ts"],
+      "types": ["./src/types/index.ts"],
+      "consts": ["./src/consts/index.ts"],
+      "utils": ["./src/utils/index.ts"],
+      "hooks": ["./src/hooks/index.ts"]
     }
   },
   "include": [
@@ -54,7 +36,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

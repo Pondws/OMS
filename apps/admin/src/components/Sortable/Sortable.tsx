@@ -1,11 +1,6 @@
 "use client"
 
-import {
-  DragDropProvider,
-  DragEndEvent,
-  DragStartEvent,
-  DragOverlay,
-} from "@dnd-kit/react"
+import { DragDropProvider, DragEndEvent, DragStartEvent, DragOverlay } from "@dnd-kit/react"
 
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
@@ -24,12 +19,7 @@ type SortableItemProps = {
   children: React.ReactNode
 }
 
-export function SortableList<T>({
-  items,
-  getId,
-  onMove,
-  renderItem,
-}: SortableListProps<T>) {
+export function SortableList<T>({ items, getId, onMove, renderItem }: SortableListProps<T>) {
   const [activeId, setActiveId] = useState<string | null>(null)
 
   const handleDragStart = (e: DragStartEvent) => {
@@ -45,13 +35,9 @@ export function SortableList<T>({
       return
     }
 
-    const oldIndex = items.findIndex(
-      (item) => getId(item) === source?.id
-    )
+    const oldIndex = items.findIndex((item) => getId(item) === source?.id)
 
-    const newIndex = items.findIndex(
-      (item) => getId(item) === target.id
-    )
+    const newIndex = items.findIndex((item) => getId(item) === target.id)
 
     if (oldIndex === -1 || newIndex === -1) {
       return
@@ -60,25 +46,15 @@ export function SortableList<T>({
     onMove(oldIndex, newIndex)
   }
 
-  const activeIndex = items.findIndex(
-    (item) => getId(item) === activeId
-  )
+  const activeIndex = items.findIndex((item) => getId(item) === activeId)
 
-  const activeItem =
-    activeIndex !== -1 ? items[activeIndex] : null
+  const activeItem = activeIndex !== -1 ? items[activeIndex] : null
 
   return (
-    <DragDropProvider
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
+    <DragDropProvider onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <div className="flex flex-col w-full gap-3">
         {items.map((item, index) => (
-          <SortableItem
-            key={getId(item)}
-            id={getId(item)}
-            index={index}
-          >
+          <SortableItem key={getId(item)} id={getId(item)} index={index}>
             {renderItem(item, index)}
           </SortableItem>
         ))}
@@ -89,9 +65,7 @@ export function SortableList<T>({
           <div className="flex w-full items-center gap-2">
             <GripVertical className="shrink-0 cursor-grabbing" />
 
-            <div className="min-w-0 flex-1">
-              {renderItem(activeItem, activeIndex)}
-            </div>
+            <div className="min-w-0 flex-1">{renderItem(activeItem, activeIndex)}</div>
           </div>
         )}
       </DragOverlay>
@@ -99,26 +73,17 @@ export function SortableList<T>({
   )
 }
 
-export function SortableItem({
-  id,
-  index,
-  children,
-}: SortableItemProps) {
+export function SortableItem({ id, index, children }: SortableItemProps) {
   const { ref } = useSortable({
     id,
     index,
   })
 
   return (
-    <div
-      ref={ref}
-      className="flex w-full items-center gap-2"
-    >
+    <div ref={ref} className="flex w-full items-center gap-2">
       <GripVertical className="shrink-0 cursor-grab" />
 
-      <div className="min-w-0 flex-1">
-        {children}
-      </div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }

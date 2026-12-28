@@ -24,7 +24,11 @@ const productOptionSchema = z
   .superRefine((o, ctx) => {
     const available = new Set(o.variants.map((v) => v.id))
     if (o.selectedVariantIds.some((id) => !available.has(id))) {
-      ctx.addIssue({ code: "custom", path: ["selectedVariantIds"], message: `มีค่าที่ไม่ใช่ของ ${o.name}` })
+      ctx.addIssue({
+        code: "custom",
+        path: ["selectedVariantIds"],
+        message: `มีค่าที่ไม่ใช่ของ ${o.name}`,
+      })
     }
     if (new Set(o.selectedVariantIds).size !== o.selectedVariantIds.length) {
       ctx.addIssue({ code: "custom", path: ["selectedVariantIds"], message: "เลือกค่าซ้ำ" })
@@ -86,7 +90,11 @@ export const productSchema = z
     // จำนวน SKU เกิน
     const count = v.options.reduce((n, o) => n * o.selectedVariantIds.length, 1)
     if (count > MAX_SKUS) {
-      ctx.addIssue({ code: "custom", path: ["options"], message: `ได้ ${count} SKU เกินกว่าที่รองรับ (${MAX_SKUS})` })
+      ctx.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: `ได้ ${count} SKU เกินกว่าที่รองรับ (${MAX_SKUS})`,
+      })
     }
 
     // SKU ต้องมีค่าครบทุกตัวเลือก ตัวเลือกละ 1 ค่า จากค่าที่เลือกไว้
@@ -96,14 +104,24 @@ export const productSchema = z
         s.variantIds.length === v.options.length &&
         selected.every((ids) => s.variantIds.filter((id) => ids.has(id)).length === 1)
       if (!valid) {
-        ctx.addIssue({ code: "custom", path: ["skus", index, "variantIds"], message: "SKU ไม่ตรงกับตัวเลือกที่เลือก" })
+        ctx.addIssue({
+          code: "custom",
+          path: ["skus", index, "variantIds"],
+          message: "SKU ไม่ตรงกับตัวเลือกที่เลือก",
+        })
       }
     })
 
     // คู่ค่าซ้ำ
-    Helper.findDuplicateIndexes(v.skus.map((s) => [...s.variantIds].sort().join("|"))).forEach((index) => {
-      ctx.addIssue({ code: "custom", path: ["skus", index, "variantIds"], message: "ตัวเลือกซ้ำกับ SKU อื่น" })
-    })
+    Helper.findDuplicateIndexes(v.skus.map((s) => [...s.variantIds].sort().join("|"))).forEach(
+      (index) => {
+        ctx.addIssue({
+          code: "custom",
+          path: ["skus", index, "variantIds"],
+          message: "ตัวเลือกซ้ำกับ SKU อื่น",
+        })
+      },
+    )
 
     // รหัส SKU ซ้ำ
     Helper.findDuplicateIndexes(v.skus.map((s) => s.sku)).forEach((index) => {
@@ -112,7 +130,11 @@ export const productSchema = z
 
     // สินค้าที่เปิดขายต้องมี SKU ที่เปิดขาย
     if (v.status === "ACTIVE" && !v.skus.some((s) => s.status === "ACTIVE")) {
-      ctx.addIssue({ code: "custom", path: ["status"], message: "สินค้าที่เปิดขายต้องมี SKU ที่เปิดขายอย่างน้อย 1 รายการ" })
+      ctx.addIssue({
+        code: "custom",
+        path: ["status"],
+        message: "สินค้าที่เปิดขายต้องมี SKU ที่เปิดขายอย่างน้อย 1 รายการ",
+      })
     }
   })
 
@@ -125,5 +147,5 @@ export type SkuRow = ProductFormValues["skus"][number]
 export type ProductVariantOption = {
   id: string
   name: string
-  variants: ProductOption["variants"]  // { id, name, colorHex }[] จาก schema
+  variants: ProductOption["variants"] // { id, name, colorHex }[] จาก schema
 }

@@ -7,7 +7,7 @@ const productInclude = {
   tags: { select: { id: true, name: true } },
   options: { orderBy: { sortOrder: "asc" } },
   skus: { include: { values: { select: { variantId: true } } } },
-  images: { where: { groupId: null }, orderBy: { sortOrder: "asc" } },   // เฉพาะรูปหลัก
+  images: { where: { groupId: null }, orderBy: { sortOrder: "asc" } }, // เฉพาะรูปหลัก
   imageGroups: {
     include: {
       values: { select: { variantId: true } },
@@ -42,13 +42,13 @@ const toProductResponse = (p: ProductWithRelations) => ({
 export const assertReferences = async (body: ProductBody) => {
   const categoryId = prisma.productCategory.findUnique({
     where: { id: body.categoryId },
-    select: { id: true }
+    select: { id: true },
   })
   if (!categoryId) throw new Error("ไม่พบหมวดหมู่นี้")
 
   if (body.tagIds.length) {
     const found = await prisma.productTag.count({
-      where: { id: { in: body.tagIds } }
+      where: { id: { in: body.tagIds } },
     })
     if (found !== body.tagIds.length) throw new Error("มีแท็กที่ไม่มีอยู่จริง")
   }
@@ -121,7 +121,7 @@ const productService = {
             })),
           },
         },
-        select: { id: true }
+        select: { id: true },
       })
 
       for (const g of groups) {
@@ -149,11 +149,11 @@ const productService = {
 
     return toProductResponse(product)
   },
-  getAll: async () => { },
-  getById: async () => { },
-  getOptions: async () => { },
-  update: async () => { },
-  delete: async () => { },
+  getAll: async () => {},
+  getById: async () => {},
+  getOptions: async () => {},
+  update: async () => {},
+  delete: async () => {},
 }
 
 export default productService

@@ -1,19 +1,21 @@
-import express from 'express'
-import cors from 'cors'
-import { toNodeHandler } from "better-auth/node";
-import { FRONTEND_URL } from './config'
+import express from "express"
+import cors from "cors"
+import { toNodeHandler } from "better-auth/node"
+import { FRONTEND_URL } from "./config"
 import { auth } from "./lib/auth"
-import { errorHandler } from './middlewares/error-handler'
-import { routes } from './routes'
+import { errorHandler } from "./middlewares/error-handler"
+import { routes } from "./routes"
 
 const app = express()
 
-app.use(cors({
-  origin: FRONTEND_URL,
-  credentials: true
-}))
+app.use(
+  cors({
+    origin: FRONTEND_URL,
+    credentials: true,
+  }),
+)
 
-app.all('/api/auth/{*any}', toNodeHandler(auth))
+app.all("/api/auth/{*any}", toNodeHandler(auth))
 
 app.use(express.json())
 

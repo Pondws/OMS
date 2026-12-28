@@ -1,12 +1,7 @@
 import multer from "multer"
 import { AppError } from "../errors/app-error"
 
-const ALLOWED_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif"
-]
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 
 const upload = multer({
   storage: multer.memoryStorage(),
