@@ -1,6 +1,7 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
+import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
   CreateProductCategory,
@@ -8,8 +9,19 @@ import {
   UpdateProductCategory,
 } from "./product-category.schema"
 
+// unique ในฐานข้อมูลยังสนตัวพิมพ์ จึงต้องเช็กเองก่อนบันทึก
+const assertNameAvailable = async (name: string, exceptId?: string) => {
+  const duplicate = await prisma.productCategory.findFirst({
+    where: { name: equalsInsensitive(name), id: { not: exceptId } },
+    select: { id: true },
+  })
+  if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
+}
+
 export const productCategoryService = {
-  create: (payload: CreateProductCategory) => {
+  create: async (payload: CreateProductCategory) => {
+    await assertNameAvailable(payload.name)
+
     return prisma.productCategory.create({
       data: payload,
     })
@@ -103,7 +115,9 @@ export const productCategoryService = {
 
     return result
   },
-  update: (id: string, payload: UpdateProductCategory) => {
+  update: async (id: string, payload: UpdateProductCategory) => {
+    await assertNameAvailable(payload.name, id)
+
     return prisma.productCategory.update({
       where: {
         id,

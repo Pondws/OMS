@@ -32,6 +32,7 @@ import {
   DEFAULT_VALUES,
   DISPLAY_TYPE_LABEL,
   EMPTY_OPTION,
+  MAX_OPTIONS,
   toFormValues,
   toPayload,
   variantAttributeSchema,
@@ -368,6 +369,7 @@ function VariantAttributeFormComp({ id }: { id?: string }) {
               type="button"
               variant="outline"
               className="mt-4"
+              disabled={fields.length >= MAX_OPTIONS}
               onClick={() => append(EMPTY_OPTION)}
             >
               <CirclePlus />

@@ -1,14 +1,15 @@
 import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
+import { requiredTextSchema } from "../../shared/schemas/text"
 
 export const productTagSchema = {
-  create: z.object({
-    name: z.string().trim().min(1).max(100),
+  create: z.strictObject({
+    name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
-  update: z.object({
-    name: z.string().trim().min(1).max(100),
+  update: z.strictObject({
+    name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   }),
   get: listQuerySchema.pick({ page: true, limit: true }),

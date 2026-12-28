@@ -1,10 +1,21 @@
 import { z } from "zod"
 
 import { Helper } from "@/lib/helper-function"
+import { multilineTextSchema, requiredTextSchema } from "@/lib/text-schema"
 
-import { MAX_ATTRIBUTES, MAX_IMAGES, MAX_SKUS } from "./product.const"
+import {
+  MAX_ATTRIBUTES,
+  MAX_IMAGES,
+  MAX_SELECTED_OPTIONS,
+  MAX_SKUS,
+  MAX_TAGS,
+} from "./product.const"
 
-const MONEY = /^\d{1,10}(\.\d{1,2})?$/
+const moneySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
+  .refine((v) => Number(v) > 0, "ราคาต้องมากกว่า 0")
 
 const optionSchema = z.object({ label: z.string(), value: z.string() })
 
@@ -19,7 +30,10 @@ const productAttributeSchema = z
     attributeId: z.string(),
     name: z.string(),
     options: z.array(variantOptionSchema),
-    selectedOptionIds: z.array(z.string()).min(1, "เลือกอย่างน้อย 1 ค่า"),
+    selectedOptionIds: z
+      .array(z.string())
+      .min(1, "เลือกอย่างน้อย 1 ค่า")
+      .max(MAX_SELECTED_OPTIONS, `เลือกได้ไม่เกิน ${MAX_SELECTED_OPTIONS} ค่า`),
     showImage: z.boolean(),
   })
   .superRefine((o, ctx) => {
@@ -50,9 +64,9 @@ const skuSchema = z
   .object({
     id: z.string().optional(),
     optionIds: z.array(z.string()),
-    sku: z.string().trim().min(1, "กรอกรหัส SKU").max(64),
-    price: z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"),
-    compareAtPrice: z.union([z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"), z.literal("")]),
+    sku: requiredTextSchema("กรอกรหัส SKU").max(64, "รหัสยาวได้ไม่เกิน 64 ตัวอักษร"),
+    price: moneySchema,
+    compareAtPrice: z.union([z.literal(""), moneySchema]),
     stock: z
       .number({ error: "กรอกจำนวน" })
       .int()
@@ -68,17 +82,17 @@ const skuSchema = z
 
 export const productSchema = z
   .object({
-    name: z.string().trim().min(1, "กรุณากรอกชื่อสินค้า").max(200),
+    name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200, "ชื่อยาวได้ไม่เกิน 200 ตัวอักษร"),
     slug: z
       .string()
       .trim()
       .min(1, "กรุณากรอก slug")
       .max(120)
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และ - เท่านั้น"),
-    description: z.string().trim().max(5000),
+    description: multilineTextSchema().max(5000, "รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     category: optionSchema.nullable().refine((c): boolean => c !== null, "กรุณาเลือกหมวดหมู่สินค้า"),
-    tags: z.array(optionSchema),
+    tags: z.array(optionSchema).max(MAX_TAGS, `เลือกได้ไม่เกิน ${MAX_TAGS} แท็ก`),
     images: z
       .array(z.object({ url: z.string(), path: z.string() }))
       .min(1, "ต้องมีรูปอย่างน้อย 1 รูป")

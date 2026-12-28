@@ -24,6 +24,8 @@ export const MAX_IMAGES = 5
 export const MAX_IMAGE_MB = 5 // ตรงกับ upload-image.middleware.ts ของ API
 export const MAX_ATTRIBUTES = 3
 export const MAX_SKUS = 200
+export const MAX_TAGS = 50
+export const MAX_SELECTED_OPTIONS = 50
 
 export const DEFAULT_VALUES: ProductFormValues = {
   name: "",

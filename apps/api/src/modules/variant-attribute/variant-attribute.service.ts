@@ -1,5 +1,6 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
+import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
   CreateVariantAttribute,
@@ -7,8 +8,19 @@ import {
   GetVariantAttributeOptions,
 } from "./variant-attribute.schema"
 
+// unique ในฐานข้อมูลยังสนตัวพิมพ์ จึงต้องเช็กเองก่อนบันทึก
+const assertNameAvailable = async (name: string) => {
+  const duplicate = await prisma.variantAttribute.findFirst({
+    where: { name: equalsInsensitive(name) },
+    select: { id: true },
+  })
+  if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
+}
+
 export const variantAttributeService = {
-  create: (payload: CreateVariantAttribute) => {
+  create: async (payload: CreateVariantAttribute) => {
+    await assertNameAvailable(payload.name)
+
     const { name, status, type, options } = payload
 
     const result = prisma.variantAttribute.create({

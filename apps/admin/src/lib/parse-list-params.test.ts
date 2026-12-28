@@ -22,3 +22,17 @@ describe("parseListParams", () => {
     expect(parseListParams(defaults, { page: "abc", limit: "" })).toEqual(defaults)
   })
 })
+
+describe("page และ limit ที่ API ไม่รับ", () => {
+  it.each(["0", "-1", "1.5", "1000001", "Infinity"])("page=%s ใช้ค่าเริ่มต้น", (page) => {
+    expect(parseListParams(defaults, { page }).page).toBe(1)
+  })
+
+  it.each(["0", "-1", "1.5", "101"])("limit=%s ใช้ค่าเริ่มต้น", (limit) => {
+    expect(parseListParams(defaults, { limit }).limit).toBe(10)
+  })
+
+  it("limit=100 ใช้ได้", () => {
+    expect(parseListParams(defaults, { limit: "100" }).limit).toBe(100)
+  })
+})
