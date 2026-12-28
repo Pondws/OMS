@@ -76,8 +76,8 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
     label,
     options,
     exclude = [],
-    placeholder = "Select options...",
-    emptyText = "No items found.",
+    placeholder = "เลือกรายการ",
+    emptyText = "ไม่พบรายการที่ค้นหา",
     loading = false,
     disabled = false,
     clearable = false,
@@ -164,6 +164,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
               variant="ghost"
               render={<ComboboxTrigger />}
               data-slot="input-group-button"
+              aria-label="เปิดรายการ"
               className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
               disabled={disabled}
             />
@@ -181,7 +182,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         )}
 
         <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>{isLoading ? "Loading..." : emptyText}</ComboboxEmpty>
+          <ComboboxEmpty>{isLoading ? "กำลังค้นหา..." : emptyText}</ComboboxEmpty>
 
           <ComboboxList>
             {(item: AutocompleteOption<TData>) => (

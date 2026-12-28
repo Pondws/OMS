@@ -111,14 +111,13 @@ export function ProductForm({ id }: { id?: string }) {
         title={PRODUCT.text(isEdit ? "update" : "create")}
         actionButton={
           <>
-            <Button type="button" onClick={backToList} size="lg" className="px-8" variant="outline">
+            <Button type="button" onClick={backToList} className="px-8" variant="outline">
               <ArrowLeft />
               กลับ
             </Button>
             <Button
               type="submit"
               form={formId}
-              size="lg"
               className="px-8"
               disabled={isPending || isUploading || (isEdit && !isDirty)}
             >

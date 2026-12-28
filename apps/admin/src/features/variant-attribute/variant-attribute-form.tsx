@@ -147,7 +147,7 @@ function OptionRow({
 
   return (
     <li className="flex items-start gap-2">
-      <span className="w-6 shrink-0 pt-2 text-right text-sm tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 pt-2 pointer-coarse:pt-3 text-right text-sm tabular-nums text-muted-foreground">
         {no}
       </span>
 
@@ -162,7 +162,7 @@ function OptionRow({
                 aria-label={`เลือกสีของตัวเลือกที่ ${no}`}
                 value={Helper.safeHex(field.value, DEFAULT_HEX)}
                 onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                className="h-9 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                className="h-9 pointer-coarse:h-11 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
               />
               <Input
                 value={field.value}
@@ -193,7 +193,7 @@ function OptionRow({
         <Button
           type="button"
           variant="ghost"
-          className="size-9 p-0"
+          size="icon"
           aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`}
           disabled={isFirst}
           onClick={onMoveUp}
@@ -203,7 +203,7 @@ function OptionRow({
         <Button
           type="button"
           variant="ghost"
-          className="size-9 p-0"
+          size="icon"
           aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`}
           disabled={isLast}
           onClick={onMoveDown}
@@ -213,7 +213,8 @@ function OptionRow({
         <Button
           type="button"
           variant="ghost"
-          className="size-9 p-0 text-destructive hover:text-destructive"
+          size="icon"
+          className="text-destructive hover:text-destructive"
           aria-label={`ลบตัวเลือกที่ ${no}`}
           disabled={!canRemove}
           onClick={onRemove}
@@ -275,16 +276,11 @@ export function VariantAttributeForm({ id }: { id?: string }) {
           title={VARIANT_ATTRIBUTE.name}
           actionButton={
             <>
-              <Button type="button" size="lg" variant="outline" onClick={backToList}>
+              <Button type="button" variant="outline" onClick={backToList}>
                 <ArrowLeft />
                 กลับ
               </Button>
-              <Button
-                type="submit"
-                form={formId}
-                size="lg"
-                disabled={isPending || (isEdit && !isDirty)}
-              >
+              <Button type="submit" form={formId} disabled={isPending || (isEdit && !isDirty)}>
                 <Save />
                 {isPending ? "กำลังบันทึก..." : "บันทึก"}
               </Button>

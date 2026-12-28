@@ -10,6 +10,7 @@ import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { authApi } from "@/lib/auth-api"
 import { handleError } from "@/lib/handle-error"
 
@@ -52,6 +53,9 @@ export default function LoginPage() {
     },
   })
 
+  // รวมช่วงหลังล็อกอินสำเร็จที่กำลังเปลี่ยนหน้า
+  const isSubmitting = handleLogin.isPending || handleLogin.isSuccess
+
   return (
     <form
       className="grid grid-cols-1 md:grid-cols-2 h-screen gap-4 p-4"
@@ -79,7 +83,10 @@ export default function LoginPage() {
             helperText={errors.password ? errors.password.message : ""}
             error={!!errors.password}
           />
-          <Button type="submit">เข้าสู่ระบบ</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting && <Spinner />}
+            เข้าสู่ระบบ
+          </Button>
         </div>
       </div>
     </form>
