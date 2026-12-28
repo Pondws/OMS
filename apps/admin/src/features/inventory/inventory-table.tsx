@@ -32,6 +32,8 @@ export function InventoryTable() {
       <DataTable
         columns={inventoryColumns}
         {...tableProps}
+        emptyTitle="ยังไม่มีสต็อกสินค้า"
+        emptyDescription="เมื่อสร้างสินค้าแล้ว รหัส SKU ของสินค้าจะแสดงที่นี่"
         onRowClick={(row) => setSelectedSkuId(row.id)}
       />
 

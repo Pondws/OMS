@@ -2,12 +2,18 @@
 
 import Image from "next/image"
 import { useQuery } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
+import { PackageX } from "lucide-react"
 
+import { EmptyState } from "@/components/shared/empty-state"
+import { ErrorState } from "@/components/shared/error-state"
+import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { SideSheet } from "@/components/shared/side-sheet"
-import { cn } from "@/lib/utils"
+import { ActiveBadge } from "@/components/shared/status-badge"
 
 import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryQueries } from "./inventory.queries"
+import { StockStatusBadge } from "./stock-status-badge"
 
 type Props = {
   skuId: string | null
@@ -15,13 +21,19 @@ type Props = {
 }
 
 export function InventorySheet({ skuId, onClose }: Props) {
-  const { data: detail, isPending, isError } = useQuery(inventoryQueries.detail(skuId))
+  const {
+    data: detail,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery(inventoryQueries.detail(skuId))
+
+  const isNotFound = isError && isAxiosError(error) && error.response?.status === 404
 
   const title = detail
     ? `${detail.product.name}${detail.variantLabel ? ` · ${detail.variantLabel}` : ""}`
-    : isError
-      ? "ไม่พบ SKU นี้"
-      : "กำลังโหลด..."
+    : "ปรับสต็อก"
 
   return (
     <SideSheet
@@ -45,34 +57,32 @@ export function InventorySheet({ skuId, onClose }: Props) {
       }
       meta={
         detail && (
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-medium",
-              detail.status === "ACTIVE"
-                ? "bg-green-100 text-green-700"
-                : "bg-muted text-muted-foreground",
-            )}
-          >
-            {detail.status === "ACTIVE" ? "เปิดขาย" : "ปิดขาย"}
-          </span>
+          <>
+            <ActiveBadge status={detail.status} activeText="เปิดขาย" inactiveText="ปิดขาย" />
+            <StockStatusBadge status={detail.stockStatus} />
+          </>
         )
       }
     >
-      {isError && (
-        <p className="text-sm text-muted-foreground">
-          SKU นี้อาจถูกลบไปแล้ว ลองปิดแผงแล้วเลือกใหม่จากตาราง
-        </p>
+      {isNotFound ? (
+        <EmptyState
+          icon={PackageX}
+          title="ไม่พบ SKU นี้"
+          description="SKU นี้อาจถูกลบไปแล้ว ปิดแผงแล้วเลือกใหม่จากตาราง"
+        />
+      ) : (
+        isError && !detail && !isFetching && <ErrorState onRetry={refetch} />
       )}
 
-      {isPending && !isError && <p className="text-sm text-muted-foreground">กำลังโหลด...</p>}
+      {!detail && isFetching && <FormSkeleton fields={3} />}
 
       {detail && (
         <div className="space-y-6">
           <div className="flex items-baseline justify-between rounded-md bg-muted px-4 py-3">
-            <span className="text-sm text-muted-foreground">สต็อกคงเหลือ</span>
+            <span className="text-sm text-muted-foreground-strong">สต็อกคงเหลือ</span>
             <span className="text-2xl font-bold tabular-nums">
               {detail.stock}
-              <span className="ml-1 text-sm font-normal text-muted-foreground">ชิ้น</span>
+              <span className="ml-1 text-sm font-normal text-muted-foreground-strong">ชิ้น</span>
             </span>
           </div>
 

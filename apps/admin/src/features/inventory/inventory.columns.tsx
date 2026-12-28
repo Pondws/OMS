@@ -2,9 +2,10 @@ import Image from "next/image"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import { cn } from "@/lib/utils"
+import { ActiveBadge } from "@/components/shared/status-badge"
 
 import { InventoryType } from "./inventory.types"
+import { StockStatusBadge } from "./stock-status-badge"
 
 export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[] = [
   {
@@ -43,14 +44,7 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
     header: () => <div className="text-right">สต็อก</div>,
     cell: ({ row: { original: r } }) => (
       <div className="flex items-center justify-end gap-2 font-semibold tabular-nums">
-        {r.stockStatus === "LOW_STOCK" && (
-          <span className="rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-700">
-            ใกล้หมด
-          </span>
-        )}
-        {r.stockStatus === "OUT_OF_STOCK" && (
-          <span className="rounded-full bg-red-100 px-2 text-xs font-medium text-red-700">หมด</span>
-        )}
+        {r.stockStatus !== "IN_STOCK" && <StockStatusBadge status={r.stockStatus} />}
         {r.stock}
       </div>
     ),
@@ -59,16 +53,7 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
     accessorKey: "status",
     header: "สถานะขาย",
     cell: ({ row }) => (
-      <span
-        className={cn(
-          "rounded-full px-2 py-0.5 text-xs font-medium",
-          row.original.status === "ACTIVE"
-            ? "bg-green-100 text-green-700"
-            : "bg-muted text-muted-foreground",
-        )}
-      >
-        {row.original.status === "ACTIVE" ? "เปิดขาย" : "ปิดขาย"}
-      </span>
+      <ActiveBadge status={row.original.status} activeText="เปิดขาย" inactiveText="ปิดขาย" />
     ),
   },
 ]

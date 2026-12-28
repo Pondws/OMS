@@ -10,6 +10,7 @@ import omitBy from "lodash/omitBy"
 
 import { useTableQuery } from "@/hooks/use-table-query"
 import { Helper } from "@/lib/helper-function"
+import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
 import { parseListParams } from "@/lib/parse-list-params"
 import { ListResponse } from "@/types/pagination-type"
 
@@ -58,6 +59,8 @@ export function useListQuery<TItem, TParams extends BaseParams, TKey extends Que
       isLoading: isFetching,
       isError,
       onRetry: refetch,
+      isFiltered: hasActiveFilters(defaultValues, values),
+      onClearFilters: () => updateQuery({ ...clearedFilters(defaultValues), page: 1 }),
       page: values.page,
       limit: values.limit,
       total: data?.meta?.total ?? 0,

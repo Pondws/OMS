@@ -9,6 +9,8 @@ import { toast } from "sonner"
 
 import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
+import { ErrorState } from "@/components/shared/error-state"
+import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { StatusSelect } from "@/components/shared/status-select"
 import { Button } from "@/components/ui/button"
 import type { ModuleConfig } from "@/lib/define-module"
@@ -104,18 +106,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
           )
         }
       >
-        {isReady ? (
-          children
-        ) : isFetching ? (
-          <p className="text-center text-muted-foreground">กำลังโหลด...</p>
-        ) : (
-          <div role="alert" className="flex flex-col items-center gap-2 text-muted-foreground">
-            โหลดข้อมูลไม่สำเร็จ
-            <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-              ลองใหม่
-            </Button>
-          </div>
-        )}
+        {isReady ? children : isFetching ? <FormSkeleton /> : <ErrorState onRetry={refetch} />}
       </CardBody>
     </div>
   )

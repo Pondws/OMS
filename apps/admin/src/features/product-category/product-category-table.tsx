@@ -75,6 +75,13 @@ export function ProductCategoryTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        emptyTitle={`ยังไม่มี${PRODUCT_CATEGORY.name}`}
+        emptyAction={
+          <Button variant="outline" onClick={() => router.push(PRODUCT_CATEGORY.path.create)}>
+            <Plus />
+            {PRODUCT_CATEGORY.text("create")}
+          </Button>
+        }
         onRowClick={(row) => router.push(PRODUCT_CATEGORY.path.edit(row.id))}
       />
 

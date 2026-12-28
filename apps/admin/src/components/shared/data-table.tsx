@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, type ReactNode } from "react"
 import { useTable, type ColumnDef, type RowData } from "@tanstack/react-table"
+import { SearchX } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   TableBase,
   TableBody,
@@ -31,8 +33,11 @@ import {
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
+import { EmptyState } from "./empty-state"
+import { ErrorState } from "./error-state"
 
 const DEFAULT_LIMIT_OPTIONS = [10, 20, 50, 100]
+const MAX_SKELETON_ROWS = 10
 
 type PageItem = number | "start-ellipsis" | "end-ellipsis"
 
@@ -70,7 +75,13 @@ interface DataTableProps<TData extends RowData> {
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
-  emptyText?: string
+  /** มีตัวกรองที่อาจซ่อนรายการอยู่ */
+  isFiltered?: boolean
+  onClearFilters?: () => void
+  /** ข้อความเมื่อยังไม่เคยมีข้อมูล */
+  emptyTitle?: string
+  emptyDescription?: string
+  emptyAction?: ReactNode
 }
 
 export function DataTable<TData extends RowData>({
@@ -86,7 +97,11 @@ export function DataTable<TData extends RowData>({
   isLoading = false,
   isError = false,
   onRetry,
-  emptyText = "ไม่พบข้อมูล",
+  isFiltered = false,
+  onClearFilters,
+  emptyTitle = "ยังไม่มีข้อมูล",
+  emptyDescription,
+  emptyAction,
   onRowClick,
 }: DataTableProps<TData>) {
   const table = useTable({ features, data, columns })
@@ -110,6 +125,9 @@ export function DataTable<TData extends RowData>({
       onPageChange(totalPages, limit)
     }
   }, [isLoading, page, totalPages, limit, onPageChange])
+
+  // มีข้อมูลแต่หน้านี้ว่าง คือกำลังถอยกลับไปหน้าที่ยังมีข้อมูล
+  const showSkeleton = rows.length === 0 && (isLoading || total > 0)
 
   const goTo = (target: number) => (e: React.MouseEvent) => {
     e.preventDefault()
@@ -169,22 +187,45 @@ export function DataTable<TData extends RowData>({
                   ))}
                 </TableRow>
               ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={columnCount} className="h-24 text-center text-muted-foreground">
-                  {isLoading ? (
-                    "กำลังโหลด..."
-                  ) : isError ? (
-                    <div role="alert" className="flex flex-col items-center gap-2">
-                      โหลดข้อมูลไม่สำเร็จ
-                      {onRetry && (
-                        <Button type="button" variant="outline" size="sm" onClick={() => onRetry()}>
-                          ลองใหม่
-                        </Button>
+            ) : showSkeleton ? (
+              Array.from({ length: Math.min(limit, MAX_SKELETON_ROWS) }, (_, index) => (
+                <TableRow key={index} className="skeleton-delay hover:bg-transparent">
+                  {Array.from({ length: columnCount }, (_, cell) => (
+                    <TableCell key={cell} className="h-11">
+                      {index === 0 && cell === 0 && (
+                        <span role="status" className="sr-only">
+                          กำลังโหลด
+                        </span>
                       )}
-                    </div>
+                      <Skeleton className="h-4 w-full min-w-6" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columnCount}>
+                  {isError ? (
+                    <ErrorState onRetry={onRetry} />
+                  ) : isFiltered ? (
+                    <EmptyState
+                      icon={SearchX}
+                      title="ไม่พบรายการที่ตรงกับตัวกรอง"
+                      description="ลองเปลี่ยนตัวกรอง หรือล้างตัวกรองเพื่อดูทั้งหมด"
+                      action={
+                        onClearFilters && (
+                          <Button type="button" variant="outline" onClick={onClearFilters}>
+                            ล้างตัวกรอง
+                          </Button>
+                        )
+                      }
+                    />
                   ) : (
-                    emptyText
+                    <EmptyState
+                      title={emptyTitle}
+                      description={emptyDescription}
+                      action={emptyAction}
+                    />
                   )}
                 </TableCell>
               </TableRow>
@@ -195,7 +236,7 @@ export function DataTable<TData extends RowData>({
 
       <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <span className="text-sm text-muted-foreground" aria-live="polite">
-          แสดง {start} – {end} จาก {total} รายการ
+          {rows.length > 0 && `แสดง ${start} – ${end} จาก ${total} รายการ`}
         </span>
 
         <div className="flex flex-wrap items-center gap-4">
