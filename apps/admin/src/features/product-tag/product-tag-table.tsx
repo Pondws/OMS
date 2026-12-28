@@ -46,7 +46,7 @@ export function ProductTagTable() {
       <Header
         title={PRODUCT_TAG.name}
         actionButton={
-          <Button onClick={() => router.push(PRODUCT_TAG.path.create)} size="lg">
+          <Button onClick={() => router.push(PRODUCT_TAG.path.create)}>
             <Plus />
             {PRODUCT_TAG.text("create")}
           </Button>

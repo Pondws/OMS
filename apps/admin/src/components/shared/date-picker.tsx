@@ -7,6 +7,7 @@ import type { DateRange } from "react-day-picker"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { DATETYPE_OPTION } from "@/lib/options"
 
 import { FormSelect } from "./form-select"
@@ -36,6 +37,7 @@ export function DatePicker({
   endDate,
   onDateRangeChange,
 }: DatePickerProps) {
+  const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() =>
@@ -98,7 +100,7 @@ export function DatePicker({
           <Calendar
             mode="range"
             defaultMonth={dateRange?.from}
-            numberOfMonths={2}
+            numberOfMonths={isMobile ? 1 : 2}
             selected={dateRange}
             onSelect={setDateRange}
             className="rounded-lg border shadow-sm"

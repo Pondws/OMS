@@ -75,13 +75,12 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
         title={actionText}
         actionButton={
           <>
-            <Button onClick={backToList} size="lg" className="px-8" variant="outline">
+            <Button onClick={backToList} className="px-8" variant="outline">
               <ArrowLeft />
               กลับ
             </Button>
             <Button
               type="submit"
-              size="lg"
               className="px-8"
               disabled={!isReady || !isDirty || isPending}
               onClick={handleSubmit(onSubmit)}

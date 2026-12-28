@@ -73,7 +73,7 @@ export function skuColumns({
       cell: ({ row }) => (
         <div>
           <Input
-            className="h-8 w-40 font-mono text-xs"
+            className="w-40 font-mono"
             disabled={disabled}
             aria-label={`รหัส SKU แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.sku}
@@ -91,7 +91,7 @@ export function skuColumns({
           <Input
             inputMode="decimal"
             placeholder="0.00"
-            className="h-8 w-28 text-right tabular-nums"
+            className="w-28 text-right tabular-nums"
             disabled={disabled}
             aria-label={`ราคา แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.price}
@@ -109,7 +109,7 @@ export function skuColumns({
           <Input
             inputMode="decimal"
             placeholder="ไม่บังคับ"
-            className="h-8 w-28 text-right tabular-nums"
+            className="w-28 text-right tabular-nums"
             disabled={disabled}
             aria-label={`ราคาก่อนลด แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.compareAtPrice}
@@ -128,7 +128,7 @@ export function skuColumns({
             type="number"
             min={0}
             step={1}
-            className="h-8 w-24 text-right tabular-nums"
+            className="w-24 text-right tabular-nums"
             disabled={disabled}
             aria-label={`สต็อก แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.stock}
@@ -148,7 +148,7 @@ export function skuColumns({
             min={1}
             step={1}
             placeholder="ไม่บังคับ"
-            className="h-8 w-24 text-right tabular-nums"
+            className="w-24 text-right tabular-nums"
             disabled={disabled}
             aria-label={`น้ำหนัก แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.weightGrams}

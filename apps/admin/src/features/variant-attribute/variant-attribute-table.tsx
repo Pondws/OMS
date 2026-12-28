@@ -28,7 +28,7 @@ export function VariantAttributeTable() {
       <Header
         title={VARIANT_ATTRIBUTE.name}
         actionButton={
-          <Button size="lg" onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
+          <Button onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
             <Plus />
             {VARIANT_ATTRIBUTE.text("create")}
           </Button>

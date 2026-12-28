@@ -32,7 +32,7 @@ export function ProductTable() {
       <Header
         title={PRODUCT.name}
         actionButton={
-          <Button onClick={() => router.push(PRODUCT.path.create)} size="lg">
+          <Button onClick={() => router.push(PRODUCT.path.create)}>
             <Plus />
             {PRODUCT.text("create")}
           </Button>

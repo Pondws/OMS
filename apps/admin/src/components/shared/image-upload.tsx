@@ -97,7 +97,7 @@ const TONES = {
 } as const
 
 const iconButton = cn(
-  "absolute z-10 cursor-pointer rounded-full bg-background/80 p-1 shadow-sm",
+  "absolute z-10 cursor-pointer rounded-full bg-background/80 p-1 pointer-coarse:p-[15px] shadow-sm",
   "hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   "disabled:pointer-events-none disabled:opacity-50",
 )
@@ -192,15 +192,15 @@ function Lightbox({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={current.url}
-            alt={current.alt ?? `Image ${index + 1}`}
+            alt={current.alt ?? `รูปที่ ${index + 1}`}
             className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
           />
 
           <button
             type="button"
-            aria-label="Close preview"
+            aria-label="ปิดรูปตัวอย่าง"
             onClick={onClose}
-            className={cn(iconButton, "right-2 top-2 p-1.5")}
+            className={cn(iconButton, "right-2 top-2 p-1.5 pointer-coarse:p-3.5")}
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -209,17 +209,23 @@ function Lightbox({
             <>
               <button
                 type="button"
-                aria-label="Previous image"
+                aria-label="รูปก่อนหน้า"
                 onClick={() => go(-1)}
-                className={cn(iconButton, "left-2 top-1/2 -translate-y-1/2 p-1.5")}
+                className={cn(
+                  iconButton,
+                  "left-2 top-1/2 -translate-y-1/2 p-1.5 pointer-coarse:p-3.5",
+                )}
               >
                 <ChevronLeft className="size-5" aria-hidden />
               </button>
               <button
                 type="button"
-                aria-label="Next image"
+                aria-label="รูปถัดไป"
                 onClick={() => go(1)}
-                className={cn(iconButton, "right-2 top-1/2 -translate-y-1/2 p-1.5")}
+                className={cn(
+                  iconButton,
+                  "right-2 top-1/2 -translate-y-1/2 p-1.5 pointer-coarse:p-3.5",
+                )}
               >
                 <ChevronRight className="size-5" aria-hidden />
               </button>
@@ -254,7 +260,7 @@ export function ImageUpload({
   placeholder,
   helperText,
   error = false,
-  uploadingLabel = "Uploading…",
+  uploadingLabel = "กำลังอัปโหลด...",
   hint,
   primaryBadge,
   tileClassName = "size-32",
@@ -302,7 +308,7 @@ export function ImageUpload({
     onRemove && (
       <button
         type="button"
-        aria-label="Remove image"
+        aria-label="ลบรูป"
         disabled={inactive}
         // Don't let the press start a drag on the tile
         onPointerDown={(e) => e.stopPropagation()}
@@ -349,7 +355,7 @@ export function ImageUpload({
                     <>
                       <button
                         type="button"
-                        aria-label={`Preview image ${index + 1}`}
+                        aria-label={`ดูรูปที่ ${index + 1}`}
                         {...activator}
                         onClick={() => setPreviewIndex(index)}
                         className={cn(
@@ -360,7 +366,7 @@ export function ImageUpload({
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={image.url}
-                          alt={image.alt ?? `Image ${index + 1}`}
+                          alt={image.alt ?? `รูปที่ ${index + 1}`}
                           draggable={false}
                           className="size-full object-cover"
                         />
@@ -412,14 +418,14 @@ export function ImageUpload({
               <>
                 <button
                   type="button"
-                  aria-label="Preview image"
+                  aria-label="ดูรูป"
                   onClick={() => setPreviewIndex(0)}
                   className={previewButton}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={singleImage.url}
-                    alt={singleImage.alt ?? "Image"}
+                    alt={singleImage.alt ?? "รูปที่อัปโหลด"}
                     draggable={false}
                     className="size-full object-cover"
                   />
@@ -428,8 +434,8 @@ export function ImageUpload({
                 {!inactive && (
                   <label
                     htmlFor={inputId}
-                    aria-label="Replace image"
-                    title="Replace image"
+                    aria-label="เปลี่ยนรูป"
+                    title="เปลี่ยนรูป"
                     className={cn(iconButton, "bottom-1 right-1")}
                   >
                     <RefreshCw className="size-3.5" aria-hidden />
@@ -478,9 +484,7 @@ export function ImageUpload({
                   </span>
                 </span>
                 <span className="font-medium">
-                  {uploading
-                    ? uploadingLabel
-                    : (placeholder ?? (multiple ? "Upload images" : "Upload an image"))}
+                  {uploading ? uploadingLabel : (placeholder ?? "อัปโหลดรูป")}
                 </span>
                 {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
               </label>
