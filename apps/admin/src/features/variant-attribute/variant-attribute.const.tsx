@@ -1,4 +1,7 @@
 import { defineModule } from "@/lib/define-module"
 
-// URL ของหน้าเว็บยังใช้ชื่อเดิม
-export const VARIANT_ATTRIBUTE = defineModule("ตัวเลือกสินค้า", "product-variant")
+// query key คงเป็น product-variant ไม่ได้เปลี่ยนตาม URL
+export const VARIANT_ATTRIBUTE = defineModule("ตัวเลือกสินค้า", {
+  key: "product-variant",
+  path: "/products/attributes",
+})

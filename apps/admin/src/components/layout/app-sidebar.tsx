@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter, useSelectedLayoutSegment } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ChevronRight, ChevronsUpDown, LogOut, Settings } from "lucide-react"
@@ -36,18 +36,23 @@ import {
 } from "@/components/ui/sidebar"
 import { useMe } from "@/hooks/use-me"
 import { authApi } from "@/lib/auth-api"
+import { findActiveUrl } from "@/lib/find-active-url"
 
 import { LAYOUT_OPTIONS } from "./layout-options"
 
 type MenuItem = (typeof LAYOUT_OPTIONS)[number]["menus"][number]
 
+const MENU_URLS = LAYOUT_OPTIONS.flatMap((g) => g.menus).flatMap((m) =>
+  m.items ? m.items.map((i) => i.url) : m.url ? [m.url] : [],
+)
+
 function CollapsedSubMenu({
   menu,
-  segment,
+  activeUrl,
   isParentActive,
 }: {
   menu: MenuItem
-  segment: string | null
+  activeUrl: string | undefined
   isParentActive: boolean
 }) {
   return (
@@ -62,7 +67,7 @@ function CollapsedSubMenu({
           <DropdownMenuGroup>
             <DropdownMenuLabel>{menu.title}</DropdownMenuLabel>
             {menu.items?.map((item) => {
-              const isActive = item.id === segment
+              const isActive = item.url === activeUrl
               return (
                 <DropdownMenuItem
                   key={item.id}
@@ -86,24 +91,25 @@ export function AppSidebar() {
   const { isMobile, state } = useSidebar()
   const isIconMode = state === "collapsed" && !isMobile
   const { data } = useMe()
-  const segment = useSelectedLayoutSegment()
+  const pathname = usePathname()
+  const activeUrl = findActiveUrl(MENU_URLS, pathname)
   const queryClient = useQueryClient()
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>(() => {
-    const parentId = findParentMenuId(segment)
+    const parentId = findParentMenuId(activeUrl)
     return parentId ? { [parentId]: true } : {}
   })
 
-  function findParentMenuId(segment: string | null) {
-    if (!segment) return undefined
+  function findParentMenuId(url: string | undefined) {
+    if (!url) return undefined
     return LAYOUT_OPTIONS.flatMap((g) => g.menus).find(
-      (m) => m.id === segment || m.items?.some((i) => i.id === segment),
+      (m) => m.url === url || m.items?.some((i) => i.url === url),
     )?.id
   }
 
-  const [prevSegment, setPrevSegment] = useState(segment)
-  if (segment !== prevSegment) {
-    setPrevSegment(segment)
-    const parentId = findParentMenuId(segment)
+  const [prevActiveUrl, setPrevActiveUrl] = useState(activeUrl)
+  if (activeUrl !== prevActiveUrl) {
+    setPrevActiveUrl(activeUrl)
+    const parentId = findParentMenuId(activeUrl)
     if (parentId && !openMenus[parentId]) {
       setOpenMenus((prev) => ({ ...prev, [parentId]: true }))
     }
@@ -147,8 +153,10 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {item.menus.map((menu) => {
+                  // เมนูกลุ่มไม่มี url จึงต้องกันกรณี undefined === undefined
                   const isParentActive =
-                    menu.id === segment || menu.items?.some((m) => m.id === segment)
+                    !!activeUrl &&
+                    (menu.url === activeUrl || menu.items?.some((m) => m.url === activeUrl))
                   const isOpen = openMenus[menu.id] === true
 
                   if (isIconMode && menu.items?.length) {
@@ -156,7 +164,7 @@ export function AppSidebar() {
                       <CollapsedSubMenu
                         key={menu.id}
                         menu={menu}
-                        segment={segment}
+                        activeUrl={activeUrl}
                         isParentActive={!!isParentActive}
                       />
                     )
@@ -186,7 +194,7 @@ export function AppSidebar() {
 
                           <CollapsibleContent>
                             {menu.items.map((item) => {
-                              const isActive = item.id === segment
+                              const isActive = item.url === activeUrl
 
                               return (
                                 <SidebarMenuSub

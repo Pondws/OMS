@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { defineModule } from "./define-module"
 import { getDeleteDialogText } from "./delete-dialog-text"
 
-const config = defineModule("แท็กสินค้า", "product-tag")
+const config = defineModule("แท็กสินค้า", { key: "product-tag", path: "/products/tags" })
 const item = { name: "ขายดี", status: "ACTIVE" as const, productCount: 9 }
 
 describe("getDeleteDialogText", () => {

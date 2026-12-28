@@ -2,7 +2,7 @@ import { defineModule } from "@/lib/define-module"
 
 import type { ProductFormValues } from "./product.schema"
 
-export const PRODUCT = defineModule("สินค้า", "product")
+export const PRODUCT = defineModule("สินค้า", { key: "product", path: "/products" })
 
 // ต้องตรงกับ product.schema.ts ของ API
 export const MAX_IMAGES = 5
