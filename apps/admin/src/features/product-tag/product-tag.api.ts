@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api-client"
 import { ListResponse, PaginationType } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
+import type { Status } from "@/types/status-type"
 
 import { ProductTagType } from "./product-tag.types"
 
@@ -34,7 +35,14 @@ export const productTagApi = {
     const res = await apiClient.put<ItemResponse>(`${PREFIX_PRODUCT_TAG}/${id}`, data)
     return res.data.data
   },
-  deleteById: async (id: string) => {
-    await apiClient.delete(`${PREFIX_PRODUCT_TAG}/${id}`)
+  updateStatus: async (id: string, status: Status) => {
+    const res = await apiClient.patch<ItemResponse>(`${PREFIX_PRODUCT_TAG}/${id}/status`, {
+      status,
+    })
+    return res.data.data
+  },
+  /** detach = ยอมให้แท็กหลุดจากสินค้าที่ใช้อยู่ ถ้าไม่ยอมและมีสินค้าใช้ API จะตอบ 409 */
+  deleteById: async (id: string, detach: boolean) => {
+    await apiClient.delete(`${PREFIX_PRODUCT_TAG}/${id}`, { params: { detach } })
   },
 }

@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api-client"
 import { ListResponse, PaginationType } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
+import type { Status } from "@/types/status-type"
 
 import { ProductCategoryType } from "./product-category.types"
 
@@ -33,6 +34,12 @@ export const productCategoryApi = {
   },
   update: async (id: string, data: ProductCategoryType.ProductCategoryForm) => {
     const res = await apiClient.put<ItemResponse>(`${PREFIX_PRODUCT_CATEGORY}/${id}`, data)
+    return res.data.data
+  },
+  updateStatus: async (id: string, status: Status) => {
+    const res = await apiClient.patch<ItemResponse>(`${PREFIX_PRODUCT_CATEGORY}/${id}/status`, {
+      status,
+    })
     return res.data.data
   },
   deleteById: async (id: string) => {

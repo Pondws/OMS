@@ -3,6 +3,7 @@ import { Router } from "express"
 import { validate } from "../../middlewares/validate"
 import { getSearchOptionsSchema } from "../../shared/schemas/get-search-options"
 import { idParamsSchema } from "../../shared/schemas/params.schema"
+import { updateStatusSchema } from "../../shared/schemas/status"
 import { productCategoryController } from "./product-category.controller"
 import { productCategorySchema } from "./product-category.schema"
 
@@ -32,6 +33,11 @@ productCategoryRouter.put(
   "/:id",
   validate({ params: idParamsSchema, body: productCategorySchema.update }),
   productCategoryController.update,
+)
+productCategoryRouter.patch(
+  "/:id/status",
+  validate({ params: idParamsSchema, body: updateStatusSchema }),
+  productCategoryController.updateStatus,
 )
 productCategoryRouter.delete(
   "/:id",
