@@ -131,12 +131,9 @@ export function AppSidebar() {
     <SidebarBase collapsible="icon">
       <SidebarHeader>
         <div className="flex gap-2">
-          <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-            {/* <activeTeam.logo className="size-4" /> */}
-          </div>
+          <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md" />
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-semibold text-lg">ระบบจัดการออเดอร์</span>
-            {/* <span className="truncate text-xs">{activeTeam.plan}</span> */}
           </div>
         </div>
       </SidebarHeader>

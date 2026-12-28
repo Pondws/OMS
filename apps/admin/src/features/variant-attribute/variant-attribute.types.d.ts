@@ -13,7 +13,6 @@ export namespace VariantAttributeType {
     sortOrder: number
   }
 
-  /** แถวในหน้ารายการ */
   export interface VariantAttribute {
     id: string
     name: string
@@ -24,17 +23,12 @@ export namespace VariantAttributeType {
     updatedAt: string
   }
 
-  /** ข้อมูลจาก getByID ใช้ตอนเปิดหน้าแก้ไข */
-  // export interface VariantAttribute extends GetVariantAttribute {}
-
-  /** ค่าของตัวเลือกที่ส่งไปตอนสร้างหรือแก้ไข */
   export interface OptionForm {
     name: string
     /** ส่ง null เมื่อ type = "TEXT" */
     colorHex: string | null
   }
 
-  /** body ของ create / update */
   export interface VariantAttributeForm {
     name: string
     status: Status

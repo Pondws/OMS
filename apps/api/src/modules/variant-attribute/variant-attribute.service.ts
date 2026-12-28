@@ -8,7 +8,7 @@ import {
   GetVariantAttributeOptions,
 } from "./variant-attribute.schema"
 
-// unique ในฐานข้อมูลยังสนตัวพิมพ์ จึงต้องเช็กเองก่อนบันทึก
+// ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string) => {
   const duplicate = await prisma.variantAttribute.findFirst({
     where: { name: equalsInsensitive(name) },

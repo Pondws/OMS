@@ -69,7 +69,6 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
 
-  /* Primary */
   --primary: #1669e6;
   --primary-foreground: #ffffff;
 
@@ -108,7 +107,6 @@
   --sidebar-border: #dde9fb;
   --sidebar-ring: #1669e6;
 
-  /* Status */
   --success: oklch(77.344% 0.23395 146.298);
   --success-foreground: oklch(0.35 0.12 150);
 
@@ -129,7 +127,6 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
 
-  /* Primary */
   --primary: #5190f7;
   --primary-foreground: #041532;
 

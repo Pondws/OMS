@@ -36,28 +36,21 @@ export type ImageUploadProps = {
   value?: ImageUploadValue[]
   /** Called with the picked files (always one file when `multiple` is false). */
   onSelect: (files: File[]) => void
-  /** Shows a remove button on each image. */
   onRemove?: (index: number) => void
   /** Multiple only: enables drag-to-reorder. Use `arrayMove(value, from, to)`. */
   onReorder?: (from: number, to: number) => void
-  /** Allow picking several files at once. Default false (single). */
   multiple?: boolean
   /** Cap for `multiple` (e.g. remaining slots); extra files are dropped. 0 hides the drop zone. */
   maxFiles?: number
   /** `accept` attribute, e.g. "image/jpeg,image/png,image/webp". Also applied to dropped files. */
   accept?: string
   disabled?: boolean
-  /** Shows a busy state while the caller uploads. */
   uploading?: boolean
-  /** Field label shown above, like Input. */
   label?: React.ReactNode
-  /** Main line inside the drop zone. */
   placeholder?: React.ReactNode
   /** Text under the field, like Input. Turns red when `error`. */
   helperText?: React.ReactNode
-  /** Switches every primary color to the destructive color. */
   error?: boolean
-  /** Main line while `uploading`. */
   uploadingLabel?: React.ReactNode
   /** Secondary line, e.g. "JPEG, PNG or WebP, up to 5 MB". */
   hint?: React.ReactNode
@@ -337,7 +330,6 @@ export function ImageUpload({
         ))}
 
       <div className="flex flex-wrap gap-3">
-        {/* Multiple: images on the left, drag to reorder */}
         {multiple && value.length > 0 && (
           <DndContext
             id={`${inputId}-dnd`} // stable ids for SSR hydration
@@ -465,7 +457,6 @@ export function ImageUpload({
                   tone.dragging,
                 )}
               >
-                {/* Icon inside two circles */}
                 <span
                   className={cn(
                     "flex size-11 items-center justify-center rounded-full",

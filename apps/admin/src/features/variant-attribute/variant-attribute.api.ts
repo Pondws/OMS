@@ -27,9 +27,6 @@ export const variantAttributeApi = {
     const res = await axios.put(`${PREFIX_VARIANT_ATTRIBUTE}/${id}`, data)
     return res.data.data
   },
-  delete: async (id: string) => {
-    await axios.delete(`${PREFIX_VARIANT_ATTRIBUTE}/${id}`)
-  },
   getOptions: async (query: GetSearchOptions) => {
     const res = await axios.get(`${PREFIX_VARIANT_ATTRIBUTE}/options`, { params: query })
     return res.data.data

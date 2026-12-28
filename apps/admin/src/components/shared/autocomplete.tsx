@@ -40,7 +40,6 @@ type BaseProps<TData> = {
    * - Function → API search, called with the (debounced) search text
    */
   options: AutocompleteOption<TData>[] | OptionsLoader<TData>
-  /** Hide these values from the list */
   exclude?: string[]
   placeholder?: string
   emptyText?: string
@@ -96,12 +95,11 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
 
   const isAsync = typeof options === "function"
 
-  // API search: React Query handles caching, race conditions & loading state
   const query = useQuery({
     queryKey: ["autocomplete", id, debouncedSearch],
     queryFn: () => (options as OptionsLoader<TData>)(debouncedSearch),
     enabled: isAsync && open,
-    placeholderData: keepPreviousData, // keep old list while typing
+    placeholderData: keepPreviousData,
   })
 
   const items: AutocompleteOption<TData>[] = (isAsync ? (query.data ?? []) : options).filter(
@@ -139,7 +137,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         open={open}
         onOpenChange={(nextOpen) => {
           setOpen(nextOpen)
-          if (!nextOpen) setSearch("") // show the full list next time
+          if (!nextOpen) setSearch("")
         }}
         isItemEqualToValue={isSameOption}
         itemToStringLabel={getLabel}

@@ -43,6 +43,3 @@ export const inventoryDetailSelect = {
 } satisfies Prisma.ProductSkuSelect
 
 export type InventoryRow = Prisma.ProductSkuGetPayload<{ select: typeof inventorySelect }>
-export type InventoryDetailRow = Prisma.ProductSkuGetPayload<{
-  select: typeof inventoryDetailSelect
-}>

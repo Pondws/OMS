@@ -270,17 +270,17 @@ apps/admin/src/
 แยก branch `chore/remove-unused` หลัง PR ข้อจำกัดในฐานข้อมูล merge แล้ว ทำก่อน PR 10 เพื่อให้เหลือโค้ดที่ต้องย้ายน้อยลง
 ค้นหาชื่อซ้ำอีกครั้งก่อนลบทุกข้อ
 
-- [ ] ถอน `zustand` และ `@dnd-kit/react` ออกจาก admin (ยังใช้ `@dnd-kit/core`, `sortable`, `utilities`)
-- [ ] ถอน `@types/express-serve-static-core` ออกจาก api ถ้า typecheck ยังผ่าน ส่วน `express-rate-limit` เก็บไว้
-- [ ] ลบ `components/ui/index.ts` เพราะทุกที่ import จากแต่ละไฟล์โดยตรง
-- [ ] ลบรูปจาก template ใน `apps/admin/public`: `file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`
-- [ ] ลบ `productApi.getAll`, `productApi.deleteByID` และ `variantAttributeApi.delete` เพราะไม่มีใครเรียกและยังไม่มี API
-- [ ] ลบ `OptionValuesPreview` และ type `InventoryDetailRow`, `ListQuery`, `IdParams`
-- [ ] ลบโค้ดที่ comment ไว้ใน `product-table.tsx`, `inventory.columns.tsx`, `inventory.types.d.ts`,
+- [x] ถอน `zustand` และ `@dnd-kit/react` ออกจาก admin (ยังใช้ `@dnd-kit/core`, `sortable`, `utilities`)
+- [x] ถอน `@types/express-serve-static-core` ออกจาก api ถ้า typecheck ยังผ่าน ส่วน `express-rate-limit` เก็บไว้
+- [x] ลบ `components/ui/index.ts` เพราะทุกที่ import จากแต่ละไฟล์โดยตรง
+- [x] ลบรูปจาก template ใน `apps/admin/public`: `file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`
+- [x] ลบ `productApi.getAll`, `productApi.deleteByID` และ `variantAttributeApi.delete` เพราะไม่มีใครเรียกและยังไม่มี API
+- [x] ลบ `OptionValuesPreview` และ type `InventoryDetailRow`, `ListQuery`, `IdParams`
+- [x] ลบโค้ดที่ comment ไว้ใน `product-table.tsx`, `inventory.columns.tsx`, `inventory.types.d.ts`,
       `variant-attribute.columns.tsx` และ `use-table-query.ts`
-- [ ] ลบ comment เดิมที่ไม่ตรงกฎ Comment ใน `CLAUDE.md` รวมถึงเส้นแบ่งส่วน
+- [x] ลบ comment เดิมที่ไม่ตรงกฎ Comment ใน `CLAUDE.md` รวมถึงเส้นแบ่งส่วน
       ยกเว้น `product-form.tsx` ให้ลบตอนแยกไฟล์ใน PR 10
-- [ ] เขียน `apps/admin/README.md` ใหม่แทนข้อความจาก template
+- [x] เขียน `apps/admin/README.md` ใหม่แทนข้อความจาก template
 
 เก็บไว้: `ui/alert-dialog.tsx` (กล่องยืนยันลบ), `ui/field.tsx` (รอดูดีไซน์ใหม่), `STOCK_STATUS_OPTIONS` (ตัวกรองสต็อก)
 และ `deleteByID` ใน `createCrudApi` (รอปุ่มลบ)
@@ -326,6 +326,8 @@ apps/admin/src/
 
 bucket ส่วนตัวสำหรับสลิป, ดีไซน์ใหม่, ออเดอร์
 
+- ประวัติสต็อก: แสดงรายการล่าสุดในแผงปรับสต็อก คอลัมน์ "อัปเดตล่าสุด" และหน้าประวัติในเมนู
+- ค้นหาสต็อกด้วยรหัส SKU หรือชื่อสินค้า
 - กลับจากหน้าสร้างหรือแก้ไขแล้วให้อยู่หน้าและตัวกรองเดิมของตาราง ตอนนี้กลับไปหน้า 1 เสมอ
 - ตั้ง `timeout` ใน `lib/axios.ts` (เช่น 15 วินาที และอัปโหลดรูป 60 วินาที) พร้อมลดจำนวน retry ของ `useQuery`
   ถ้าบันทึกแล้วหมดเวลา ข้อความต้องบอกให้ตรวจข้อมูลก่อนลองใหม่ เพราะ API อาจบันทึกไปแล้ว เช่น ปรับสต็อก

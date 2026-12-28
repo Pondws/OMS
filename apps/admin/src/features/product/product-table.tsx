@@ -1,26 +1,16 @@
 "use client"
 
-// import { useMutation, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { memo } from "react"
 import { Plus } from "lucide-react"
-// import { STATUS } from "@/lib/options"
-import {
-  useForm,
-  //  Controller,
-  useWatch,
-} from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 
 import { Header } from "@/components/layout/header"
 import { DatePicker } from "@/components/shared/date-picker"
 import { Button } from "@/components/ui/button"
 import { useTableQuery } from "@/hooks/use-table-query"
 
-// import { productCategoryApi } from "@/features/product-category"
 import { PRODUCT } from "./product.const"
-
-// import { Helper } from "@/lib/helper-function"
-// import { omitBy } from "lodash"
 
 const defaultValues = {
   name: "",
@@ -46,40 +36,6 @@ function ProductTableComp() {
   const value = useWatch({
     control,
   })
-
-  // const apiValue = omitBy(value, Helper.omitEmptyField)
-
-  // const {
-  //   data
-  // } = useQuery({
-  //   queryKey: ['product-category', apiValue],
-
-  //   queryFn: () => productCategoryApi.getAll(apiValue)
-  // })
-
-  // const rows = data?.data ?? []
-  // const total = data?.meta?.total ?? 0
-  // const totalPages = data?.meta?.totalPages ?? 0
-
-  // const handlePageChange = (page: number, limit: number) => {
-  //   setValue("page", page)
-  //   setValue("limit", limit)
-
-  //   updateQuery({
-  //     page,
-  //     limit,
-  //   })
-  // }
-
-  // const handleLimitChange = (limit: number) => {
-  //   setValue("page", 1)
-  //   setValue("limit", limit)
-
-  //   updateQuery({
-  //     page: 1,
-  //     limit,
-  //   })
-  // }
 
   return (
     <div className="flex h-full flex-col overflow-hidden p-4">
@@ -121,17 +77,6 @@ function ProductTableComp() {
           </>
         }
       />
-
-      {/* <DataTable
-        columns={PRODUCT.columns}
-        data={rows}
-        page={value?.page ?? defaultValues.page}
-        limit={value?.limit ?? defaultValues.limit}
-        total={total}
-        totalPages={totalPages}
-        onPageChange={handlePageChange}
-        onLimitChange={handleLimitChange}
-      /> */}
     </div>
   )
 }

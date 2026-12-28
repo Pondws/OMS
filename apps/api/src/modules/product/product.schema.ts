@@ -94,7 +94,6 @@ export const productBodySchema = z
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message })
 
-    // ── ตัวเลือก ──
     const attributeIds = v.attributes.map((o) => o.attributeId)
     if (new Set(attributeIds).size !== attributeIds.length)
       issue(["attributes"], "ใส่ตัวเลือกเดียวกันซ้ำไม่ได้")
@@ -108,7 +107,6 @@ export const productBodySchema = z
       }),
     )
 
-    // ── SKU ──
     if (v.attributes.length === 0 && v.skus.length !== 1) {
       issue(["skus"], "สินค้าที่ไม่มีตัวเลือกต้องมี SKU เดียว")
     }
@@ -139,7 +137,6 @@ export const productBodySchema = z
       combos.add(combo)
     })
 
-    // ── กลุ่มรูป ──
     const imageAttributes = v.attributes.flatMap((o, i) => (o.showImage ? [i] : []))
     if (v.imageGroups.length > 0 && imageAttributes.length === 0) {
       issue(["imageGroups"], 'ต้องติ๊ก "ใช้รูปตามตัวเลือกนี้" อย่างน้อย 1 ตัวเลือก')

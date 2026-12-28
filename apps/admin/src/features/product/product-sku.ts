@@ -1,7 +1,5 @@
 import type { ImageGroup, ProductAttribute, SkuRow } from "./product.schema"
 
-// ─── กลุ่มรูป ───────────────────────────────
-
 /** ชุดค่าสองชุดเหมือนกันไหม โดยไม่สนลำดับ */
 export const sameIds = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id))
@@ -30,8 +28,6 @@ export function buildImageGroups(
   })
 }
 
-// ─── SKU ────────────────────────────────────
-
 /**
  * สร้าง SKU ทุกชุดจากค่าที่เลือก
  * - ชุดค่าตรงกับแถวเดิมพอดี → ใช้แถวเดิม
@@ -53,14 +49,12 @@ export function buildSkus(attributes: ProductAttribute[], current: SkuRow[]): Sk
   const byKey = new Map(current.map((s) => [toKey(s.optionIds), s]))
   const claimed = new Set<SkuRow>() // SKU เดิมที่ถูกส่งต่อ id ไปแล้ว
 
-  // รอบแรก: จับคู่ที่ตรงกันพอดีก่อน
   const exact = combos.map((combo) => {
     const found = byKey.get(toKey(combo.map((v) => v.id)))
     if (found) claimed.add(found)
     return found
   })
 
-  // รอบสอง: สร้างแต่ละแถว
   return combos.map((combo, i) => {
     const optionIds = combo.map((v) => v.id)
     if (exact[i]) return { ...exact[i], optionIds }

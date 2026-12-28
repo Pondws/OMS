@@ -9,7 +9,7 @@ import {
   UpdateProductCategory,
 } from "./product-category.schema"
 
-// unique ในฐานข้อมูลยังสนตัวพิมพ์ จึงต้องเช็กเองก่อนบันทึก
+// ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
   const duplicate = await prisma.productCategory.findFirst({
     where: { name: equalsInsensitive(name), id: { not: exceptId } },

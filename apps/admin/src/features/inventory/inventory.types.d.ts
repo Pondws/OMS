@@ -15,14 +15,6 @@ export namespace InventoryType {
     lastMovedAt: string | null
   }
 
-  // export interface ListQuery {
-  //   page?: number
-  //   limit?: number
-  //   search?: string
-  //   categoryId?: string
-  //   stockStatus?: "all" | "low" | "out"
-  // }
-
   export interface AdjustBody {
     skuId: string
     type: AdjustType

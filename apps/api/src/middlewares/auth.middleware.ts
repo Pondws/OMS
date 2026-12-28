@@ -16,7 +16,6 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     req.user = {
       id: session.user.id,
       email: session.user.email,
-      // role: (session.user as { role?: string }).role ?? "user",
     }
 
     next()
