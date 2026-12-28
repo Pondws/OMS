@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
 import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query"
 import omitBy from "lodash/omitBy"
 
 import { useTableQuery } from "@/hooks/use-table-query"
 import { Helper } from "@/lib/helper-function"
+import { parseListParams } from "@/lib/parse-list-params"
 import { ListResponse } from "@/types/pagination-type"
 
 type BaseParams = { page: number; limit: number }
@@ -14,12 +14,12 @@ type Options<TItem, TParams extends BaseParams> = {
   defaultValues: TParams
   queryKey: (params: object) => QueryKey
   queryFn: (params: Partial<TParams>) => Promise<ListResponse<TItem>>
-  /** คงจำนวนรวมและเลขหน้าไว้ระหว่างโหลดหน้าใหม่ ส่วนแถวยังขึ้น "กำลังโหลด" */
+  /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
   keepPrevious?: boolean
 }
 
 /**
- * โหลดรายการแบบแบ่งหน้า และเก็บตัวกรองไว้ใน URL
+ * โหลดรายการแบบแบ่งหน้า โดยอ่านเลขหน้าและตัวกรองจาก URL ที่เดียว
  * `tableProps` ส่งต่อให้ `DataTable` ได้เลย ส่วน `setFilters` ใช้กับตัวกรองของแต่ละโมดูล
  */
 export function useListQuery<TItem, TParams extends BaseParams>({
@@ -30,14 +30,7 @@ export function useListQuery<TItem, TParams extends BaseParams>({
 }: Options<TItem, TParams>) {
   const { queryValues, updateQuery } = useTableQuery()
 
-  const [values, setValues] = useState<TParams>(() => {
-    const initial = { ...defaultValues, ...queryValues }
-    return {
-      ...initial,
-      page: Number(initial.page) || defaultValues.page,
-      limit: Number(initial.limit) || defaultValues.limit,
-    }
-  })
+  const values = parseListParams(defaultValues, queryValues)
   const params = omitBy(values, Helper.omitEmptyField) as Partial<TParams>
 
   const { data, isFetching, isError, refetch } = useQuery({
@@ -46,16 +39,11 @@ export function useListQuery<TItem, TParams extends BaseParams>({
     placeholderData: keepPrevious ? keepPreviousData : undefined,
   })
 
-  const update = (next: Partial<TParams>) => {
-    setValues((prev) => ({ ...prev, ...next }))
-    updateQuery(next)
-  }
-
   /** เปลี่ยนตัวกรองแล้วกลับไปหน้าแรกเสมอ */
   const setFilters = (filters: Partial<Omit<TParams, "page" | "limit">>) =>
-    update({ ...filters, page: 1 } as Partial<TParams>)
+    updateQuery({ ...filters, page: 1 })
 
-  const changePage = (page: number, limit: number) => update({ page, limit } as Partial<TParams>)
+  const changePage = (page: number, limit: number) => updateQuery({ page, limit })
 
   return {
     values,

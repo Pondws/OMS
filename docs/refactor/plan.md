@@ -209,11 +209,12 @@ apps/admin/src/
 
 ## PR 9: เรื่องที่ค้างจาก PR 8
 
-แยก branch `fix/pr8-followups` หลัง PR 8 merge แล้ว
+แยก branch `fix/keep-table-rows-and-thai-login` หลัง PR 8 merge แล้ว
 
-- [ ] ตารางตัวเลือกสินค้าแสดงแถวเดิมระหว่างเปลี่ยนหน้า ตอนนี้ขึ้น "กำลังโหลด..."
-      สงสัยว่า `app/layout.tsx` สร้าง `new QueryClient()` ทุกครั้งที่ render ต้องพิสูจน์ก่อนแก้
-- [ ] หน้าล็อกอินเป็นภาษาไทยทั้งหน้า (ตอนนี้ยังมี Login, Email, Password)
+- [x] ตารางตัวเลือกสินค้าแสดงแถวเดิมระหว่างเปลี่ยนหน้า เดิมขึ้น "กำลังโหลด..."
+      ต้นเหตุคือ `memo` ที่ห่อตาราง ทำให้ React สร้างตารางใหม่เมื่อ URL เปลี่ยน ไม่ใช่ `new QueryClient()` ใน `app/layout.tsx`
+- [x] `useListQuery` อ่านเลขหน้าและตัวกรองจาก URL ที่เดียว และเปลี่ยน URL ด้วย `history.replaceState`
+- [x] หน้าล็อกอินเป็นภาษาไทยทั้งหน้า (เดิมมี Login, Email, Password)
 
 เสร็จเมื่อ: แถวเดิมไม่หายระหว่างเปลี่ยนหน้า และหน้าล็อกอินไม่มีข้อความภาษาอังกฤษ
 
@@ -291,7 +292,7 @@ apps/admin/src/
 - [ ] `create-crud-api.ts` ระบุ type ของคำตอบที่ axios แทน `any`
       `productApi` และ `variantAttributeApi` ยังไม่ย้ายมาใช้ เพราะ API มี endpoint ไม่ครบ
 - [ ] `lib/axios.ts` เปลี่ยนชื่อที่ export จาก `axios` เป็น `apiClient` เพราะซ้ำกับชื่อ library (แก้ตาม 5 ไฟล์)
-- [ ] เอา `memo` ออกจากตารางและฟอร์ม 9 จุดใน `features/` แต่เก็บ `useMemo` ไว้
+- [ ] เอา `memo` ออกจากตารางและฟอร์มที่เหลือ 8 จุดใน `features/` แต่เก็บ `useMemo` ไว้
 - [ ] แยกการจัดการรูปและตัวเลือกออกจาก `ProductForm` เป็น `use-product-images.ts` และ `use-product-attributes.ts`
       ส่วนที่คำนวณล้วนย้ายไป `product-sku.ts` โดยเขียนเทสต์ก่อนย้าย
 - [ ] รวมช่องเลือกสถานะที่ซ้ำกันใน `ProductForm` และ `MasterDataForm` ไว้ใน `components/shared`
