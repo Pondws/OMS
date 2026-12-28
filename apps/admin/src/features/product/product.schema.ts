@@ -1,6 +1,8 @@
 import { z } from "zod"
+
 import { Helper } from "@/lib/helper-function"
-import { MAX_IMAGES, MAX_ATTRIBUTES, MAX_SKUS } from "./product.const"
+
+import { MAX_ATTRIBUTES, MAX_IMAGES, MAX_SKUS } from "./product.const"
 
 const MONEY = /^\d{1,10}(\.\d{1,2})?$/
 

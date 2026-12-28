@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
+
 import { Helper } from "@/lib/helper-function"
 
 export function useTableQuery() {

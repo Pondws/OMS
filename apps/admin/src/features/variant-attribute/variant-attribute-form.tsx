@@ -1,8 +1,10 @@
 "use client"
 
-import { memo, useEffect, useId } from "react"
 import { useRouter } from "next/navigation"
+import { memo, useEffect, useId } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
 import {
   Controller,
   FormProvider,
@@ -11,32 +13,31 @@ import {
   useFormContext,
   useWatch,
 } from "react-hook-form"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
 
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Button } from "@/components/ui/button"
-import { CardBody } from "@/components/shared/card-body"
 import { Header } from "@/components/layout/header"
-import { Input } from "@/components/ui/input"
+import { CardBody } from "@/components/shared/card-body"
 import { FormSelect } from "@/components/shared/form-select"
-import { variantAttributeApi } from "./variant-attribute.api"
-import { STATUS } from "@/lib/options"
-import { VariantAttributeType } from "./variant-attribute.types"
-import { Helper } from "@/lib/helper-function"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { handleError } from "@/lib/handle-error"
+import { Helper } from "@/lib/helper-function"
+import { STATUS } from "@/lib/options"
+
+import { variantAttributeApi } from "./variant-attribute.api"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import {
   DEFAULT_HEX,
   DEFAULT_VALUES,
   DISPLAY_TYPE_LABEL,
   EMPTY_OPTION,
-  variantAttributeSchema,
   toFormValues,
   toPayload,
+  variantAttributeSchema,
   type VariantAttributeFormValues,
 } from "./variant-attribute.schema"
+import { VariantAttributeType } from "./variant-attribute.types"
 
 // ─── รูปแบบการแสดงในหน้าร้าน ───────────────
 

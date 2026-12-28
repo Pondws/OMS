@@ -3,14 +3,7 @@
 import { useEffect } from "react"
 import { useTable, type ColumnDef, type RowData } from "@tanstack/react-table"
 
-import {
-  TableBase,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
 import {
   Pagination,
   PaginationContent,
@@ -27,7 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
+import {
+  TableBase,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"

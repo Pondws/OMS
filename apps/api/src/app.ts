@@ -1,6 +1,7 @@
-import express from "express"
-import cors from "cors"
 import { toNodeHandler } from "better-auth/node"
+import cors from "cors"
+import express from "express"
+
 import { FRONTEND_URL } from "./config"
 import { auth } from "./lib/auth"
 import { errorHandler } from "./middlewares/error-handler"

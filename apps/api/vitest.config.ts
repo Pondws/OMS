@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config"
+
 import { testEnv } from "./tests/test-env"
 
 export default defineConfig({

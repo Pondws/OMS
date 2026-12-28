@@ -1,7 +1,8 @@
 "use client"
 
-import { authApi } from "@/lib/auth-api"
 import { useQuery } from "@tanstack/react-query"
+
+import { authApi } from "@/lib/auth-api"
 
 export function useMe() {
   return useQuery({

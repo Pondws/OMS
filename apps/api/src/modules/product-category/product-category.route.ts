@@ -1,4 +1,5 @@
 import { Router } from "express"
+
 import { validate } from "../../middlewares/validate"
 import { getSearchOptionsSchema } from "../../shared/schemas/get-search-options"
 import { idParamsSchema } from "../../shared/schemas/params.schema"

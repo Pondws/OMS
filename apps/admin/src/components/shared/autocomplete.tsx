@@ -13,12 +13,12 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxTrigger,
   ComboboxValue,
   useComboboxAnchor,
-  ComboboxTrigger,
 } from "@/components/ui/combobox"
-import { Label } from "@/components/ui/label"
 import { InputGroupButton } from "@/components/ui/input-group"
+import { Label } from "@/components/ui/label"
 import { useDebounce } from "@/hooks/use-debounce"
 
 export type AutocompleteOption<TData = unknown> = {

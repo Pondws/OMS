@@ -1,4 +1,5 @@
 import "dotenv/config"
+
 import app from "./app"
 import { startUnusedImagesJob } from "./jobs/unused-images"
 

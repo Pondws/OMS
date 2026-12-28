@@ -1,6 +1,7 @@
-import { InventoryType } from "./inventory.types"
-import { PaginationType } from "@/types/pagination-type"
 import { axios } from "@/lib/axios"
+import { PaginationType } from "@/types/pagination-type"
+
+import { InventoryType } from "./inventory.types"
 
 const PREFIX_INVENTORY = "/inventory"
 

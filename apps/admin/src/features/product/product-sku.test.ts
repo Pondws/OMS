@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { ProductAttribute, SkuRow } from "./product.schema"
+
 import { buildImageGroups, buildSkus } from "./product-sku"
+import type { ProductAttribute, SkuRow } from "./product.schema"
 
 const NAMES: Record<string, string> = {
   red: "Red",

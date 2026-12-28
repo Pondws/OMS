@@ -1,20 +1,19 @@
 "use client"
 
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import Image from "next/image"
-
-import image from "../../../../public/images/login-image.webp"
 import { useRouter } from "next/navigation"
-
-import { useForm } from "react-hook-form"
-import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { handleError } from "@/lib/handle-error"
+import { z } from "zod"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { authApi } from "@/lib/auth-api"
+import { handleError } from "@/lib/handle-error"
+
+import image from "../../../../public/images/login-image.webp"
 
 const defaultValues = {
   email: "",

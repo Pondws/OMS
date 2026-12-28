@@ -1,5 +1,5 @@
-import axios from "axios"
 import { NextRequest, NextResponse } from "next/server"
+import axios from "axios"
 import { getSessionCookie } from "better-auth/cookies"
 
 const guestOnlyRoutes = ["/login", "/forgot-password"]

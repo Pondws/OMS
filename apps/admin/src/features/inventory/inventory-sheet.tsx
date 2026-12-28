@@ -1,13 +1,15 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
 import Image from "next/image"
+import { useQuery } from "@tanstack/react-query"
 
 import { SideSheet } from "@/components/shared/side-sheet"
-import { inventoryApi } from "./inventory.api"
 import { cn } from "@/lib/utils"
-import { INVENTORY } from "./inventory.const"
+
 import { InventoryAdjustForm } from "./inventory-adjust-form"
+import { inventoryApi } from "./inventory.api"
+import { INVENTORY } from "./inventory.const"
+
 // import { MovementItem } from "./MovementItem"
 
 type Props = {

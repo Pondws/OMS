@@ -1,5 +1,6 @@
-import { authClient } from "./auth-client"
 import { AuthType } from "@/types/auth-type"
+
+import { authClient } from "./auth-client"
 
 export const authApi = {
   login: (data: AuthType.LoginProps) =>

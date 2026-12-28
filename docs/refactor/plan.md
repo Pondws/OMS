@@ -183,6 +183,17 @@ apps/admin/src/
 - [x] (รีวิว) ปิดปุ่มบันทึกสินค้าระหว่างอัปโหลดรูป
 - [x] (รีวิว) แผงสต็อกต้องไม่ปิดเมื่อคลิกแถวอื่น
 
+## PR แทรก: เรียง import
+
+ทำหลัง PR 7 และก่อน PR 8 เพื่อไม่ให้การเรียง import ปนกับการแก้ logic
+
+- [x] ลง `@ianvs/prettier-plugin-sort-imports` ที่ root ให้ hook ก่อน commit เรียง import ให้เอง
+- [x] แบ่งเป็น 3 กลุ่ม: library (React และ Next.js ขึ้นก่อน), `@/` และไฟล์ใกล้เคียง (`./`, `../`)
+- [x] เรียงทั้ง repo รวม `components/ui/` แยก commit และเพิ่มใน `.git-blame-ignore-revs` ต้อง merge แบบ merge commit
+- [x] เปลี่ยน `type` ใน `package.json` ที่ root เป็น `module`
+
+เสร็จเมื่อ: `format:check` ผ่าน และ logic ไม่เปลี่ยน
+
 ## PR 8: เก็บงานที่เจอใน PR 7
 
 แยก branch หลัง PR 7 merge แล้ว เพราะใช้ `useListQuery` จาก PR นั้น

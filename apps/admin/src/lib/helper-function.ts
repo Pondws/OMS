@@ -1,5 +1,5 @@
-import { isNil } from "lodash"
 import { format } from "date-fns"
+import { isNil } from "lodash"
 
 const HEX_REGEX = /^#[0-9A-Fa-f]{6}$/
 

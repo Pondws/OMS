@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { ProductFormValues } from "./product.schema"
+
 import { slugify, toPayload } from "./product.mapper"
+import type { ProductFormValues } from "./product.schema"
 
 const image = (name: string) => ({ path: `products/${name}.webp`, url: `https://x.test/${name}` })
 

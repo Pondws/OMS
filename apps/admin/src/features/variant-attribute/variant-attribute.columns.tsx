@@ -4,9 +4,10 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { Circle, Type } from "lucide-react"
 
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import { VariantAttributeType } from "./variant-attribute.types"
 import { Helper } from "@/lib/helper-function"
+
 import { DISPLAY_TYPE_LABEL } from "./variant-attribute.schema"
+import { VariantAttributeType } from "./variant-attribute.types"
 
 type Row = VariantAttributeType.VariantAttribute
 

@@ -1,17 +1,19 @@
 "use client"
 
 import { memo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import omitBy from "lodash/omitBy"
+import { useForm, useWatch } from "react-hook-form"
+
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
-import { useQuery } from "@tanstack/react-query"
 import { useTableQuery } from "@/hooks/use-table-query"
-import { useForm, useWatch } from "react-hook-form"
 import { Helper } from "@/lib/helper-function"
-import omitBy from "lodash/omitBy"
-import { inventoryColumns } from "./inventory.columns"
-import { inventoryApi } from "./inventory.api"
-import { INVENTORY } from "./inventory.const"
+
 import { InventorySheet } from "./inventory-sheet"
+import { inventoryApi } from "./inventory.api"
+import { inventoryColumns } from "./inventory.columns"
+import { INVENTORY } from "./inventory.const"
 
 const defaultValues = {
   name: "",

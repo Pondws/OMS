@@ -1,5 +1,6 @@
-import { Request, Response, NextFunction } from "express"
 import { fromNodeHeaders } from "better-auth/node"
+import { NextFunction, Request, Response } from "express"
+
 import { auth } from "../lib/auth"
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {

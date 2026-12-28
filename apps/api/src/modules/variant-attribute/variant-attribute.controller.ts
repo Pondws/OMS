@@ -1,4 +1,5 @@
 import { Request, Response } from "express"
+
 import { variantAttributeService } from "./variant-attribute.service"
 
 export const variantAttributeController = {
