@@ -1,8 +1,22 @@
 import type { NextConfig } from "next"
 
+// URL เดิมของหน้าในโมดูลสินค้า ใช้ redirect แบบชั่วคราวเผื่อยังต้องปรับ URL อีก
+const MOVED_PAGES = [
+  ["/product", "/products"],
+  ["/product-category", "/products/categories"],
+  ["/product-tag", "/products/tags"],
+  ["/product-variant", "/products/attributes"],
+]
+
 const nextConfig: NextConfig = {
   // root ของ repo มี package-lock.json อีกไฟล์ ต้องระบุเองไม่ให้ Next.js เดาผิด
   turbopack: { root: __dirname },
+  redirects: async () =>
+    MOVED_PAGES.flatMap(([from, to]) => [
+      { source: from, destination: to, permanent: false },
+      { source: `${from}/create`, destination: `${to}/new`, permanent: false },
+      { source: `${from}/edit/:id`, destination: `${to}/:id`, permanent: false },
+    ]),
   images: {
     remotePatterns: [
       {
