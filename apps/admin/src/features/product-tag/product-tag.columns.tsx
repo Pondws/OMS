@@ -3,7 +3,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { DATE_COLUMN, NAME_COLUMN, NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { RowMenu } from "@/components/shared/row-menu"
-import { StatusBadge } from "@/components/shared/status-badge"
+import { ActiveBadge } from "@/components/shared/status-badge"
 import type { RowActions } from "@/hooks/use-row-actions"
 import { Helper } from "@/lib/helper-function"
 
@@ -25,7 +25,7 @@ export const productTagColumns = (actions: RowActions) =>
     }),
     columnHelper.accessor("status", {
       header: "สถานะ",
-      cell: (info) => <StatusBadge status={info.getValue()} />,
+      cell: (info) => <ActiveBadge status={info.getValue()} />,
     }),
     columnHelper.accessor("createdAt", {
       header: "วันที่สร้าง",

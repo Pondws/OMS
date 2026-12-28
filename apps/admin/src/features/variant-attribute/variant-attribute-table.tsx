@@ -35,7 +35,17 @@ export function VariantAttributeTable() {
         }
       />
 
-      <DataTable columns={variantAttributeColumns} {...tableProps} />
+      <DataTable
+        columns={variantAttributeColumns}
+        {...tableProps}
+        emptyTitle={`ยังไม่มี${VARIANT_ATTRIBUTE.name}`}
+        emptyAction={
+          <Button variant="outline" onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
+            <Plus />
+            {VARIANT_ATTRIBUTE.text("create")}
+          </Button>
+        }
+      />
     </div>
   )
 }

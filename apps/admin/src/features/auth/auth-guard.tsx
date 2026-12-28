@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { ReactNode, useEffect } from "react"
 
+import { ErrorState } from "@/components/shared/error-state"
 import { Loading } from "@/components/shared/loading"
 import { useMe } from "@/hooks/use-me"
 
@@ -20,11 +21,12 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   if (isError) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3">
-        <p>ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</p>
-        <button onClick={() => refetch()} className="rounded border px-4 py-2">
-          ลองใหม่
-        </button>
+      <div className="flex h-screen items-center justify-center">
+        <ErrorState
+          title="เชื่อมต่อเซิร์ฟเวอร์ไม่ได้"
+          description="กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง"
+          onRetry={refetch}
+        />
       </div>
     )
   }

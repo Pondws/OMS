@@ -5,7 +5,7 @@ import { Circle, Type } from "lucide-react"
 
 import { DATE_COLUMN, NAME_COLUMN, NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import { StatusBadge } from "@/components/shared/status-badge"
+import { ActiveBadge } from "@/components/shared/status-badge"
 import { Helper } from "@/lib/helper-function"
 
 import { DISPLAY_TYPE_LABEL } from "./variant-attribute.schema"
@@ -45,7 +45,7 @@ export const variantAttributeColumns = columnHelper.columns([
   }),
   columnHelper.accessor("status", {
     header: "สถานะ",
-    cell: (info) => <StatusBadge status={info.getValue()} />,
+    cell: (info) => <ActiveBadge status={info.getValue()} />,
   }),
   columnHelper.accessor("updatedAt", {
     header: "อัปเดตล่าสุด",

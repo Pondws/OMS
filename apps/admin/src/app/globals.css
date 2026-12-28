@@ -168,6 +168,17 @@
   --sidebar-ring: #a94360;
 }
 
+/* โหลดเร็วกว่า 300ms จะไม่เห็น skeleton หน้าจอจึงไม่กะพริบ */
+@utility skeleton-delay {
+  animation: skeleton-appear 150ms ease-out 300ms backwards;
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

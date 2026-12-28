@@ -56,6 +56,13 @@ export function ProductTagTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        emptyTitle={`ยังไม่มี${PRODUCT_TAG.name}`}
+        emptyAction={
+          <Button variant="outline" onClick={() => router.push(PRODUCT_TAG.path.create)}>
+            <Plus />
+            {PRODUCT_TAG.text("create")}
+          </Button>
+        }
         onRowClick={(row) => router.push(PRODUCT_TAG.path.edit(row.id))}
       />
 
