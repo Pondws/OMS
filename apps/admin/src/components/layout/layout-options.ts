@@ -1,65 +1,29 @@
-import { Box, Boxes, Layers, LayoutGrid, Package, Puzzle, Tag, User, Warehouse } from "lucide-react"
+import { Box, Boxes, Layers, Package, Puzzle, Tag, Warehouse } from "lucide-react"
 
-export const LAYOUT_OPTIONS = [
+import { MODULE_PAGES } from "@/lib/module-pages"
+
+const toItem = (page: { name: string; path: string }) => ({ title: page.name, url: page.path })
+
+export const SIDEBAR_MENUS = [
   {
-    label: "",
-    menus: [
-      {
-        id: "dashboard",
-        title: "Dashboard",
-        url: "/dashboard",
-        icon: LayoutGrid,
-      },
-      {
-        id: "product-group",
-        title: "สินค้า",
-        icon: Box,
-        items: [
-          {
-            id: "product",
-            title: "สินค้า",
-            url: "/products",
-            icon: Package,
-          },
-          {
-            id: "product-variant",
-            title: "ตัวเลือกสินค้า",
-            url: "/products/attributes",
-            icon: Puzzle,
-          },
-          {
-            id: "product-tag",
-            title: "แท็กสินค้า",
-            url: "/products/tags",
-            icon: Tag,
-          },
-          {
-            id: "product-category",
-            title: "หมวดหมู่สินค้า",
-            url: "/products/categories",
-            icon: Layers,
-          },
-        ],
-      },
-      {
-        id: "inventory-group",
-        title: "คลังสินค้า",
-        icon: Warehouse,
-        items: [
-          {
-            id: "inventory",
-            title: "สต็อกสินค้า",
-            url: "/inventory",
-            icon: Boxes,
-          },
-        ],
-      },
-      {
-        id: "user",
-        title: "ผู้ใช้งาน",
-        url: "/user",
-        icon: User,
-      },
+    id: "product-group",
+    title: "สินค้า",
+    icon: Box,
+    items: [
+      { ...toItem(MODULE_PAGES.product), icon: Package },
+      { ...toItem(MODULE_PAGES.attribute), icon: Puzzle },
+      { ...toItem(MODULE_PAGES.tag), icon: Tag },
+      { ...toItem(MODULE_PAGES.category), icon: Layers },
     ],
   },
+  {
+    id: "inventory-group",
+    title: "คลังสินค้า",
+    icon: Warehouse,
+    items: [{ ...toItem(MODULE_PAGES.inventory), icon: Boxes }],
+  },
 ]
+
+export type SidebarMenuGroupItem = (typeof SIDEBAR_MENUS)[number]
+
+export const MENU_URLS = SIDEBAR_MENUS.flatMap((menu) => menu.items).map((item) => item.url)

@@ -269,10 +269,6 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     <FormProvider {...form}>
       <div className="p-4">
         <Header
-          routes={[
-            { name: VARIANT_ATTRIBUTE.name, path: VARIANT_ATTRIBUTE.path.list },
-            { name: VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create"), path: "" },
-          ]}
           title={VARIANT_ATTRIBUTE.name}
           actionButton={
             <>
@@ -295,7 +291,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
           noValidate
         >
           <CardBody
-            title="ข้อมูลตัวเลือกสินค้า"
+            title="ข้อมูลคุณลักษณะ"
             action={
               <Controller
                 control={control}
@@ -315,7 +311,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
             <div className="flex flex-col gap-6">
               <Input
                 {...register("name")}
-                label="ชื่อตัวเลือกสินค้า"
+                label="ชื่อคุณลักษณะ"
                 required
                 placeholder="เช่น สี, ไซส์, วัสดุ"
                 helperText={errors.name?.message}

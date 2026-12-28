@@ -1,11 +1,13 @@
+import { MODULE_PAGES } from "@/lib/module-pages"
+
 export const LOW_STOCK = 5
 
 // ต้องตรงกับ inventory.schema.ts ของ API
 export const MAX_STOCK_QUANTITY = 1_000_000
 
 export const INVENTORY = {
-  name: "สต็อกสินค้า",
-  path: () => "/inventory",
+  name: MODULE_PAGES.inventory.name,
+  path: () => MODULE_PAGES.inventory.path,
   queryKey: {
     all: ["inventory"] as const,
     list: (params: object) => ["inventory", "list", params] as const,

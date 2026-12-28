@@ -19,7 +19,7 @@ Seen on [Main](https://claude.ai/artifact/U9Zm5Bh3WBoeCzMGCSApVK#artboard-Main).
 |  |  |
 |---|---|
 | **Purpose** | Move between modules |
-| **Variants** | Full (240px), icons (60px), full-screen menu on phone |
+| **Variants** | Full (240px), icons (60px), left drawer on phone |
 | **Content** | Logo, 5 groups of links, counts, settings, profile |
 | **States** | Open, collapsed, item hidden by role |
 | **Interaction** | Collapse button, Ctrl or Cmd + B. The choice is remembered |

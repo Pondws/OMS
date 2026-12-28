@@ -10,7 +10,7 @@ import { invalidateProductCounts } from "./product.queries"
 it.each([
   ["หมวดหมู่", PRODUCT_CATEGORY],
   ["แท็ก", PRODUCT_TAG],
-  ["ตัวเลือกสินค้า", VARIANT_ATTRIBUTE],
+  ["คุณลักษณะ", VARIANT_ATTRIBUTE],
 ])("ล้างรายการ%sทุกหน้า แต่ไม่แตะ detail", async (_name, { queryKey }) => {
   const queryClient = new QueryClient()
   const lists = [queryKey.list({ page: 1 }), queryKey.list({ page: 2 })]

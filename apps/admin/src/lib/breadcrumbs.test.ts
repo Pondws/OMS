@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest"
+
+import { getBreadcrumbs, getPageTitle } from "./breadcrumbs"
+
+describe("getBreadcrumbs", () => {
+  it.each([
+    ["/products", ["สินค้า"]],
+    ["/products/categories", ["หมวดหมู่สินค้า"]],
+    ["/products/tags", ["แท็กสินค้า"]],
+    ["/products/attributes", ["คุณลักษณะ"]],
+    ["/inventory", ["สต็อกสินค้า"]],
+    ["/products/new", ["สินค้า", "สร้างสินค้า"]],
+    ["/products/categories/new", ["หมวดหมู่สินค้า", "สร้างหมวดหมู่สินค้า"]],
+    ["/products/tags/abc", ["แท็กสินค้า", "แก้ไขแท็กสินค้า"]],
+    ["/products/attributes/abc", ["คุณลักษณะ", "แก้ไขคุณลักษณะ"]],
+  ])("%s", (pathname, names) => {
+    expect(getBreadcrumbs(pathname).map((crumb) => crumb.name)).toEqual(names)
+  })
+
+  it("ชั้นก่อนหน้ามีลิงก์ ส่วนหน้าปัจจุบันไม่มี", () => {
+    expect(getBreadcrumbs("/products/categories/new")).toEqual([
+      { name: "หมวดหมู่สินค้า", path: "/products/categories" },
+      { name: "สร้างหมวดหมู่สินค้า" },
+    ])
+  })
+
+  it.each(["/", "/unknown", "/products-old", "/products/categories/abc/more"])(
+    "%s ไม่มี breadcrumb",
+    (pathname) => {
+      expect(getBreadcrumbs(pathname)).toEqual([])
+    },
+  )
+})
+
+describe("getPageTitle", () => {
+  it("ใช้ชื่อชั้นสุดท้าย", () => {
+    expect(getPageTitle("/products/new")).toBe("สร้างสินค้า")
+  })
+})

@@ -190,5 +190,7 @@
 
   html {
     @apply font-sans;
+    /* topbar ติดด้านบน สิ่งที่เลื่อนมาโฟกัสต้องไม่ถูกบัง */
+    scroll-padding-top: 3.5rem;
   }
 }

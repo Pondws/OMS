@@ -1,7 +1,8 @@
 import { defineModule } from "@/lib/define-module"
+import { MODULE_PAGES } from "@/lib/module-pages"
 
 // query key คงเป็น product-variant ไม่ได้เปลี่ยนตาม URL
-export const VARIANT_ATTRIBUTE = defineModule("ตัวเลือกสินค้า", {
+export const VARIANT_ATTRIBUTE = defineModule(MODULE_PAGES.attribute.name, {
   key: "product-variant",
-  path: "/products/attributes",
+  path: MODULE_PAGES.attribute.path,
 })
