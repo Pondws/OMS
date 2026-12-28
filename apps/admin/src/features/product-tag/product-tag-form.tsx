@@ -3,20 +3,16 @@
 import { memo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { z } from "zod"
+import type { z } from "zod"
 
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 
 import { productTagApi } from "./product-tag.api"
 import { PRODUCT_TAG } from "./product-tag.const"
+import { productTagFormSchema } from "./product-tag.schema"
 
-const schema = z.object({
-  name: z.string().nonempty("Name is required"),
-  status: z.enum(["ACTIVE", "INACTIVE"]),
-})
-
-type FormValues = z.infer<typeof schema>
+type FormValues = z.infer<typeof productTagFormSchema>
 
 const defaultValues: FormValues = {
   name: "",
@@ -24,7 +20,7 @@ const defaultValues: FormValues = {
 }
 
 function ProductTagFormComp({ id }: { id?: string }) {
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues })
+  const form = useForm<FormValues>({ resolver: zodResolver(productTagFormSchema), defaultValues })
   const {
     register,
     formState: { errors },

@@ -1,12 +1,12 @@
 import { axios } from "@/lib/axios"
-import { PaginationType } from "@/types/pagination-type"
+import { ListResponse, PaginationType } from "@/types/pagination-type"
 
 import { InventoryType } from "./inventory.types"
 
 const PREFIX_INVENTORY = "/inventory"
 
 export const inventoryApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (params?: PaginationType): Promise<ListResponse<InventoryType.Item>> => {
     const res = await axios.get(PREFIX_INVENTORY, {
       params,
     })
