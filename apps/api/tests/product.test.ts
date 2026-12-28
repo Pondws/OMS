@@ -30,7 +30,7 @@ describe("POST /products", () => {
     )
 
     expect(res.status).toBe(201)
-    expect(res.body.skus).toHaveLength(2)
+    expect(res.body.data.skus).toHaveLength(2)
 
     const movements = await prisma.stockMovement.findMany({ include: { sku: true } })
     expect(movements).toHaveLength(1)

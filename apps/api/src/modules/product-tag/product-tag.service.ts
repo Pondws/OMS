@@ -1,66 +1,32 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shard/schemas/get-search-options"
-import productTagSchema from "./product-tag.schema"
-import { CreateProductTag, UpdateProductTag } from "./product-tag.type"
-import { z } from "zod"
+import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { CreateProductTag, GetProductTag, UpdateProductTag } from "./product-tag.schema"
 
-const paginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-
-  dateType: z.enum(["createdAt", "updatedAt"]).default("createdAt"),
-  // startDate: z.coerce.date().optional(),
-  // endDate: z.coerce.date().optional(),
-})
-
-const productTagService = {
-  create: (data: CreateProductTag) => {
-    const validated = productTagSchema.create.parse(data)
-
+export const productTagService = {
+  create: (payload: CreateProductTag) => {
     return prisma.productTag.create({
-      data: validated,
+      data: payload,
     })
   },
-  getAll: async (query: any) => {
-    const {
-      page,
-      limit,
-      dateType,
-      // startDate,
-      // endDate,
-    } = paginationSchema.parse(query)
-
-    const skip = (page - 1) * limit
-
-    // const filter = {
-    //   [dateType]: {
-    //     gte: startDate,
-    //     lte: endDate
-    //   }
-    // }
+  getAll: async (query: GetProductTag) => {
+    const { page, limit } = query
+    const { skip, take } = getPagination(page, limit)
 
     const [data, total] = await Promise.all([
       prisma.productTag.findMany({
-        // where: filter,
         skip,
-        take: limit,
+        take,
         orderBy: { createdAt: "desc" },
       }),
 
       prisma.productTag.count(),
     ])
 
-    const totalPages = Math.ceil(total / limit)
-
     return {
       data,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages,
-      },
+      meta: getPaginationMeta(page, limit, total),
     }
   },
   getById: async (id: string) => {
@@ -74,7 +40,7 @@ const productTagService = {
     return result
   },
   getOptions: async (query: GetSearchOptions) => {
-    const { search, limit = 10 } = query
+    const { search, limit } = query
 
     const options = await prisma.productTag.findMany({
       where: {
@@ -95,7 +61,7 @@ const productTagService = {
       orderBy: {
         createdAt: "desc",
       },
-      take: Math.min(limit, 50),
+      take: limit,
     })
 
     const result = options.map((item) => ({
@@ -105,14 +71,12 @@ const productTagService = {
 
     return result
   },
-  update: (id: string, data: UpdateProductTag) => {
-    const validated = productTagSchema.update.parse(data)
-
+  update: (id: string, payload: UpdateProductTag) => {
     return prisma.productTag.update({
       where: {
         id,
       },
-      data: validated,
+      data: payload,
     })
   },
   delete: (id: string) => {
@@ -123,5 +87,3 @@ const productTagService = {
     })
   },
 }
-
-export default productTagService

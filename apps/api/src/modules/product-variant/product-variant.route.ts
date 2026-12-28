@@ -1,13 +1,28 @@
 import { Router } from "express"
-import productVariantController from "./product-variant.controller"
+import { validate } from "../../middlewares/validate"
+import { idParamsSchema } from "../../shard/schemas/params.schema"
+import { productVariantController } from "./product-variant.controller"
+import { productVariantSchema } from "./product-variant.schema"
 
-const router = Router()
+export const productVariantRouter = Router()
 
-router.post("/", productVariantController.create)
-router.get("/", productVariantController.getAll)
-router.get("/options", productVariantController.getOptions)
-router.get("/:id", productVariantController.getById)
-// router.put("/:id", authenticate, productCategoryController.update)
-// router.delete("/:id", authenticate, productCategoryController.delete)
-
-export default router
+productVariantRouter.post(
+  "/",
+  validate({ body: productVariantSchema.create }),
+  productVariantController.create,
+)
+productVariantRouter.get(
+  "/",
+  validate({ query: productVariantSchema.get }),
+  productVariantController.getAll,
+)
+productVariantRouter.get(
+  "/options",
+  validate({ query: productVariantSchema.getOptions }),
+  productVariantController.getOptions,
+)
+productVariantRouter.get(
+  "/:id",
+  validate({ params: idParamsSchema }),
+  productVariantController.getById,
+)

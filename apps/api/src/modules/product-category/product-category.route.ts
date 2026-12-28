@@ -1,13 +1,39 @@
 import { Router } from "express"
-import productCategoryController from "./product-category.controller"
+import { validate } from "../../middlewares/validate"
+import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
+import { idParamsSchema } from "../../shard/schemas/params.schema"
+import { productCategoryController } from "./product-category.controller"
+import { productCategorySchema } from "./product-category.schema"
 
-const router = Router()
+export const productCategoryRouter = Router()
 
-router.post("/", productCategoryController.create)
-router.get("/", productCategoryController.getAll)
-router.get("/options", productCategoryController.getOptions)
-router.get("/:id", productCategoryController.getById)
-router.put("/:id", productCategoryController.update)
-router.delete("/:id", productCategoryController.delete)
-
-export default router
+productCategoryRouter.post(
+  "/",
+  validate({ body: productCategorySchema.create }),
+  productCategoryController.create,
+)
+productCategoryRouter.get(
+  "/",
+  validate({ query: productCategorySchema.get }),
+  productCategoryController.getAll,
+)
+productCategoryRouter.get(
+  "/options",
+  validate({ query: getSearchOptionsSchema }),
+  productCategoryController.getOptions,
+)
+productCategoryRouter.get(
+  "/:id",
+  validate({ params: idParamsSchema }),
+  productCategoryController.getById,
+)
+productCategoryRouter.put(
+  "/:id",
+  validate({ params: idParamsSchema, body: productCategorySchema.update }),
+  productCategoryController.update,
+)
+productCategoryRouter.delete(
+  "/:id",
+  validate({ params: idParamsSchema }),
+  productCategoryController.delete,
+)

@@ -1,13 +1,23 @@
 import { Router } from "express"
-import productTagController from "./product-tag.controller"
+import { validate } from "../../middlewares/validate"
+import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
+import { idParamsSchema } from "../../shard/schemas/params.schema"
+import { productTagController } from "./product-tag.controller"
+import { productTagSchema } from "./product-tag.schema"
 
-const router = Router()
+export const productTagRouter = Router()
 
-router.post("/", productTagController.create)
-router.get("/", productTagController.getAll)
-router.get("/options", productTagController.getOptions)
-router.get("/:id", productTagController.getById)
-router.put("/:id", productTagController.update)
-router.delete("/:id", productTagController.delete)
-
-export default router
+productTagRouter.post("/", validate({ body: productTagSchema.create }), productTagController.create)
+productTagRouter.get("/", validate({ query: productTagSchema.get }), productTagController.getAll)
+productTagRouter.get(
+  "/options",
+  validate({ query: getSearchOptionsSchema }),
+  productTagController.getOptions,
+)
+productTagRouter.get("/:id", validate({ params: idParamsSchema }), productTagController.getById)
+productTagRouter.put(
+  "/:id",
+  validate({ params: idParamsSchema, body: productTagSchema.update }),
+  productTagController.update,
+)
+productTagRouter.delete("/:id", validate({ params: idParamsSchema }), productTagController.delete)

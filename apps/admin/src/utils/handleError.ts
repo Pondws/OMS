@@ -18,10 +18,8 @@ export const handleError = (
   defaultErrorMessage = "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
 ) => {
   if (error && (error as AxiosError).isAxiosError) {
-    const axiosError = error as AxiosError<{ error?: string; message?: string }>
-    return (
-      axiosError.response?.data?.message || axiosError.response?.data?.error || defaultErrorMessage
-    )
+    const axiosError = error as AxiosError<{ message?: string }>
+    return axiosError.response?.data?.message || defaultErrorMessage
   }
 
   return getAuthErrorMessage(error) ?? defaultErrorMessage

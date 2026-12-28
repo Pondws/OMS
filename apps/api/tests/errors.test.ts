@@ -72,7 +72,7 @@ describe("DELETE /product-categories/:id", () => {
 
   it("ไม่มีสินค้าแล้วลบได้", async () => {
     const category = await createCategory()
-    await agent.delete(`/product-categories/${category.id}`).expect(200)
+    await agent.delete(`/product-categories/${category.id}`).expect(204)
     expect(await prisma.productCategory.count()).toBe(0)
   })
 })

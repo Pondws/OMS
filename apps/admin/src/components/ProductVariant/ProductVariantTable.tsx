@@ -29,7 +29,7 @@ function ProductVariantTableComp() {
   })
   const params = omitBy(query, Helper.omitEmptyField)
 
-  const { data } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: PRODUCT_VARIANT.queryKey.list(params),
     queryFn: () => productVariantApi.getAll(params),
     placeholderData: keepPreviousData,
@@ -55,6 +55,9 @@ function ProductVariantTableComp() {
       <DataTable
         columns={productVariantColumns}
         data={data?.data ?? []}
+        isLoading={isFetching}
+        isError={isError}
+        onRetry={refetch}
         page={query.page}
         limit={query.limit}
         total={data?.meta?.total ?? 0}

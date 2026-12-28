@@ -5,7 +5,7 @@ export const LOW_STOCK_THRESHOLD = 5
 export const MAX_STOCK_QUANTITY = 1_000_000
 export const STOCK_STATUSES = ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"] as const
 
-export const getInventoryQuerySchema = listQuerySchema.extend({
+export const getInventoryQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
   categoryId: z.uuid().optional(),
   stockStatus: z.enum(STOCK_STATUSES).optional(),
 })

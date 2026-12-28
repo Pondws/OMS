@@ -1,58 +1,29 @@
 import { Request, Response } from "express"
-import productCategoryService from "./product-category.service"
-import { asyncHandler } from "../../middlewares/async-handler"
-import productCategorySchema from "./product-category.schema"
-import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
+import { productCategoryService } from "./product-category.service"
 
-const productCategoryController = {
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const payload = productCategorySchema.create.parse(req.body)
-
-    const productCategory = await productCategoryService.create(payload)
-
-    res.status(201).json({ data: productCategory })
-  }),
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const query = productCategorySchema.get.parse(req.query)
-
-    const result = await productCategoryService.getAll(query)
-
-    res.json(result)
-  }),
-  getById: asyncHandler(async (req, res) => {
-    const { id } = productCategorySchema.params.parse(req.params)
-
-    const result = await productCategoryService.getById(id)
-
-    res.json(result)
-  }),
-  getOptions: asyncHandler(async (req, res) => {
-    const query = getSearchOptionsSchema.parse(req.query)
-
-    const data = await productCategoryService.getOptions(query)
-
-    res.json(data)
-  }),
-  update: asyncHandler(async (req, res) => {
-    const { id } = productCategorySchema.params.parse(req.params)
-
-    const payload = productCategorySchema.update.parse(req.body)
-
-    const result = await productCategoryService.update(id, payload)
-
-    res.json({
-      data: result,
-      message: "อัปเดตหมวดหมู่สินค้าเรียบร้อย",
-    })
-  }),
-  delete: asyncHandler(async (req, res) => {
-    const { id } = productCategorySchema.params.parse(req.params)
-
-    await productCategoryService.delete(id)
-    res.json({
-      message: "ลบหมวดหมู่สินค้าเรียบร้อย",
-    })
-  }),
+export const productCategoryController = {
+  create: async (req: Request, res: Response) => {
+    const data = await productCategoryService.create(req.body)
+    res.status(201).json({ data })
+  },
+  getAll: async (_req: Request, res: Response) => {
+    const { data, meta } = await productCategoryService.getAll(res.locals.query)
+    res.json({ data, meta })
+  },
+  getById: async (_req: Request, res: Response) => {
+    const data = await productCategoryService.getById(res.locals.params.id)
+    res.json({ data })
+  },
+  getOptions: async (_req: Request, res: Response) => {
+    const data = await productCategoryService.getOptions(res.locals.query)
+    res.json({ data })
+  },
+  update: async (req: Request, res: Response) => {
+    const data = await productCategoryService.update(res.locals.params.id, req.body)
+    res.json({ data })
+  },
+  delete: async (_req: Request, res: Response) => {
+    await productCategoryService.delete(res.locals.params.id)
+    res.status(204).end()
+  },
 }
-
-export default productCategoryController

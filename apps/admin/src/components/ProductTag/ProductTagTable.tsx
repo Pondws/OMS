@@ -49,7 +49,7 @@ function ProductTagTableComp() {
 
   const apiValue = omitBy(value, Helper.omitEmptyField)
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["product-tag", apiValue],
 
     queryFn: () => productTagApi.getAll(apiValue),
@@ -141,6 +141,9 @@ function ProductTagTableComp() {
       <DataTable
         columns={PRODUCT_TAG.columns}
         data={rows}
+        isLoading={isFetching}
+        isError={isError}
+        onRetry={refetch}
         page={value?.page ?? defaultValues.page}
         limit={value?.limit ?? defaultValues.limit}
         total={total}

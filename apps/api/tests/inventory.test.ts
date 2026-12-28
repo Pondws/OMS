@@ -23,7 +23,7 @@ describe("POST /inventory/adjustments", () => {
     const res = await adjust({ skuId: sku.id, type, quantity, note: "ทดสอบ" })
 
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ skuId: sku.id, stock, stockStatus: "IN_STOCK" })
+    expect(res.body.data).toMatchObject({ skuId: sku.id, stock, stockStatus: "IN_STOCK" })
     expect(await prisma.productSku.findUnique({ where: { id: sku.id } })).toMatchObject({ stock })
     expect(await prisma.stockMovement.findMany()).toMatchObject([
       { skuId: sku.id, delta, stockAfter: stock, reason, note: "ทดสอบ", createdById: userId },
