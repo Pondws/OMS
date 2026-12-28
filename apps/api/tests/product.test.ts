@@ -13,18 +13,18 @@ beforeEach(resetShop)
 describe("POST /products", () => {
   it("สร้างสินค้าและบันทึกสต็อกเริ่มต้นเฉพาะ SKU ที่มีสต็อก", async () => {
     const category = await createCategory()
-    const variant = await prisma.productVariant.create({
-      data: { name: "ขนาด", variants: { create: [{ name: "1 ปอนด์" }, { name: "2 ปอนด์" }] } },
-      include: { variants: true },
+    const attribute = await prisma.variantAttribute.create({
+      data: { name: "ขนาด", options: { create: [{ name: "1 ปอนด์" }, { name: "2 ปอนด์" }] } },
+      include: { options: true },
     })
-    const [one, two] = variant.variants
+    const [one, two] = attribute.options
 
     const res = await agent.post("/products").send(
       productBody(category.id, {
-        options: [{ productVariantId: variant.id, variantIds: [one.id, two.id] }],
+        attributes: [{ attributeId: attribute.id, optionIds: [one.id, two.id] }],
         skus: [
-          { sku: "CHOC-1", price: "350.00", initialStock: 10, variantIds: [one.id] },
-          { sku: "CHOC-2", price: "650.00", initialStock: 0, variantIds: [two.id] },
+          { sku: "CHOC-1", price: "350.00", initialStock: 10, optionIds: [one.id] },
+          { sku: "CHOC-2", price: "650.00", initialStock: 0, optionIds: [two.id] },
         ],
       }),
     )
@@ -41,6 +41,47 @@ describe("POST /products", () => {
       createdById: userId,
       sku: { sku: "CHOC-1", stock: 10 },
     })
+  })
+
+  it("ตอบชื่อ field ใหม่ และสต็อกเรียง variantLabel ตามลำดับตัวเลือก", async () => {
+    const category = await createCategory()
+    const create = async (name: string, option: string) => {
+      const body = { name, options: [{ name: option, colorHex: null }] }
+      const res = await agent.post("/variant-attributes").send(body).expect(201)
+      return res.body.data
+    }
+    const size = await create("ขนาด", "1 ปอนด์")
+    const color = await create("สี", "แดง")
+
+    const detail = await agent.get(`/variant-attributes/${size.id}`).expect(200)
+    expect(detail.body.data.options).toEqual([expect.objectContaining({ name: "1 ปอนด์" })])
+
+    const [sizeId, colorId] = [size.options[0].id, color.options[0].id]
+    const res = await agent
+      .post("/products")
+      .send(
+        productBody(category.id, {
+          attributes: [
+            { attributeId: color.id, showImage: true, optionIds: [colorId] },
+            { attributeId: size.id, optionIds: [sizeId] },
+          ],
+          // สลับลำดับกับ attributes เพื่อให้เห็นว่าสต็อกเรียงตาม attributes
+          skus: [{ sku: "CHOC-1", price: "350.00", initialStock: 1, optionIds: [sizeId, colorId] }],
+          imageGroups: [{ optionIds: [colorId], images: [{ path: imagePath(), sortOrder: 0 }] }],
+        }),
+      )
+      .expect(201)
+
+    const { attributes, skus, imageGroups } = res.body.data
+    expect(attributes).toEqual([
+      expect.objectContaining({ attributeId: color.id, showImage: true }),
+      expect.objectContaining({ attributeId: size.id, showImage: false }),
+    ])
+    expect([...skus[0].optionIds].sort()).toEqual([sizeId, colorId].sort())
+    expect(imageGroups[0].optionIds).toEqual([colorId])
+
+    const list = await agent.get("/inventory").expect(200)
+    expect(list.body.data[0].variantLabel).toBe("แดง / 1 ปอนด์")
   })
 
   it("หมวดหมู่ไม่มีจริงตอบ 400", async () => {

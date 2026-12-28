@@ -1,7 +1,7 @@
 import { Router } from "express"
 import { validate } from "../../middlewares/validate"
-import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
-import { idParamsSchema } from "../../shard/schemas/params.schema"
+import { getSearchOptionsSchema } from "../../shared/schemas/get-search-options"
+import { idParamsSchema } from "../../shared/schemas/params.schema"
 import { productCategoryController } from "./product-category.controller"
 import { productCategorySchema } from "./product-category.schema"
 

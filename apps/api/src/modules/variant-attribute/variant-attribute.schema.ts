@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { listQuerySchema } from "../../shard/schemas/list-query"
+import { listQuerySchema } from "../../shared/schemas/list-query"
 
-export const productVariantSchema = {
+export const variantAttributeSchema = {
   create: z.object({
     name: z.string().trim().min(1).max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
@@ -24,6 +24,6 @@ export const productVariantSchema = {
   }),
 }
 
-export type CreateProductVariant = z.infer<typeof productVariantSchema.create>
-export type GetProductVariant = z.infer<typeof productVariantSchema.get>
-export type GetProductVariantOptions = z.infer<typeof productVariantSchema.getOptions>
+export type CreateVariantAttribute = z.infer<typeof variantAttributeSchema.create>
+export type GetVariantAttribute = z.infer<typeof variantAttributeSchema.get>
+export type GetVariantAttributeOptions = z.infer<typeof variantAttributeSchema.getOptions>

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { listQuerySchema } from "../../shard/schemas/list-query"
+import { listQuerySchema } from "../../shared/schemas/list-query"
 
 export const productCategorySchema = {
   create: z.object({

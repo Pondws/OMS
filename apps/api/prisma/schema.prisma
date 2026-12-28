@@ -19,9 +19,11 @@ datasource db {
 //   VIEWER
 // }
 
-enum ProductVariantType {
+enum VariantAttributeType {
   TEXT
   CIRCLE
+
+  @@map("ProductVariantType")
 }
 
 enum Status {
@@ -121,34 +123,43 @@ model ProductCategory {
   products Product[]
 }
 
-model ProductVariant {
-  id     String             @id @default(uuid()) @db.Uuid
-  name   String             @unique
-  status Status             @default(ACTIVE)
-  type   ProductVariantType @default(TEXT)
+/**
+ * ตัวเลือกสินค้า เช่น "สี" (ตารางยังใช้ชื่อเดิม ProductVariant)
+ */
+model VariantAttribute {
+  id     String               @id @default(uuid()) @db.Uuid
+  name   String               @unique
+  status Status               @default(ACTIVE)
+  type   VariantAttributeType @default(TEXT)
 
-  variants Variant[]
+  options VariantOption[]
 
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  productOptions ProductOption[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  productAttributes ProductAttribute[]
+
+  @@map("ProductVariant")
 }
 
-model Variant {
+/**
+ * ค่าของตัวเลือก เช่น "ดำ" (ตารางยังใช้ชื่อเดิม Variant)
+ */
+model VariantOption {
   id        String  @id @default(uuid()) @db.Uuid
   name      String
   colorHex  String?
   sortOrder Int     @default(0)
 
-  productVariantId String                   @db.Uuid
-  productVariant   ProductVariant           @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+  attributeId      String                   @map("productVariantId") @db.Uuid
+  attribute        VariantAttribute         @relation(fields: [attributeId], references: [id], onDelete: Cascade)
   skuValues        ProductSkuValue[]
   imageGroupValues ProductImageGroupValue[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([productVariantId, name])
+  @@unique([attributeId, name])
+  @@map("Variant")
 }
 
 model Product {
@@ -162,7 +173,7 @@ model Product {
   category   ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   tags       ProductTag[]
 
-  options     ProductOption[]
+  attributes  ProductAttribute[]
   skus        ProductSku[]
   images      ProductImage[]
   imageGroups ProductImageGroup[]
@@ -172,17 +183,21 @@ model Product {
   deletedAt DateTime?
 }
 
-model ProductOption {
+/**
+ * ตัวเลือกที่สินค้าใช้ (ตารางยังใช้ชื่อเดิม ProductOption)
+ */
+model ProductAttribute {
   id        String  @id @default(uuid()) @db.Uuid
   sortOrder Int     @default(0)
   showImage Boolean @default(false)
 
-  productId        String         @db.Uuid
-  product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  productVariantId String         @db.Uuid
-  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+  productId   String           @db.Uuid
+  product     Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attributeId String           @map("productVariantId") @db.Uuid
+  attribute   VariantAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
 
-  @@unique([productId, productVariantId])
+  @@unique([productId, attributeId])
+  @@map("ProductOption")
 }
 
 model ProductSku {
@@ -201,18 +216,18 @@ model ProductSku {
   widthCm     Decimal? @db.Decimal(6, 1)
   heightCm    Decimal? @db.Decimal(6, 1)
 
-  values        ProductSkuValue[]
+  values         ProductSkuValue[]
   stockMovements StockMovement[]
 }
 
 model ProductSkuValue {
-  skuId     String     @db.Uuid
-  sku       ProductSku @relation(fields: [skuId], references: [id], onDelete: Cascade)
-  variantId String     @db.Uuid
-  variant   Variant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  skuId    String        @db.Uuid
+  sku      ProductSku    @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  optionId String        @map("variantId") @db.Uuid
+  option   VariantOption @relation(fields: [optionId], references: [id], onDelete: Restrict)
 
-  @@id([skuId, variantId])
-  @@index([variantId])
+  @@id([skuId, optionId])
+  @@index([optionId])
 }
 
 model ProductImage {
@@ -251,13 +266,13 @@ model ProductImageGroup {
  * ค่าของกลุ่ม เช่น กลุ่ม "ดำ + ลายทาง" มี 2 แถว
  */
 model ProductImageGroupValue {
-  groupId   String            @db.Uuid
-  group     ProductImageGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  variantId String            @db.Uuid
-  variant   Variant           @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  groupId  String            @db.Uuid
+  group    ProductImageGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  optionId String            @map("variantId") @db.Uuid
+  option   VariantOption     @relation(fields: [optionId], references: [id], onDelete: Restrict)
 
-  @@id([groupId, variantId])
-  @@index([variantId])
+  @@id([groupId, optionId])
+  @@index([optionId])
 }
 
 model StockMovement {

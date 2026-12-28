@@ -1,6 +1,6 @@
 import { Status } from "type"
 
-export namespace ProductVariantType {
+export namespace VariantAttributeType {
   /** รูปแบบการแสดงในหน้าร้าน */
   export type DisplayType = "TEXT" | "CIRCLE"
 
@@ -14,7 +14,7 @@ export namespace ProductVariantType {
   }
 
   /** แถวในหน้ารายการ */
-  export interface ProductVariant {
+  export interface VariantAttribute {
     id: string
     name: string
     type: DisplayType
@@ -25,7 +25,7 @@ export namespace ProductVariantType {
   }
 
   /** ข้อมูลจาก getByID ใช้ตอนเปิดหน้าแก้ไข */
-  // export interface ProductVariant extends GetProductVariant {}
+  // export interface VariantAttribute extends GetVariantAttribute {}
 
   /** ค่าของตัวเลือกที่ส่งไปตอนสร้างหรือแก้ไข */
   export interface OptionForm {
@@ -38,7 +38,7 @@ export namespace ProductVariantType {
   }
 
   /** body ของ create / update */
-  export interface ProductVariantForm {
+  export interface VariantAttributeForm {
     name: string
     status: Status
     type: DisplayType

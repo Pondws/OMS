@@ -15,7 +15,7 @@ export * from "./ImageUpload"
 export * from "./SideSheet"
 
 export * from "./ProductTag"
-export * from "./ProductVariant"
+export * from "./VariantAttribute"
 export * from "./ProductCategory"
 export * from "./Product"
 

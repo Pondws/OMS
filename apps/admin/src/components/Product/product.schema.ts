@@ -1,36 +1,36 @@
 import { z } from "zod"
 import { Helper } from "utils"
-import { MAX_IMAGES, MAX_OPTIONS, MAX_SKUS } from "./product.const"
+import { MAX_IMAGES, MAX_ATTRIBUTES, MAX_SKUS } from "./product.const"
 
 const MONEY = /^\d{1,10}(\.\d{1,2})?$/
 
 const optionSchema = z.object({ label: z.string(), value: z.string() })
 
-const variantValueSchema = z.object({
+const variantOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
   colorHex: z.string().nullable(),
 })
 
-const productOptionSchema = z
+const productAttributeSchema = z
   .object({
-    productVariantId: z.string(),
+    attributeId: z.string(),
     name: z.string(),
-    variants: z.array(variantValueSchema),
-    selectedVariantIds: z.array(z.string()).min(1, "เลือกอย่างน้อย 1 ค่า"),
+    options: z.array(variantOptionSchema),
+    selectedOptionIds: z.array(z.string()).min(1, "เลือกอย่างน้อย 1 ค่า"),
     showImage: z.boolean(),
   })
   .superRefine((o, ctx) => {
-    const available = new Set(o.variants.map((v) => v.id))
-    if (o.selectedVariantIds.some((id) => !available.has(id))) {
+    const available = new Set(o.options.map((v) => v.id))
+    if (o.selectedOptionIds.some((id) => !available.has(id))) {
       ctx.addIssue({
         code: "custom",
-        path: ["selectedVariantIds"],
+        path: ["selectedOptionIds"],
         message: `มีค่าที่ไม่ใช่ของ ${o.name}`,
       })
     }
-    if (new Set(o.selectedVariantIds).size !== o.selectedVariantIds.length) {
-      ctx.addIssue({ code: "custom", path: ["selectedVariantIds"], message: "เลือกค่าซ้ำ" })
+    if (new Set(o.selectedOptionIds).size !== o.selectedOptionIds.length) {
+      ctx.addIssue({ code: "custom", path: ["selectedOptionIds"], message: "เลือกค่าซ้ำ" })
     }
   })
 
@@ -40,14 +40,14 @@ export const imageSchema = z.object({
 })
 
 export const imageGroupSchema = z.object({
-  variantIds: z.array(z.string()),
+  optionIds: z.array(z.string()),
   images: z.array(imageSchema).max(5, "อัปโหลดได้ไม่เกิน 5 รูป"),
 })
 
 const skuSchema = z
   .object({
     id: z.string().optional(),
-    variantIds: z.array(z.string()),
+    optionIds: z.array(z.string()),
     sku: z.string().trim().min(1, "กรอกรหัส SKU").max(64),
     price: z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"),
     compareAtPrice: z.union([z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"), z.literal("")]),
@@ -81,47 +81,49 @@ export const productSchema = z
       .array(z.object({ url: z.string(), path: z.string() }))
       .min(1, "ต้องมีรูปอย่างน้อย 1 รูป")
       .max(MAX_IMAGES, `อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`),
-    options: z.array(productOptionSchema).max(MAX_OPTIONS, `เลือกได้ไม่เกิน ${MAX_OPTIONS} ตัวเลือก`),
+    attributes: z
+      .array(productAttributeSchema)
+      .max(MAX_ATTRIBUTES, `เลือกได้ไม่เกิน ${MAX_ATTRIBUTES} ตัวเลือก`),
     imageGroups: z.array(imageGroupSchema),
     skus: z.array(skuSchema).min(1, "ต้องมีอย่างน้อย 1 SKU"),
   })
   .superRefine((v, ctx) => {
     // ตัวเลือกซ้ำ
-    if (Helper.findDuplicateIndexes(v.options.map((o) => o.productVariantId)).length) {
-      ctx.addIssue({ code: "custom", path: ["options"], message: "เลือกตัวเลือกซ้ำ" })
+    if (Helper.findDuplicateIndexes(v.attributes.map((o) => o.attributeId)).length) {
+      ctx.addIssue({ code: "custom", path: ["attributes"], message: "เลือกตัวเลือกซ้ำ" })
     }
 
     // จำนวน SKU เกิน
-    const count = v.options.reduce((n, o) => n * o.selectedVariantIds.length, 1)
+    const count = v.attributes.reduce((n, o) => n * o.selectedOptionIds.length, 1)
     if (count > MAX_SKUS) {
       ctx.addIssue({
         code: "custom",
-        path: ["options"],
+        path: ["attributes"],
         message: `ได้ ${count} SKU เกินกว่าที่รองรับ (${MAX_SKUS})`,
       })
     }
 
     // SKU ต้องมีค่าครบทุกตัวเลือก ตัวเลือกละ 1 ค่า จากค่าที่เลือกไว้
-    const selected = v.options.map((o) => new Set(o.selectedVariantIds))
+    const selected = v.attributes.map((o) => new Set(o.selectedOptionIds))
     v.skus.forEach((s, index) => {
       const valid =
-        s.variantIds.length === v.options.length &&
-        selected.every((ids) => s.variantIds.filter((id) => ids.has(id)).length === 1)
+        s.optionIds.length === v.attributes.length &&
+        selected.every((ids) => s.optionIds.filter((id) => ids.has(id)).length === 1)
       if (!valid) {
         ctx.addIssue({
           code: "custom",
-          path: ["skus", index, "variantIds"],
+          path: ["skus", index, "optionIds"],
           message: "SKU ไม่ตรงกับตัวเลือกที่เลือก",
         })
       }
     })
 
     // คู่ค่าซ้ำ
-    Helper.findDuplicateIndexes(v.skus.map((s) => [...s.variantIds].sort().join("|"))).forEach(
+    Helper.findDuplicateIndexes(v.skus.map((s) => [...s.optionIds].sort().join("|"))).forEach(
       (index) => {
         ctx.addIssue({
           code: "custom",
-          path: ["skus", index, "variantIds"],
+          path: ["skus", index, "optionIds"],
           message: "ตัวเลือกซ้ำกับ SKU อื่น",
         })
       },
@@ -143,13 +145,13 @@ export const productSchema = z
   })
 
 export type ProductFormValues = z.infer<typeof productSchema>
-export type ProductOption = ProductFormValues["options"][number]
+export type ProductAttribute = ProductFormValues["attributes"][number]
 export type ProductImage = z.infer<typeof imageSchema>
 export type ImageGroup = z.infer<typeof imageGroupSchema>
 export type SkuRow = ProductFormValues["skus"][number]
 
-export type ProductVariantOption = {
+export type VariantAttributeOption = {
   id: string
   name: string
-  variants: ProductOption["variants"] // { id, name, colorHex }[] จาก schema
+  options: ProductAttribute["options"] // { id, name, colorHex }[] จาก schema
 }

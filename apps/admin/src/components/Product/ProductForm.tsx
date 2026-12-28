@@ -24,7 +24,7 @@ import {
   productApi,
   productCategoryApi,
   productTagApi,
-  productVariantApi,
+  variantAttributeApi,
   uploadImageApi,
 } from "apis"
 import { ProductType } from "types"
@@ -33,9 +33,9 @@ import { STATUS } from "consts"
 import { PRODUCT, MAX_IMAGES, MAX_IMAGE_MB, DEFAULT_VALUES } from "./product.const"
 import {
   productSchema,
-  ProductVariantOption,
+  VariantAttributeOption,
   type ProductFormValues,
-  type ProductOption,
+  type ProductAttribute,
   type ProductImage,
   type ImageGroup,
   type SkuRow,
@@ -51,24 +51,24 @@ import { FormTable } from "../FormTable/FormTable"
 const sameIds = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id))
 
-/** ทุกชุดของค่าที่เลือก เรียงตามลำดับใน variants */
-const cartesian = (options: ProductOption[]) =>
-  options.reduce<string[][]>(
+/** ทุกชุดของค่าที่เลือก เรียงตามลำดับใน options */
+const cartesian = (attributes: ProductAttribute[]) =>
+  attributes.reduce<string[][]>(
     (acc, o) => {
-      const ids = o.variants.filter((v) => o.selectedVariantIds.includes(v.id)).map((v) => v.id)
+      const ids = o.options.filter((v) => o.selectedOptionIds.includes(v.id)).map((v) => v.id)
       return acc.flatMap((combo) => ids.map((id) => [...combo, id]))
     },
     [[]],
   )
 
 /** กลุ่มรูป = ทุกชุดค่าของตัวเลือกที่ติ๊ก "ใช้รูปตามตัวเลือกนี้" กลุ่มที่มีอยู่แล้วใช้รูปเดิมต่อ */
-function buildImageGroups(options: ProductOption[], current: ImageGroup[]): ImageGroup[] {
-  const imageOptions = options.filter((o) => o.showImage && o.selectedVariantIds.length > 0)
-  if (imageOptions.length === 0) return []
+function buildImageGroups(attributes: ProductAttribute[], current: ImageGroup[]): ImageGroup[] {
+  const imageAttributes = attributes.filter((o) => o.showImage && o.selectedOptionIds.length > 0)
+  if (imageAttributes.length === 0) return []
 
-  return cartesian(imageOptions).map((variantIds) => {
-    const existing = current.find((g) => sameIds(g.variantIds, variantIds))
-    return existing ?? { variantIds, images: [] }
+  return cartesian(imageAttributes).map((optionIds) => {
+    const existing = current.find((g) => sameIds(g.optionIds, optionIds))
+    return existing ?? { optionIds, images: [] }
   })
 }
 
@@ -79,12 +79,12 @@ function buildImageGroups(options: ProductOption[], current: ImageGroup[]): Imag
  * - ชุดค่าตรงกับแถวเดิมพอดี → ใช้แถวเดิม
  * - เพิ่มหรือเอาตัวเลือกออก → คัดลอกราคาและการตั้งค่าจากแถวเดิมที่เกี่ยวข้อง
  */
-function buildSkus(options: ProductOption[], current: SkuRow[]): SkuRow[] {
-  const active = options.filter((o) => o.selectedVariantIds.length > 0)
+function buildSkus(attributes: ProductAttribute[], current: SkuRow[]): SkuRow[] {
+  const active = attributes.filter((o) => o.selectedOptionIds.length > 0)
 
   const combos = active.reduce<{ id: string; name: string }[][]>(
     (acc, o) => {
-      const values = o.variants.filter((v) => o.selectedVariantIds.includes(v.id))
+      const values = o.options.filter((v) => o.selectedOptionIds.includes(v.id))
       return acc.flatMap((combo) => values.map((v) => [...combo, v]))
     },
     [[]],
@@ -92,7 +92,7 @@ function buildSkus(options: ProductOption[], current: SkuRow[]): SkuRow[] {
 
   // เรียง id ก่อนต่อกัน เพื่อให้สลับลำดับตัวเลือกแล้วยังจับคู่ SKU เดิมได้
   const toKey = (ids: string[]) => [...ids].sort().join("|")
-  const byKey = new Map(current.map((s) => [toKey(s.variantIds), s]))
+  const byKey = new Map(current.map((s) => [toKey(s.optionIds), s]))
   const claimed = new Set<SkuRow>() // SKU เดิมที่ถูกส่งต่อ id ไปแล้ว
 
   // รอบแรก: จับคู่ที่ตรงกันพอดีก่อน
@@ -104,11 +104,11 @@ function buildSkus(options: ProductOption[], current: SkuRow[]): SkuRow[] {
 
   // รอบสอง: สร้างแต่ละแถว
   return combos.map((combo, i) => {
-    const variantIds = combo.map((v) => v.id)
-    if (exact[i]) return { ...exact[i], variantIds }
+    const optionIds = combo.map((v) => v.id)
+    if (exact[i]) return { ...exact[i], optionIds }
 
     const base: SkuRow = {
-      variantIds,
+      optionIds,
       sku: combo
         .map((v) => v.name)
         .join("-")
@@ -124,8 +124,8 @@ function buildSkus(options: ProductOption[], current: SkuRow[]): SkuRow[] {
 
     // SKU เดิมที่เกี่ยวข้อง: ชุดใหม่ครอบชุดเดิม (เพิ่มตัวเลือก) หรือชุดเดิมครอบชุดใหม่ (ลบตัวเลือก)
     const isRelated = (s: SkuRow) =>
-      s.variantIds.every((id) => variantIds.includes(id)) ||
-      variantIds.every((id) => s.variantIds.includes(id))
+      s.optionIds.every((id) => optionIds.includes(id)) ||
+      optionIds.every((id) => s.optionIds.includes(id))
     const related = current.find((s) => isRelated(s) && !claimed.has(s)) ?? current.find(isRelated)
     if (!related) return base
 
@@ -158,7 +158,7 @@ function slugify(name: string) {
 // ─── API ↔ ฟอร์ม ─────────────────────────────
 
 /** ข้อมูลสินค้าจาก API → ค่าในฟอร์ม */
-// TODO: ทำตอน get by id (options, imageGroups, skus)
+// TODO: ทำตอน get by id (attributes, imageGroups, skus)
 const toFormValues = (product: ProductType.ProductDetail) => ({
   name: product.name,
   slug: product.slug,
@@ -184,17 +184,17 @@ const toPayload = (v: ProductFormValues): ProductType.ProductForm => ({
   categoryId: v.category!.value,
   tagIds: v.tags.map((t) => t.value),
   images: toImagesPayload(v.images),
-  options: v.options.map((o) => ({
-    productVariantId: o.productVariantId,
+  attributes: v.attributes.map((o) => ({
+    attributeId: o.attributeId,
     showImage: o.showImage,
-    variantIds: o.selectedVariantIds,
+    optionIds: o.selectedOptionIds,
   })),
   // กลุ่มที่ไม่มีรูปไม่ต้องส่ง หน้าร้านจะใช้รูปหลักแทน
   imageGroups: v.imageGroups
     .filter((g) => g.images.length > 0)
-    .map((g) => ({ variantIds: g.variantIds, images: toImagesPayload(g.images) })),
+    .map((g) => ({ optionIds: g.optionIds, images: toImagesPayload(g.images) })),
   skus: v.skus.map((s) => ({
-    variantIds: s.variantIds,
+    optionIds: s.optionIds,
     sku: s.sku,
     price: s.price,
     compareAtPrice: s.compareAtPrice || null,
@@ -233,16 +233,16 @@ function ProductFormComp({ id }: { id?: string }) {
 
   const name = useWatch({ control, name: "name" })
   const images = useWatch({ control, name: "images" })
-  const options = useWatch({ control, name: "options" })
+  const attributes = useWatch({ control, name: "attributes" })
   const imageGroups = useWatch({ control, name: "imageGroups" })
   const skus = useWatch({ control, name: "skus" })
   // fields ไม่เปลี่ยนตอนพิมพ์ในตาราง ฟอร์มจึงไม่ re-render ทั้งหน้า
   const { fields: skuFields } = useFieldArray({ control, name: "skus" })
 
   // id → { name, colorHex } ใช้แสดงป้ายของแต่ละกลุ่มรูป
-  const variantById = useMemo(
-    () => new Map(options.flatMap((o) => o.variants.map((v) => [v.id, v] as const))),
-    [options],
+  const optionById = useMemo(
+    () => new Map(attributes.flatMap((o) => o.options.map((v) => [v.id, v] as const))),
+    [attributes],
   )
   const skusError = errors.skus?.root?.message ?? errors.skus?.message
 
@@ -272,8 +272,8 @@ function ProductFormComp({ id }: { id?: string }) {
   })
 
   const columns = useMemo(
-    () => skuColumns({ control, register, errors, options, disabled: isPending }),
-    [control, register, errors, options, isPending],
+    () => skuColumns({ control, register, errors, attributes, disabled: isPending }),
+    [control, register, errors, attributes, isPending],
   )
 
   const onSubmit = (values: ProductFormValues) => mutate(toPayload(values))
@@ -289,8 +289,8 @@ function ProductFormComp({ id }: { id?: string }) {
   // ─── รูป ──
 
   /** หาที่เก็บรูปของกลุ่มจากชุดค่า เช่น [ดำ] → "imageGroups.0.images" ถ้าไม่เจอกลุ่มนั้นคืน null */
-  const groupPath = (variantIds: string[]): ImagePath | null => {
-    const i = getValues("imageGroups").findIndex((g) => sameIds(g.variantIds, variantIds))
+  const groupPath = (optionIds: string[]): ImagePath | null => {
+    const i = getValues("imageGroups").findIndex((g) => sameIds(g.optionIds, optionIds))
     return i < 0 ? null : `imageGroups.${i}.images`
   }
 
@@ -338,23 +338,23 @@ function ProductFormComp({ id }: { id?: string }) {
 
   // ─── ตัวเลือก ──
 
-  const applyOptions = (next: ProductOption[]) => {
-    setValue("options", next, dirty)
+  const applyAttributes = (next: ProductAttribute[]) => {
+    setValue("attributes", next, dirty)
     setValue("skus", buildSkus(next, getValues("skus")), { shouldDirty: true })
     setValue("imageGroups", buildImageGroups(next, getValues("imageGroups")), { shouldDirty: true })
   }
 
-  const handleOptionsChange = (selected: AutocompleteOption<ProductVariantOption>[]) => {
-    const currentOptions = getValues("options")
+  const handleAttributesChange = (selected: AutocompleteOption<VariantAttributeOption>[]) => {
+    const currentAttributes = getValues("attributes")
     // ตัวเลือกที่มีอยู่แล้วใช้ข้อมูลเดิม (ค่าที่เลือกและ showImage ไม่หาย) ตัวใหม่แปลงจาก autocomplete
-    applyOptions(
+    applyAttributes(
       selected.map(
         (s) =>
-          currentOptions.find((o) => o.productVariantId === s.value) ?? {
-            productVariantId: s.value,
+          currentAttributes.find((o) => o.attributeId === s.value) ?? {
+            attributeId: s.value,
             name: s.label,
-            variants: s.data?.variants ?? [],
-            selectedVariantIds: [],
+            options: s.data?.options ?? [],
+            selectedOptionIds: [],
             showImage: false,
           },
       ),
@@ -366,24 +366,24 @@ function ProductFormComp({ id }: { id?: string }) {
     const hasImages = getValues("imageGroups").some((g) => g.images.length > 0)
     if (hasImages && !window.confirm("รูปตามตัวเลือกที่อัปโหลดไว้จะถูกล้างทั้งหมด ต้องการทำต่อไหม?")) return
 
-    const next = getValues("options").map((o, i) =>
+    const next = getValues("attributes").map((o, i) =>
       i === index ? { ...o, showImage: !o.showImage } : o,
     )
-    setValue("options", next, dirty)
+    setValue("attributes", next, dirty)
     // ชุดของตัวเลือกที่มีผลต่อรูปเปลี่ยน กลุ่มเดิมจึงใช้ไม่ได้แล้ว
     setValue("imageGroups", buildImageGroups(next, []), { shouldDirty: true })
   }
 
-  const toggleValue = (index: number, variantId: string) => {
-    applyOptions(
-      options.map((o, i) => {
+  const toggleValue = (index: number, optionId: string) => {
+    applyAttributes(
+      attributes.map((o, i) => {
         if (i !== index) return o
-        const on = o.selectedVariantIds.includes(variantId)
+        const on = o.selectedOptionIds.includes(optionId)
         return {
           ...o,
-          // กรองจาก variants เพื่อให้ลำดับตรงกับ sortOrder เสมอ
-          selectedVariantIds: o.variants
-            .filter((x) => (x.id === variantId ? !on : o.selectedVariantIds.includes(x.id)))
+          // กรองจาก options เพื่อให้ลำดับตรงกับ sortOrder เสมอ
+          selectedOptionIds: o.options
+            .filter((x) => (x.id === optionId ? !on : o.selectedOptionIds.includes(x.id)))
             .map((x) => x.id),
         }
       }),
@@ -391,16 +391,15 @@ function ProductFormComp({ id }: { id?: string }) {
   }
 
   const toggleAllValues = (index: number, selectAll: boolean) => {
-    applyOptions(
-      options.map((o, i) =>
-        i === index
-          ? { ...o, selectedVariantIds: selectAll ? o.variants.map((x) => x.id) : [] }
-          : o,
+    applyAttributes(
+      attributes.map((o, i) =>
+        i === index ? { ...o, selectedOptionIds: selectAll ? o.options.map((x) => x.id) : [] } : o,
       ),
     )
   }
 
-  const removeOption = (index: number) => applyOptions(options.filter((_, i) => i !== index))
+  const removeAttribute = (index: number) =>
+    applyAttributes(attributes.filter((_, i) => i !== index))
 
   // ─── ใช้ร่วมกัน ──
 
@@ -552,39 +551,39 @@ function ProductFormComp({ id }: { id?: string }) {
             <Autocomplete
               label="ตัวเลือกสินค้า"
               placeholder="เลือกตัวเลือกสินค้า เช่น สี ไซส์ (ไม่บังคับ)"
-              options={(search) => productVariantApi.getOptions({ search })}
-              value={options.map(({ productVariantId, name }) => ({
-                value: productVariantId,
+              options={(search) => variantAttributeApi.getOptions({ search })}
+              value={attributes.map(({ attributeId, name }) => ({
+                value: attributeId,
                 label: name,
               }))}
-              onChange={handleOptionsChange}
+              onChange={handleAttributesChange}
               multiple
               clearable
               disabled={isPending}
-              error={!!errors.options?.message}
-              helperText={errors.options?.message}
+              error={!!errors.attributes?.message}
+              helperText={errors.attributes?.message}
             />
 
-            {options.length > 0 && (
+            {attributes.length > 0 && (
               <div className="space-y-3">
-                {options.map((option, index) => {
-                  const selected = new Set(option.selectedVariantIds)
-                  const allSelected = selected.size === option.variants.length
-                  const error = errors.options?.[index]?.selectedVariantIds?.message
+                {attributes.map((attribute, index) => {
+                  const selected = new Set(attribute.selectedOptionIds)
+                  const allSelected = selected.size === attribute.options.length
+                  const error = errors.attributes?.[index]?.selectedOptionIds?.message
 
                   return (
-                    <div key={option.productVariantId} className="space-y-3 rounded-lg border p-4">
+                    <div key={attribute.attributeId} className="space-y-3 rounded-lg border p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-medium">{option.name}</h4>
+                        <h4 className="font-medium">{attribute.name}</h4>
                         <span className="text-xs text-muted-foreground tabular-nums">
-                          เลือก {selected.size}/{option.variants.length}
+                          เลือก {selected.size}/{attribute.options.length}
                         </span>
 
                         <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                           <input
                             type="checkbox"
                             className="size-4 accent-primary"
-                            checked={option.showImage}
+                            checked={attribute.showImage}
                             disabled={isPending}
                             onChange={() => toggleShowImage(index)}
                           />
@@ -607,7 +606,7 @@ function ProductFormComp({ id }: { id?: string }) {
                             size="sm"
                             className="text-muted-foreground hover:text-destructive"
                             disabled={isPending}
-                            onClick={() => removeOption(index)}
+                            onClick={() => removeAttribute(index)}
                           >
                             <X className="size-4" />
                           </Button>
@@ -615,7 +614,7 @@ function ProductFormComp({ id }: { id?: string }) {
                       </div>
 
                       <div className="flex flex-wrap gap-2">
-                        {option.variants.map((v) => {
+                        {attribute.options.map((v) => {
                           const checked = selected.has(v.id)
                           return (
                             <button
@@ -672,13 +671,13 @@ function ProductFormComp({ id }: { id?: string }) {
                 const error = errors.imageGroups?.[gi]?.images
 
                 return (
-                  <div key={group.variantIds.join("-")} className="space-y-3 rounded-lg border p-4">
+                  <div key={group.optionIds.join("-")} className="space-y-3 rounded-lg border p-4">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {group.variantIds.map((vid) => {
-                        const v = variantById.get(vid)
+                      {group.optionIds.map((optionId) => {
+                        const v = optionById.get(optionId)
                         return (
                           <span
-                            key={vid}
+                            key={optionId}
                             className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm"
                           >
                             {v?.colorHex && (
@@ -703,7 +702,7 @@ function ProductFormComp({ id }: { id?: string }) {
                       disabled={isPending || group.images.length >= MAX_IMAGES}
                       error={!!error}
                       helperText={error?.message}
-                      onSelect={(files) => uploadImages(() => groupPath(group.variantIds), files)}
+                      onSelect={(files) => uploadImages(() => groupPath(group.optionIds), files)}
                       onRemove={(i) => removeImage(path, i)}
                       onReorder={(from, to) => reorderImages(path, from, to)}
                     />

@@ -18,7 +18,7 @@ describe("ไม่ได้ล็อกอิน", () => {
     ["post", "/products"],
     ["get", "/product-categories"],
     ["get", "/product-tags"],
-    ["get", "/product-variants"],
+    ["get", "/variant-attributes"],
     ["post", "/upload-image"],
   ] as const)("%s %s ตอบ 401", async (method, path) => {
     await request(app)[method](path).expect(401)
@@ -49,12 +49,12 @@ describe.each(["/product-categories", "/product-tags"])("%s", (path) => {
   })
 })
 
-describe("/product-variants", () => {
+describe("/variant-attributes", () => {
   it("ชื่อซ้ำตอบ 409 และไม่พบรายการตอบ 404", async () => {
     const body = { name: "ขนาด", options: [{ name: "1 ปอนด์", colorHex: null }] }
-    await agent.post("/product-variants").send(body).expect(201)
-    await agent.post("/product-variants").send(body).expect(409)
-    await agent.get(`/product-variants/${randomUUID()}`).expect(404)
+    await agent.post("/variant-attributes").send(body).expect(201)
+    await agent.post("/variant-attributes").send(body).expect(409)
+    await agent.get(`/variant-attributes/${randomUUID()}`).expect(404)
   })
 })
 

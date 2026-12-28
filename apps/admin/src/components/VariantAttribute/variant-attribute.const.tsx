@@ -2,9 +2,9 @@ import { ALERT_TEXT } from "consts"
 import { AlertTextType } from "types"
 
 const NAME = "ตัวเลือกสินค้า"
-const PATH = "product-variant"
+const PATH = "product-variant" // URL ของหน้าเว็บยังใช้ชื่อเดิม
 
-export const PRODUCT_VARIANT = {
+export const VARIANT_ATTRIBUTE = {
   name: NAME,
   queryKey: {
     all: [PATH] as const,

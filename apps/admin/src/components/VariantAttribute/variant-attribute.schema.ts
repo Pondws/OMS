@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ProductVariantType } from "types"
+import { VariantAttributeType } from "types"
 import { Helper } from "utils"
 
 export const DEFAULT_HEX = "#000000"
@@ -7,14 +7,14 @@ export const DEFAULT_HEX = "#000000"
 export const DISPLAY_TYPES = [
   "TEXT",
   "CIRCLE",
-] as const satisfies readonly ProductVariantType.DisplayType[]
+] as const satisfies readonly VariantAttributeType.DisplayType[]
 
-export const DISPLAY_TYPE_LABEL: Record<ProductVariantType.DisplayType, string> = {
+export const DISPLAY_TYPE_LABEL: Record<VariantAttributeType.DisplayType, string> = {
   TEXT: "ปุ่มข้อความ",
   CIRCLE: "วงกลมสี",
 }
 
-export const productVariantSchema = z
+export const variantAttributeSchema = z
   .object({
     name: z.string().trim().min(1, "กรุณากรอกชื่อตัวเลือกสินค้า"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -47,19 +47,21 @@ export const productVariantSchema = z
     }
   })
 
-export type ProductVariantFormValues = z.infer<typeof productVariantSchema>
-export type OptionFormValue = ProductVariantFormValues["options"][number]
+export type VariantAttributeFormValues = z.infer<typeof variantAttributeSchema>
+export type OptionFormValue = VariantAttributeFormValues["options"][number]
 
 export const EMPTY_OPTION: OptionFormValue = { name: "", colorHex: DEFAULT_HEX }
 
-export const DEFAULT_VALUES: ProductVariantFormValues = {
+export const DEFAULT_VALUES: VariantAttributeFormValues = {
   name: "",
   status: "ACTIVE",
   type: "TEXT",
   options: [EMPTY_OPTION],
 }
 
-export function toFormValues(data: ProductVariantType.ProductVariant): ProductVariantFormValues {
+export function toFormValues(
+  data: VariantAttributeType.VariantAttribute,
+): VariantAttributeFormValues {
   return {
     name: data.name,
     status: data.status,
@@ -72,7 +74,9 @@ export function toFormValues(data: ProductVariantType.ProductVariant): ProductVa
   }
 }
 
-export function toPayload(values: ProductVariantFormValues): ProductVariantType.ProductVariantForm {
+export function toPayload(
+  values: VariantAttributeFormValues,
+): VariantAttributeType.VariantAttributeForm {
   const isCircle = values.type === "CIRCLE"
   return {
     name: values.name,

@@ -2,32 +2,32 @@ import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
-  CreateProductVariant,
-  GetProductVariant,
-  GetProductVariantOptions,
-} from "./product-variant.schema"
+  CreateVariantAttribute,
+  GetVariantAttribute,
+  GetVariantAttributeOptions,
+} from "./variant-attribute.schema"
 
-export const productVariantService = {
-  create: (payload: CreateProductVariant) => {
+export const variantAttributeService = {
+  create: (payload: CreateVariantAttribute) => {
     const { name, status, type, options } = payload
 
-    const result = prisma.productVariant.create({
+    const result = prisma.variantAttribute.create({
       data: {
         name,
         status,
         type,
-        variants: options
+        options: options
           ? {
-              create: options.map((variant, index) => ({
-                name: variant.name,
-                colorHex: variant.colorHex || null,
+              create: options.map((option, index) => ({
+                name: option.name,
+                colorHex: option.colorHex || null,
                 sortOrder: index + 1,
               })),
             }
           : undefined,
       },
       include: {
-        variants: {
+        options: {
           orderBy: {
             sortOrder: "asc",
           },
@@ -37,7 +37,7 @@ export const productVariantService = {
 
     return result
   },
-  getAll: async (query: GetProductVariant) => {
+  getAll: async (query: GetVariantAttribute) => {
     const { page, limit, dateType, startDate, endDate, name, status } = query
 
     const { skip, take } = getPagination(page, limit)
@@ -65,7 +65,7 @@ export const productVariantService = {
     }
 
     const [data, total] = await Promise.all([
-      prisma.productVariant.findMany({
+      prisma.variantAttribute.findMany({
         where,
         skip,
         take,
@@ -74,7 +74,7 @@ export const productVariantService = {
         },
       }),
 
-      prisma.productVariant.count({
+      prisma.variantAttribute.count({
         where,
       }),
     ])
@@ -85,12 +85,12 @@ export const productVariantService = {
     }
   },
   getById: async (id: string) => {
-    const result = await prisma.productVariant.findUnique({
+    const result = await prisma.variantAttribute.findUnique({
       where: {
         id,
       },
       include: {
-        variants: {
+        options: {
           orderBy: {
             sortOrder: "asc",
           },
@@ -101,10 +101,10 @@ export const productVariantService = {
 
     return result
   },
-  getOptions: async (query: GetProductVariantOptions) => {
+  getOptions: async (query: GetVariantAttributeOptions) => {
     const { search } = query
 
-    const options = await prisma.productVariant.findMany({
+    const options = await prisma.variantAttribute.findMany({
       where: {
         status: "ACTIVE",
         ...(search
@@ -119,7 +119,7 @@ export const productVariantService = {
       select: {
         id: true,
         name: true,
-        variants: {
+        options: {
           select: {
             id: true,
             name: true,

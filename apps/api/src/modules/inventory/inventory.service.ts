@@ -10,13 +10,10 @@ const stockStatusOf = (stock: number) =>
   stock === 0 ? "OUT_OF_STOCK" : stock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK"
 
 function variantLabel(row: InventoryRow) {
-  const order = new Map(row.product.options.map((o) => [o.productVariantId, o.sortOrder]))
+  const order = new Map(row.product.attributes.map((o) => [o.attributeId, o.sortOrder]))
   return [...row.values]
-    .sort(
-      (a, b) =>
-        (order.get(a.variant.productVariantId) ?? 0) - (order.get(b.variant.productVariantId) ?? 0),
-    )
-    .map((v) => v.variant.name)
+    .sort((a, b) => (order.get(a.option.attributeId) ?? 0) - (order.get(b.option.attributeId) ?? 0))
+    .map((v) => v.option.name)
     .join(" / ")
 }
 

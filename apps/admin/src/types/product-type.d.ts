@@ -1,5 +1,5 @@
 import { Status } from "type"
-import { ProductVariantType } from "types"
+import { VariantAttributeType } from "types"
 
 export interface Image {
   id: string
@@ -23,11 +23,11 @@ export namespace ProductType {
     status: Status
     category: { id: string; name: string }
     tags: { id: string; name: string }[]
-    // TODO: ตอนทำ get by id ต้องให้ backend ส่งรูปแบบนี้ (ตอนนี้ backend ยังส่ง ProductOption ดิบ)
-    options: {
-      productVariantId: string
+    // TODO: ตอนทำ get by id ต้องให้ backend ส่งรูปแบบนี้ (ตอนนี้ backend ยังส่ง ProductAttribute ดิบ)
+    attributes: {
+      attributeId: string
       name: string
-      type: ProductVariantType.DisplayType
+      type: VariantAttributeType.DisplayType
       showImage: boolean
       values: { id: string; name: string; colorHex: string | null; sortOrder: number }[]
     }[]
@@ -39,10 +39,10 @@ export namespace ProductType {
       stock: number
       weightGrams: number | null
       status: Status
-      variantIds: string[]
+      optionIds: string[]
     }[]
     images: Image[]
-    imageGroups: { id: string; variantIds: string[]; images: Image[] }[]
+    imageGroups: { id: string; optionIds: string[]; images: Image[] }[]
   }
 
   export interface ProductForm {
@@ -52,10 +52,10 @@ export namespace ProductType {
     status: Status
     categoryId: string
     tagIds: string[]
-    options: {
-      productVariantId: string
+    attributes: {
+      attributeId: string
       showImage: boolean
-      variantIds: string[]
+      optionIds: string[]
     }[]
     skus: {
       sku: string
@@ -64,9 +64,9 @@ export namespace ProductType {
       initialStock: number
       weightGrams: number | null
       status: Status
-      variantIds: string[]
+      optionIds: string[]
     }[]
     images: ImageInput[]
-    imageGroups: { variantIds: string[]; images: ImageInput[] }[]
+    imageGroups: { optionIds: string[]; images: ImageInput[] }[]
   }
 }
