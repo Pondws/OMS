@@ -58,28 +58,28 @@ export default function LoginPage() {
       onSubmit={handleSubmit((values) => handleLogin.mutate(values))}
     >
       <div className="w-full h-full relative">
-        <Image src={image} alt="management" fill objectFit="cover" className="rounded-2xl" />
+        <Image src={image} alt="" fill objectFit="cover" className="rounded-2xl" />
       </div>
 
       <div className="w-full flex justify-center items-center">
         <div className="flex flex-col gap-4 max-w-md w-full">
-          <h1 className="text-2xl font-bold">Login</h1>
+          <h1 className="text-2xl font-bold">เข้าสู่ระบบ</h1>
           <Input
             {...register("email")}
-            label="Email"
-            placeholder="Email"
+            label="อีเมล"
+            placeholder="อีเมล"
             helperText={errors.email ? errors.email.message : ""}
             error={!!errors.email}
           />
           <Input
             {...register("password")}
-            label="Password"
-            placeholder="Password"
+            label="รหัสผ่าน"
+            placeholder="รหัสผ่าน"
             type="password"
             helperText={errors.password ? errors.password.message : ""}
             error={!!errors.password}
           />
-          <Button type="submit">Login</Button>
+          <Button type="submit">เข้าสู่ระบบ</Button>
         </div>
       </div>
     </form>
