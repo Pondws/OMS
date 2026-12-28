@@ -5,6 +5,7 @@
 - `apps/admin`: Next.js 16, React 19, Tailwind 4, shadcn แบบ Base UI (ไม่ใช่ Radix)
 - `apps/api`: Express 5, Prisma 7, PostgreSQL, Better Auth, Supabase Storage
 - แต่ละแอปมี `package.json` และ `node_modules` ของตัวเอง ไม่ใช่ npm workspace
+- `package.json` ที่ root มีไว้สำหรับ Prettier, husky และ lint-staged เท่านั้น
 
 ## งานตอนนี้
 
@@ -26,8 +27,16 @@
 - โค้ดของโมดูลอยู่ใน `features/<module>` ใช้ร่วมกันหลายโมดูลอยู่ใน `components/shared`
 - `components/` ห้าม import จาก `features/`
 
+## Format
+
+- ใช้ Prettier ที่ root ตั้งค่าใน `.prettierrc.json` ห้ามลงหรือตั้งค่าแยกในแต่ละแอป
+- hook ก่อน commit จัด format ไฟล์ที่ commit ให้เอง ห้ามข้ามด้วย `--no-verify`
+- clone ใหม่ต้องรัน `npm install` ที่ root ก่อน hook ถึงจะทำงาน
+- ไฟล์ข้อความทุกไฟล์ใช้ LF
+
 ## ก่อนบอกว่าเสร็จ
 
+- root: `npm run format:check`
 - admin: `npm --prefix apps/admin run typecheck`, `lint`, `build`
 - api: `npm --prefix apps/api run typecheck`, `test`
 - บอกผลจริงทุกคำสั่ง ถ้ามีข้อไหนไม่ผ่านหรือไม่ได้รัน ให้บอกตรง ๆ

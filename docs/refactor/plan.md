@@ -41,6 +41,19 @@
 
 เสร็จเมื่อ: ล็อกอินและออกจากระบบได้เหมือนเดิม สมัครเองผ่าน `/api/auth/sign-up/email` ไม่ได้ typecheck ของ API ผ่าน
 
+## PR แทรก: จัด format
+
+ทำก่อน PR 2 เพื่อไม่ให้การจัด format ปนกับการแก้ logic ใน PR ถัดไป
+
+- [x] ลง Prettier ที่ root ที่เดียว (`semi: false`, `printWidth: 100`, LF) พร้อม script `format` และ `format:check`
+- [x] เพิ่ม husky และ lint-staged ให้จัด format ก่อน commit
+- [x] จัด format โค้ดเดิมทั้งหมด ยกเว้น `*.md`, migration และไฟล์ generated
+- [x] เพิ่ม `.git-blame-ignore-revs` ต้อง merge แบบ merge commit ไม่ใช่ squash หรือ rebase
+
+ยังไม่ทำ: เรียง class ของ Tailwind ด้วย `prettier-plugin-tailwindcss` เพราะอาจเปลี่ยนผลของ `tailwind-merge` ต้องแยก PR
+
+เสร็จเมื่อ: `format:check` ผ่าน และ logic ไม่เปลี่ยน
+
 ## PR 2: บั๊ก API และเทสต์
 
 - [ ] ตั้งระบบเทสต์ของ API และเพิ่ม script `test`
