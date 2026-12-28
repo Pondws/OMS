@@ -19,6 +19,7 @@ export const handleError = (
 ) => {
   if (error && (error as AxiosError).isAxiosError) {
     const axiosError = error as AxiosError<{ message?: string }>
+    if (axiosError.code === AxiosError.ETIMEDOUT) return axiosError.message
     return axiosError.response?.data?.message || defaultErrorMessage
   }
 

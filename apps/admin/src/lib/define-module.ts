@@ -5,6 +5,7 @@ export const defineModule = (name: string, path: string) => ({
   name,
   queryKey: {
     all: [path] as const,
+    lists: [path, "list"] as const,
     list: (params: object) => [path, "list", params] as const,
     detail: (id: string) => [path, "detail", id] as const,
   },

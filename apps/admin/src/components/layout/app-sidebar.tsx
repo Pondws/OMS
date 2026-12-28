@@ -120,7 +120,9 @@ export function AppSidebar() {
     mutationFn: authApi.logout,
 
     onSuccess: () => {
+      // ไม่ใช้ clear() เพราะ AuthGuard ต้องเห็นค่า null ถึงจะซ่อนหน้าทันที
       queryClient.setQueryData(["auth", "me"], null)
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== "auth" })
 
       toast.success("ออกจากระบบเรียบร้อย")
       router.replace("/login")
