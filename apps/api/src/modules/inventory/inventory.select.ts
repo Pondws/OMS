@@ -13,7 +13,7 @@ export const inventorySelect = {
         where: { groupId: null },
         orderBy: { sortOrder: "asc" },
         take: 1,
-        select: { url: true },
+        select: { path: true },
       },
       options: { select: { productVariantId: true, sortOrder: true } },
     },
