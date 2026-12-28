@@ -34,7 +34,6 @@ const toInventoryItem = (row: InventoryRow) => ({
     coverUrl: coverUrl(row),
   },
   variantLabel: variantLabel(row),
-  // lastMovedAt: row.stockMovements[0]?.createdAt ?? null,
 })
 
 const stockWhere = {
@@ -49,12 +48,6 @@ const buildInventoryWhere = (q: GetInventory) => {
       deletedAt: null,
       ...(q.categoryId && { categoryId: q.categoryId }),
     },
-    // ...(q.search && {
-    //   OR: [
-    //     { sku: { contains: q.search, mode: "insensitive" } },
-    //     { product: { name: { contains: q.search, mode: "insensitive" } } },
-    //   ],
-    // }),
     ...(q.stockStatus && stockWhere[q.stockStatus]),
   }
 }

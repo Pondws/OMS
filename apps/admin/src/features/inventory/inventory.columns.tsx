@@ -6,13 +6,6 @@ import { cn } from "@/lib/utils"
 
 import { InventoryType } from "./inventory.types"
 
-// const dateFormat = new Intl.DateTimeFormat("th-TH", {
-//   day: "numeric",
-//   month: "short",
-//   hour: "2-digit",
-//   minute: "2-digit",
-// })
-
 export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[] = [
   {
     id: "product",
@@ -78,14 +71,4 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
       </span>
     ),
   },
-  // {
-  //   accessorKey: "lastMovedAt",
-  //   header: "อัปเดตล่าสุด",
-  //   cell: ({ row }) =>
-  //     row.original.lastMovedAt ? (
-  //       <span className="text-muted-foreground tabular-nums">{dateFormat.format(new Date(row.original.lastMovedAt))}</span>
-  //     ) : (
-  //       "–"
-  //     ),
-  // },
 ]

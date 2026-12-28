@@ -40,8 +40,6 @@ import {
 } from "./variant-attribute.schema"
 import { VariantAttributeType } from "./variant-attribute.types"
 
-// ─── รูปแบบการแสดงในหน้าร้าน ───────────────
-
 const DISPLAY_TYPE_OPTIONS: {
   value: VariantAttributeType.DisplayType
   description: string
@@ -117,8 +115,6 @@ function DisplayTypeField() {
     </fieldset>
   )
 }
-
-// ─── แถวของค่าแต่ละค่า ───────────────────────
 
 type OptionRowProps = {
   index: number
@@ -228,8 +224,6 @@ function OptionRow({
     </li>
   )
 }
-
-// ─── Form ───────────────────────────────────
 
 function VariantAttributeFormComp({ id }: { id?: string }) {
   const isEdit = !!id

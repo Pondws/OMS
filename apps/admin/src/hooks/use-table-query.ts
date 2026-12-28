@@ -8,7 +8,6 @@ export function useTableQuery() {
   const searchParams = useSearchParams()
 
   const queryValues = {
-    // ...defaultValues,
     ...Object.fromEntries(
       Array.from(searchParams.entries()).map(([key, value]) => [
         key,
@@ -22,7 +21,6 @@ export function useTableQuery() {
     const current = Object.fromEntries(new URLSearchParams(window.location.search))
 
     const final = {
-      // ...defaultValues,
       ...current,
       ...values,
     }

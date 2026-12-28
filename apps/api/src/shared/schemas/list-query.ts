@@ -25,5 +25,3 @@ export const checkDateRange = (
     issue("startDate", "วันที่เริ่มต้องไม่หลังวันที่สิ้นสุด")
   }
 }
-
-export type ListQuery = z.infer<typeof listQuerySchema>

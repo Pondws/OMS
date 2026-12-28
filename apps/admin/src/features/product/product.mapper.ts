@@ -1,7 +1,6 @@
 import type { ProductFormValues, ProductImage } from "./product.schema"
 import type { ProductType } from "./product.types"
 
-/** slug จากชื่อสินค้า (a-z, 0-9 และ -) */
 export function slugify(name: string) {
   return name
     .toLowerCase()
@@ -11,9 +10,6 @@ export function slugify(name: string) {
     .replace(/^-|-$/g, "")
 }
 
-// ─── API ↔ ฟอร์ม ─────────────────────────────
-
-/** ข้อมูลสินค้าจาก API → ค่าในฟอร์ม */
 // TODO: ทำตอน get by id (attributes, imageGroups, skus)
 export const toFormValues = (product: ProductType.ProductDetail) => ({
   name: product.name,
@@ -29,7 +25,6 @@ export const toFormValues = (product: ProductType.ProductDetail) => ({
 const toImagesPayload = (images: ProductImage[]) =>
   images.map((img, sortOrder) => ({ path: img.path, alt: null, sortOrder }))
 
-/** ค่าในฟอร์ม → body ที่ส่งไป API */
 export const toPayload = (v: ProductFormValues): ProductType.ProductForm => ({
   name: v.name,
   slug: v.slug,

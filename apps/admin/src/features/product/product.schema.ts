@@ -104,12 +104,10 @@ export const productSchema = z
     skus: z.array(skuSchema).min(1, "ต้องมีอย่างน้อย 1 SKU"),
   })
   .superRefine((v, ctx) => {
-    // ตัวเลือกซ้ำ
     if (Helper.findDuplicateIndexes(v.attributes.map((o) => o.attributeId)).length) {
       ctx.addIssue({ code: "custom", path: ["attributes"], message: "เลือกตัวเลือกซ้ำ" })
     }
 
-    // จำนวน SKU เกิน
     const count = v.attributes.reduce((n, o) => n * o.selectedOptionIds.length, 1)
     if (count > MAX_SKUS) {
       ctx.addIssue({
@@ -134,7 +132,6 @@ export const productSchema = z
       }
     })
 
-    // คู่ค่าซ้ำ
     Helper.findDuplicateIndexes(v.skus.map((s) => [...s.optionIds].sort().join("|"))).forEach(
       (index) => {
         ctx.addIssue({
@@ -145,12 +142,10 @@ export const productSchema = z
       },
     )
 
-    // รหัส SKU ซ้ำ
     Helper.findDuplicateIndexes(v.skus.map((s) => s.sku)).forEach((index) => {
       ctx.addIssue({ code: "custom", path: ["skus", index, "sku"], message: "รหัส SKU ซ้ำ" })
     })
 
-    // สินค้าที่เปิดขายต้องมี SKU ที่เปิดขาย
     if (v.status === "ACTIVE" && !v.skus.some((s) => s.status === "ACTIVE")) {
       ctx.addIssue({
         code: "custom",
@@ -169,5 +164,5 @@ export type SkuRow = ProductFormValues["skus"][number]
 export type VariantAttributeOption = {
   id: string
   name: string
-  options: ProductAttribute["options"] // { id, name, colorHex }[] จาก schema
+  options: ProductAttribute["options"]
 }

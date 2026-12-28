@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OMS admin
 
-## Getting Started
+หน้าเว็บหลังร้านของร้านเค้ก ใช้ Next.js 16, React 19, Tailwind 4 และ shadcn แบบ Base UI
 
-First, run the development server:
+## เริ่มใช้งาน
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. รัน `npm install` ที่ root ของ repo เพื่อให้ hook ก่อน commit ทำงาน
+2. รัน `npm install` ใน `apps/admin`
+3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่าให้ครบ
+4. เปิด API ใน `apps/api` ด้วย `npm run dev`
+5. รัน `npm run dev` ใน `apps/admin` แล้วเปิด http://localhost:3000
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+สมัครบัญชีผ่านหน้าเว็บไม่ได้ ให้สร้างด้วย `npm run user:create` ใน `apps/api`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## คำสั่ง
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| คำสั่ง | ใช้ทำอะไร |
+|---|---|
+| `npm run dev` | เปิดระหว่างพัฒนา |
+| `npm run typecheck` | ตรวจ type |
+| `npm run lint` | ตรวจ ESLint |
+| `npm test` | รันเทสต์ |
+| `npm run build` | build สำหรับ production |
 
-## Learn More
+จัด format ด้วย `npm run format` ที่ root
 
-To learn more about Next.js, take a look at the following resources:
+## โครงสร้าง
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| โฟลเดอร์ | เก็บอะไร |
+|---|---|
+| `src/app` | หน้าและ layout |
+| `src/features/<module>` | โค้ดของแต่ละโมดูล |
+| `src/components/shared` | component ที่หลายโมดูลใช้ร่วมกัน |
+| `src/components/layout` | แถบเมนูและส่วนหัวของหน้า |
+| `src/components/ui` | component จาก shadcn |
+| `src/hooks`, `src/lib` | hook และฟังก์ชันที่ใช้ร่วมกัน |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`components/` ห้าม import จาก `features/` กติกาอื่นอยู่ใน `CLAUDE.md` ที่ root

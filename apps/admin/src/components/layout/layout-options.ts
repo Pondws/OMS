@@ -1,15 +1,4 @@
-import {
-  Box,
-  Boxes,
-  // History,
-  Layers,
-  LayoutGrid,
-  Package,
-  Puzzle,
-  Tag,
-  User,
-  Warehouse,
-} from "lucide-react"
+import { Box, Boxes, Layers, LayoutGrid, Package, Puzzle, Tag, User, Warehouse } from "lucide-react"
 
 export const LAYOUT_OPTIONS = [
   {
@@ -63,12 +52,6 @@ export const LAYOUT_OPTIONS = [
             url: "/inventory",
             icon: Boxes,
           },
-          // {
-          //   id: "inventory-movement",
-          //   title: "ประวัติสต็อก",
-          //   url: "/inventory/movement",
-          //   icon: History,
-          // },
         ],
       },
       {

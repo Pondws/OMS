@@ -5,7 +5,7 @@ import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { CreateProductTag, GetProductTag, UpdateProductTag } from "./product-tag.schema"
 
-// unique ในฐานข้อมูลยังสนตัวพิมพ์ จึงต้องเช็กเองก่อนบันทึก
+// ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
   const duplicate = await prisma.productTag.findFirst({
     where: { name: equalsInsensitive(name), id: { not: exceptId } },

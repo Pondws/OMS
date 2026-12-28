@@ -10,8 +10,6 @@ import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryApi } from "./inventory.api"
 import { INVENTORY } from "./inventory.const"
 
-// import { MovementItem } from "./MovementItem"
-
 type Props = {
   skuId: string | null
   onClose: () => void
@@ -41,7 +39,6 @@ export function InventorySheet({ skuId, onClose }: Props) {
       modal={false}
       closeOnOutsideClick={false}
       title={title}
-      // description={detail && <span className="font-mono text-xs">{detail.sku}</span>}
       media={
         detail?.product.coverUrl ? (
           <Image
@@ -89,15 +86,6 @@ export function InventorySheet({ skuId, onClose }: Props) {
           </div>
 
           <InventoryAdjustForm key={detail.id} skuId={detail.id} stock={detail.stock} />
-
-          {/* <section className="border-t pt-4">
-            <h3 className="mb-1 text-sm font-semibold">ล่าสุด</h3>
-            {detail.recentMovements.length > 0 ? (
-              detail.recentMovements.map((m) => <MovementItem key={m.id} movement={m} />)
-            ) : (
-              <p className="py-2 text-sm text-muted-foreground">ยังไม่มีประวัติ</p>
-            )}
-          </section> */}
         </div>
       )}
     </SideSheet>
