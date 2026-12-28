@@ -1,4 +1,5 @@
 import { z } from "zod"
+
 import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
 
 const statusSchema = z.enum(["ACTIVE", "INACTIVE"])

@@ -1,44 +1,44 @@
 "use client"
 
-import { memo, useEffect, useId, useMemo, useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
-import { ArrowLeft, Save, X } from "lucide-react"
+import { memo, useEffect, useId, useMemo, useState } from "react"
 import { arrayMove } from "@dnd-kit/sortable"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowLeft, Save, X } from "lucide-react"
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
+import { toast } from "sonner"
 
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import { Header } from "@/components/layout/header"
+import { Autocomplete, AutocompleteOption } from "@/components/shared/autocomplete"
 import { CardBody } from "@/components/shared/card-body"
 import { FormSelect } from "@/components/shared/form-select"
-import { Autocomplete, AutocompleteOption } from "@/components/shared/autocomplete"
+import { FormTable } from "@/components/shared/form-table"
 import { ImageUpload } from "@/components/shared/image-upload"
-import { productApi } from "./product.api"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { productCategoryApi } from "@/features/product-category"
 import { productTagApi } from "@/features/product-tag"
 import { variantAttributeApi } from "@/features/variant-attribute"
-import { uploadImageApi } from "@/lib/upload-image-api"
-import { ProductType } from "./product.types"
 import { handleError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
-import { PRODUCT, MAX_IMAGES, MAX_IMAGE_MB, DEFAULT_VALUES } from "./product.const"
+import { uploadImageApi } from "@/lib/upload-image-api"
+import { cn } from "@/lib/utils"
+
+import { buildImageGroups, buildSkus, sameIds } from "./product-sku"
+import { productApi } from "./product.api"
+import { skuColumns } from "./product.columns"
+import { DEFAULT_VALUES, MAX_IMAGE_MB, MAX_IMAGES, PRODUCT } from "./product.const"
+import { slugify, toFormValues, toPayload } from "./product.mapper"
 import {
   productSchema,
   VariantAttributeOption,
-  type ProductFormValues,
   type ProductAttribute,
+  type ProductFormValues,
 } from "./product.schema"
-
-import { cn } from "@/lib/utils"
-import { skuColumns } from "./product.columns"
-import { slugify, toFormValues, toPayload } from "./product.mapper"
-import { buildImageGroups, buildSkus, sameIds } from "./product-sku"
-import { FormTable } from "@/components/shared/form-table"
+import { ProductType } from "./product.types"
 
 const loadProduct = async (id: string) => toFormValues(await productApi.getByID(id))
 

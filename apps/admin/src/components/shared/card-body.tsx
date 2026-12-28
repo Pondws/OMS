@@ -1,11 +1,12 @@
 import { ReactNode } from "react"
+
 import {
   Card,
+  CardAction,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardAction,
 } from "@/components/ui/card"
 
 interface CardBodyProps {

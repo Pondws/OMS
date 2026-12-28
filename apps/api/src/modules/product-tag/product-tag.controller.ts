@@ -1,4 +1,5 @@
 import { Request, Response } from "express"
+
 import { productTagService } from "./product-tag.service"
 
 export const productTagController = {

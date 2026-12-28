@@ -1,7 +1,8 @@
-import { GetSearchOptions } from "@/types/search-options-type"
-import { PaginationType } from "@/types/pagination-type"
-import { VariantAttributeType } from "./variant-attribute.types"
 import { axios } from "@/lib/axios"
+import { PaginationType } from "@/types/pagination-type"
+import { GetSearchOptions } from "@/types/search-options-type"
+
+import { VariantAttributeType } from "./variant-attribute.types"
 
 const PREFIX_VARIANT_ATTRIBUTE = "/variant-attributes"
 

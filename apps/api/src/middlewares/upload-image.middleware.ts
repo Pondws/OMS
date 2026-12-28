@@ -1,5 +1,6 @@
 import { RequestHandler } from "express"
 import multer from "multer"
+
 import { AppError } from "../errors/app-error"
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"]

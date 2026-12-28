@@ -1,5 +1,5 @@
-import { Status } from "@/types/status-type"
 import { VariantAttributeType } from "@/features/variant-attribute"
+import { Status } from "@/types/status-type"
 
 export interface Image {
   id: string

@@ -7,11 +7,11 @@ import {
   type UseFormRegister,
 } from "react-hook-form"
 
+import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
-import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import type { ProductFormValues, ProductAttribute } from "./product.schema"
+import type { ProductAttribute, ProductFormValues } from "./product.schema"
 
 export type SkuField = FieldArrayWithId<ProductFormValues, "skus", "id">
 

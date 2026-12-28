@@ -5,6 +5,7 @@ import { createInterface } from "node:readline"
 import { Writable } from "node:stream"
 import { parseArgs } from "node:util"
 import { z } from "zod"
+
 import { auth } from "../src/lib/auth"
 import { prisma } from "../src/lib/prisma"
 

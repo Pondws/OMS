@@ -1,7 +1,8 @@
 "use client"
 
-import { VariantAttributeForm } from "@/features/variant-attribute"
 import { useParams } from "next/navigation"
+
+import { VariantAttributeForm } from "@/features/variant-attribute"
 
 export default function ProductTagEditPage() {
   const params = useParams()

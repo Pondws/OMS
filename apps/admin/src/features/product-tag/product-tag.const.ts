@@ -1,7 +1,9 @@
 import { createColumnHelper } from "@tanstack/react-table"
+
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { createModuleConfig } from "@/lib/create-module-config"
 import { Helper } from "@/lib/helper-function"
+
 import { ProductTagType } from "./product-tag.types"
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProductTagType.ProductTag>()

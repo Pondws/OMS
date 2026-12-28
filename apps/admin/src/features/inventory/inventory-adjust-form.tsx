@@ -1,18 +1,19 @@
 "use client"
 
 import { useId } from "react"
-import { useForm, useWatch } from "react-hook-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { inventoryApi } from "./inventory.api"
-import { InventoryType } from "./inventory.types"
 import { handleError } from "@/lib/handle-error"
 import { cn } from "@/lib/utils"
+
+import { inventoryApi } from "./inventory.api"
 import { INVENTORY, MAX_ADJUST_QUANTITY } from "./inventory.const"
+import { InventoryType } from "./inventory.types"
 
 const TYPES = [
   { value: "RESTOCK", label: "รับเข้า", hint: "เพิ่มตามจำนวนที่รับ", quantityLabel: "จำนวนที่รับเข้า" },

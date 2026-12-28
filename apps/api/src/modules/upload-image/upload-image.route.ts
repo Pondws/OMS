@@ -1,4 +1,5 @@
 import { Router } from "express"
+
 import { uploadImageMiddleware } from "../../middlewares/upload-image.middleware"
 import { validate } from "../../middlewares/validate"
 import { uploadImageController } from "./upload-image.controller"

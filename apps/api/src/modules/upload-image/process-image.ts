@@ -1,4 +1,5 @@
 import sharp from "sharp"
+
 import { AppError } from "../../errors/app-error"
 
 const ALLOWED_FORMATS = ["jpeg", "png", "webp"]

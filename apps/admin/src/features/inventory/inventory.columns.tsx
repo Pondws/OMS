@@ -1,8 +1,10 @@
-import type { ColumnDef } from "@tanstack/react-table"
 import Image from "next/image"
+import type { ColumnDef } from "@tanstack/react-table"
+
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import { InventoryType } from "./inventory.types"
 import { cn } from "@/lib/utils"
+
+import { InventoryType } from "./inventory.types"
 
 // const dateFormat = new Intl.DateTimeFormat("th-TH", {
 //   day: "numeric",

@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { ReactNode, useEffect } from "react"
+
 import { useMe } from "@/hooks/use-me"
 
 export function GuestGuard({ children }: { children: ReactNode }) {

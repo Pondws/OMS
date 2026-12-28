@@ -1,23 +1,24 @@
 "use client"
 
 import * as React from "react"
-import { ChevronLeft, ChevronRight, ImageUp, Loader2, RefreshCw, X } from "lucide-react"
 import {
+  closestCenter,
   DndContext,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core"
 import {
-  SortableContext,
   rectSortingStrategy,
+  SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
+import { ChevronLeft, ChevronRight, ImageUp, Loader2, RefreshCw, X } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 
 export type ImageUploadValue = {

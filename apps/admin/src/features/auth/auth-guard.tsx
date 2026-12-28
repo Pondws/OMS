@@ -1,7 +1,8 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, ReactNode } from "react"
+import { ReactNode, useEffect } from "react"
+
 import { Loading } from "@/components/shared/loading"
 import { useMe } from "@/hooks/use-me"
 

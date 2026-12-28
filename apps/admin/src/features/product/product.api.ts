@@ -1,6 +1,7 @@
-import { PaginationType } from "@/types/pagination-type"
-import { ProductType } from "./product.types"
 import { axios } from "@/lib/axios"
+import { PaginationType } from "@/types/pagination-type"
+
+import { ProductType } from "./product.types"
 
 const PREFIX_PRODUCT = "/products"
 

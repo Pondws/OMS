@@ -1,4 +1,5 @@
 import { Request, Response } from "express"
+
 import { productService } from "./product.service"
 
 export const productController = {

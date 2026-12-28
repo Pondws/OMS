@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
+
 import { FRONTEND_URL } from "../config"
 import { prisma } from "./prisma"
 

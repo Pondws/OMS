@@ -1,6 +1,23 @@
 "use client"
 
+import Link from "next/link"
+import { useRouter, useSelectedLayoutSegment } from "next/navigation"
 import { useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { ChevronRight, ChevronsUpDown, LogOut, Settings } from "lucide-react"
+import { toast } from "sonner"
+
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   SidebarBase,
   SidebarContent,
@@ -17,28 +34,10 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-
-import { ChevronRight, ChevronsUpDown, LogOut, Settings } from "lucide-react"
-
-import { useQueryClient, useMutation } from "@tanstack/react-query"
+import { useMe } from "@/hooks/use-me"
+import { authApi } from "@/lib/auth-api"
 
 import { LAYOUT_OPTIONS } from "./layout-options"
-import Link from "next/link"
-import { useRouter, useSelectedLayoutSegment } from "next/navigation"
-import { authApi } from "@/lib/auth-api"
-import { toast } from "sonner"
-import { useMe } from "@/hooks/use-me"
 
 type MenuItem = (typeof LAYOUT_OPTIONS)[number]["menus"][number]
 
