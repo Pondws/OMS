@@ -222,7 +222,7 @@ apps/admin/src/
 
 แยก branch `feat/table-row-edit` หลัง PR 9 merge แล้ว เป็นฟีเจอร์ใหม่จึงแยกจาก PR 9
 
-- [x] `create-module-config.ts` เปลี่ยน `path()` เป็น `path.list`, `path.create` และ `path.edit(id)` พร้อมเทสต์
+- [x] `define-module.ts` เปลี่ยน `path()` เป็น `path.list`, `path.create` และ `path.edit(id)` พร้อมเทสต์
       เพราะ `path("edit")` เดิมไม่มี id และชี้ไปหน้าที่ไม่มีจริง
 - [x] ตารางหมวดหมู่และแท็กกดแถว หรือกด Enter/Space แล้วไปหน้าแก้ไข
       ตัวเลือกสินค้ายังไม่เปิดให้กด เพราะยังไม่มี API แก้ไข ส่วนสต็อกเปิดแผงปรับสต็อกเหมือนเดิม
@@ -283,7 +283,7 @@ apps/admin/src/
 - [x] เขียน `apps/admin/README.md` ใหม่แทนข้อความจาก template
 
 เก็บไว้: `ui/alert-dialog.tsx` (กล่องยืนยันลบ), `ui/field.tsx` (รอดูดีไซน์ใหม่), `STOCK_STATUS_OPTIONS` (ตัวกรองสต็อก)
-และ `deleteByID` ใน `createCrudApi` (รอปุ่มลบ)
+และ `deleteById` ของหมวดหมู่และแท็ก (รอปุ่มลบ)
 
 เสร็จเมื่อ: `npm ci`, typecheck, lint, test และ build ผ่าน และทุกหน้าทำงานเหมือนเดิม
 
@@ -291,17 +291,17 @@ apps/admin/src/
 
 แยก branch `refactor/product-form` หลัง PR ลบของที่ไม่ใช้ merge แล้ว
 
-- [ ] `PRODUCT` และ `VARIANT_ATTRIBUTE` ใช้ `createModuleConfig` และลบ `detailPath` ที่ไม่มีใครใช้
-- [ ] ตัด `status` ที่ไม่มีใครส่งออกจาก `text()` พร้อม type และข้อความที่ไม่ได้ใช้
-- [ ] `create-crud-api.ts` ระบุ type ของคำตอบที่ axios แทน `any`
-      `productApi` และ `variantAttributeApi` ยังไม่ย้ายมาใช้ เพราะ API มี endpoint ไม่ครบ
-- [ ] `lib/axios.ts` เปลี่ยนชื่อที่ export จาก `axios` เป็น `apiClient` เพราะซ้ำกับชื่อ library (แก้ตาม 5 ไฟล์)
-- [ ] ใช้ `Id` ไม่ใช้ `ID` ในชื่อตัวแปรและฟังก์ชัน: เปลี่ยน `getByID` และ `deleteByID` ใน admin เป็น `getById` และ `deleteById`
+- [x] `PRODUCT` และ `VARIANT_ATTRIBUTE` ใช้ `defineModule` และลบ `detailPath` ที่ไม่มีใครใช้
+- [x] ตัด `status` ที่ไม่มีใครส่งออกจาก `text()` พร้อม type และข้อความที่ไม่ได้ใช้
+- [x] ลบ `create-crud-api.ts` ให้หมวดหมู่และแท็กเขียน API ในไฟล์ของโมดูลเอง และระบุ type ของคำตอบแทน `any`
+- [x] เปลี่ยนชื่อ `lib/axios.ts` เป็น `lib/api-client.ts` และชื่อที่ export จาก `axios` เป็น `apiClient` เพราะซ้ำกับชื่อ library (แก้ตาม 6 ไฟล์)
+- [x] ใช้ `Id` ไม่ใช้ `ID` ในชื่อตัวแปรและฟังก์ชัน: เปลี่ยน `getByID` และ `deleteByID` ใน admin เป็น `getById` และ `deleteById`
       และเพิ่มกฎนี้ใน `CLAUDE.md` ส่วนข้อความบนหน้าจอใช้ "ID" ได้
-- [ ] เอา `memo` ออกจากตารางและฟอร์มที่เหลือ 8 จุดใน `features/` แต่เก็บ `useMemo` ไว้
-- [ ] แยกการจัดการรูปและตัวเลือกออกจาก `ProductForm` เป็น `use-product-images.ts` และ `use-product-attributes.ts`
+- [x] เอา `memo` ออกจากตารางและฟอร์มที่เหลือ 8 จุดใน `features/` แต่เก็บ `useMemo` ไว้
+- [x] แยกการจัดการรูปและตัวเลือกออกจาก `ProductForm` เป็น `use-product-images.ts` และ `use-product-attributes.ts`
       ส่วนที่คำนวณล้วนย้ายไป `product-sku.ts` โดยเขียนเทสต์ก่อนย้าย
-- [ ] รวมช่องเลือกสถานะที่ซ้ำกันใน `ProductForm` และ `MasterDataForm` ไว้ใน `components/shared`
+- [x] รวมช่องเลือกสถานะที่ซ้ำกันใน `ProductForm` และ `MasterDataForm` ไว้ใน `components/shared`
+- [x] ย้ายการอ่านและบันทึกของทั้ง 5 โมดูลไปไว้ใน `<module>.queries.ts` ตามข้อตกลงสำหรับโมดูลใหม่
 
 เสร็จเมื่อ: สร้างสินค้าแบบมีและไม่มีตัวเลือก และอัปโหลด ลบ เรียงรูปได้เหมือนเดิม
 
@@ -313,9 +313,9 @@ apps/admin/src/
 - `<module>.queries.ts` เก็บ `queryOptions` สำหรับอ่านข้อมูล และ hook สำหรับบันทึก เช่น `useCreateOrder`
 - hook บันทึกต้อง `return` ผลของ `invalidateQueries` ใน `onSuccess` เอง ไม่ปล่อยให้แต่ละหน้าจำ
 - ข้อความแจ้งและการเปลี่ยนหน้าอยู่ใน component ผ่าน callback ของ `mutate()`
-- ใช้ `createModuleConfig`, `createCrudApi` และ `useListQuery` ต่อได้
+- ใช้ `defineModule` และ `useListQuery` ต่อได้ ส่วน API เขียนในไฟล์ของแต่ละโมดูล ไม่ใช้ตัวสร้างกลาง
 
-โมดูลเดิมไม่ย้ายรวดเดียว สินค้า สต็อก และตัวเลือกสินค้าย้ายตอนทำดีไซน์ใหม่หรือต่อ API เพิ่ม
+โมดูลเดิมใช้ `<module>.queries.ts` แล้ว แต่ schema ตรวจคำตอบยังไม่ย้ายรวดเดียว สินค้า สต็อก และตัวเลือกสินค้าย้ายตอนทำดีไซน์ใหม่หรือต่อ API เพิ่ม
 ส่วนหมวดหมู่และแท็กใช้ `MasterDataForm` ต่อจนกว่าฟอร์มจะเริ่มต่างกัน
 
 ## ยังไม่ทำในแผนนี้
@@ -329,7 +329,7 @@ bucket ส่วนตัวสำหรับสลิป, ดีไซน์�
 - ประวัติสต็อก: แสดงรายการล่าสุดในแผงปรับสต็อก คอลัมน์ "อัปเดตล่าสุด" และหน้าประวัติในเมนู
 - ค้นหาสต็อกด้วยรหัส SKU หรือชื่อสินค้า
 - กลับจากหน้าสร้างหรือแก้ไขแล้วให้อยู่หน้าและตัวกรองเดิมของตาราง ตอนนี้กลับไปหน้า 1 เสมอ
-- ตั้ง `timeout` ใน `lib/axios.ts` (เช่น 15 วินาที และอัปโหลดรูป 60 วินาที) พร้อมลดจำนวน retry ของ `useQuery`
+- ตั้ง `timeout` ใน `lib/api-client.ts` (เช่น 15 วินาที และอัปโหลดรูป 60 วินาที) พร้อมลดจำนวน retry ของ `useQuery`
   ถ้าบันทึกแล้วหมดเวลา ข้อความต้องบอกให้ตรวจข้อมูลก่อนลองใหม่ เพราะ API อาจบันทึกไปแล้ว เช่น ปรับสต็อก
 - Rate limit ของ API ต้องทำก่อนขึ้น production
   - ล็อกอิน: ตอนนี้ใช้ค่าเริ่มต้นของ Better Auth (3 ครั้งต่อ 10 วินาทีต่อ IP และเปิดเฉพาะ `NODE_ENV=production`)

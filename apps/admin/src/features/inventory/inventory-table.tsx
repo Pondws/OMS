@@ -1,15 +1,15 @@
 "use client"
 
-import { memo, useState } from "react"
+import { useState } from "react"
 
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
 import { useListQuery } from "@/hooks/use-list-query"
 
 import { InventorySheet } from "./inventory-sheet"
-import { inventoryApi } from "./inventory.api"
 import { inventoryColumns } from "./inventory.columns"
 import { INVENTORY } from "./inventory.const"
+import { inventoryQueries } from "./inventory.queries"
 
 const defaultValues = {
   name: "",
@@ -18,12 +18,11 @@ const defaultValues = {
   limit: 10,
 }
 
-function InventoryTableComp() {
+export function InventoryTable() {
   const [selectedSkuId, setSelectedSkuId] = useState<string | null>(null)
   const { tableProps } = useListQuery({
     defaultValues,
-    queryKey: INVENTORY.queryKey.list,
-    queryFn: inventoryApi.getAll,
+    query: inventoryQueries.list,
   })
 
   return (
@@ -40,5 +39,3 @@ function InventoryTableComp() {
     </div>
   )
 }
-
-export const InventoryTable = memo(InventoryTableComp)

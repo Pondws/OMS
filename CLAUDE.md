@@ -28,6 +28,7 @@
 - `components/` ห้าม import จาก `features/`
 - PostgreSQL (ตาราง คอลัมน์ enum index) เป็น snake_case, Prisma model เป็น PascalCase, Prisma field เป็น camelCase เชื่อมด้วย `@map` และ `@@map`
 - TypeScript: ตัวแปรเป็น camelCase, Class/Type/Interface เป็น PascalCase
+- ใช้ `Id` ไม่ใช้ `ID` ในชื่อตัวแปรและฟังก์ชัน เช่น `getById` ส่วนข้อความบนหน้าจอใช้ "ID" ได้
 
 ## Comment
 

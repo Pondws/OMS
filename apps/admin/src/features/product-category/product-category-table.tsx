@@ -1,7 +1,6 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { memo } from "react"
 import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
@@ -11,8 +10,8 @@ import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import type { PaginationType } from "@/types/pagination-type"
 
-import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
+import { productCategoryQueries } from "./product-category.queries"
 
 const defaultValues: Required<PaginationType> = {
   page: 1,
@@ -22,12 +21,11 @@ const defaultValues: Required<PaginationType> = {
   endDate: "",
 }
 
-function ProductCategoryTableComp() {
+export function ProductCategoryTable() {
   const router = useRouter()
   const { values, setFilters, tableProps } = useListQuery({
     defaultValues,
-    queryKey: PRODUCT_CATEGORY.queryKey.list,
-    queryFn: productCategoryApi.getAll,
+    query: productCategoryQueries.list,
   })
 
   return (
@@ -61,5 +59,3 @@ function ProductCategoryTableComp() {
     </div>
   )
 }
-
-export const ProductCategoryTable = memo(ProductCategoryTableComp)

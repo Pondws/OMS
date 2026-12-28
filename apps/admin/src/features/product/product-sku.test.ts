@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { buildImageGroups, buildSkus } from "./product-sku"
+import {
+  buildImageGroups,
+  buildSkus,
+  mergeAttributes,
+  toggleAllOptions,
+  toggleOption,
+  toggleShowImage,
+} from "./product-sku"
 import type { ProductAttribute, SkuRow } from "./product.schema"
 
 const NAMES: Record<string, string> = {
@@ -154,5 +161,52 @@ describe("buildImageGroups", () => {
     const result = buildImageGroups([withImage(size), withImage(color)], current)
     expect(result.find((g) => g.images.length > 0)?.optionIds).toEqual(["red", "s"])
     expect(result).toHaveLength(4)
+  })
+})
+
+describe("mergeAttributes", () => {
+  it("ตัวเลือกเดิมเก็บค่าที่เลือกและการใช้รูปไว้ ตัวใหม่เริ่มจากยังไม่เลือกค่า", () => {
+    const current = [attribute("color", ["red", "blue"], ["blue"], true)]
+    const result = mergeAttributes(
+      [
+        { value: "size", label: "size", data: { options: size.options } },
+        { value: "color", label: "ชื่อใหม่", data: { options: [] } },
+      ],
+      current,
+    )
+    expect(result).toEqual([attribute("size", ["s", "m"], []), current[0]])
+  })
+
+  it("เอาตัวเลือกที่ไม่ได้เลือกแล้วออก และรับตัวเลือกที่ไม่มีข้อมูลค่าได้", () => {
+    expect(mergeAttributes([{ value: "new", label: "new" }], [color])).toEqual([
+      attribute("new", []),
+    ])
+  })
+})
+
+describe("toggleOption", () => {
+  it("เพิ่มค่าโดยเรียงตาม options ไม่ใช่ลำดับที่กด", () => {
+    const result = toggleOption([attribute("color", ["red", "blue"], ["blue"]), size], 0, "red")
+    expect(result).toEqual([color, size])
+  })
+
+  it("กดค่าที่เลือกอยู่แล้วเป็นการเอาออก", () => {
+    expect(toggleOption([color, size], 1, "s")[1].selectedOptionIds).toEqual(["m"])
+  })
+})
+
+describe("toggleAllOptions", () => {
+  it("เลือกหรือล้างทุกค่าเฉพาะตัวเลือกที่ระบุ", () => {
+    const cleared = attribute("color", ["red", "blue"], [])
+    expect(toggleAllOptions([color, size], 0, false)).toEqual([cleared, size])
+    expect(toggleAllOptions([cleared, size], 0, true)).toEqual([color, size])
+  })
+})
+
+describe("toggleShowImage", () => {
+  it("สลับการใช้รูปเฉพาะตัวเลือกที่ระบุ", () => {
+    const result = toggleShowImage([color, size], 1)
+    expect(result.map((a) => a.showImage)).toEqual([false, true])
+    expect(toggleShowImage(result, 1)).toEqual([color, size])
   })
 })

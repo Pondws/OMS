@@ -24,6 +24,11 @@ type DatePickerProps = {
   onDateRangeChange: (value: DateRangeChange) => void
 }
 
+const toDateRange = (startDate?: string, endDate?: string): DateRange => ({
+  from: startDate ? new Date(startDate) : undefined,
+  to: endDate ? new Date(endDate) : undefined,
+})
+
 export function DatePicker({
   dateTypeValue,
   onDateTypeChange,
@@ -33,10 +38,16 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
 
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: startDate ? new Date(startDate) : undefined,
-    to: endDate ? new Date(endDate) : undefined,
-  })
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() =>
+    toDateRange(startDate, endDate),
+  )
+
+  // ตัวกรองใน URL ถูกล้างหรือเปลี่ยนจากที่อื่นได้ เช่น กดเมนูเดิมซ้ำ
+  const [synced, setSynced] = useState({ startDate, endDate })
+  if (synced.startDate !== startDate || synced.endDate !== endDate) {
+    setSynced({ startDate, endDate })
+    setDateRange(toDateRange(startDate, endDate))
+  }
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value)

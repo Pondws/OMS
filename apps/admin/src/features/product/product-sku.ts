@@ -1,4 +1,4 @@
-import type { ImageGroup, ProductAttribute, SkuRow } from "./product.schema"
+import type { ImageGroup, ProductAttribute, SkuRow, VariantAttributeOption } from "./product.schema"
 
 /** ชุดค่าสองชุดเหมือนกันไหม โดยไม่สนลำดับ */
 export const sameIds = (a: string[], b: string[]) =>
@@ -96,3 +96,50 @@ export function buildSkus(attributes: ProductAttribute[], current: SkuRow[]): Sk
     return { ...base, ...template, ...(related.id && { id: related.id }), stock: related.stock }
   })
 }
+
+type SelectedAttribute = {
+  value: string
+  label: string
+  data?: Pick<VariantAttributeOption, "options">
+}
+
+/** ตัวเลือกที่มีอยู่แล้วใช้ข้อมูลเดิม ค่าที่เลือกและ showImage จึงไม่หาย */
+export const mergeAttributes = (
+  selected: SelectedAttribute[],
+  current: ProductAttribute[],
+): ProductAttribute[] =>
+  selected.map(
+    (s) =>
+      current.find((o) => o.attributeId === s.value) ?? {
+        attributeId: s.value,
+        name: s.label,
+        options: s.data?.options ?? [],
+        selectedOptionIds: [],
+        showImage: false,
+      },
+  )
+
+export const toggleOption = (attributes: ProductAttribute[], index: number, optionId: string) =>
+  attributes.map((o, i) => {
+    if (i !== index) return o
+    const on = o.selectedOptionIds.includes(optionId)
+    return {
+      ...o,
+      // กรองจาก options เพื่อให้ลำดับตรงกับ sortOrder เสมอ
+      selectedOptionIds: o.options
+        .filter((x) => (x.id === optionId ? !on : o.selectedOptionIds.includes(x.id)))
+        .map((x) => x.id),
+    }
+  })
+
+export const toggleAllOptions = (
+  attributes: ProductAttribute[],
+  index: number,
+  selectAll: boolean,
+) =>
+  attributes.map((o, i) =>
+    i === index ? { ...o, selectedOptionIds: selectAll ? o.options.map((x) => x.id) : [] } : o,
+  )
+
+export const toggleShowImage = (attributes: ProductAttribute[], index: number) =>
+  attributes.map((o, i) => (i === index ? { ...o, showImage: !o.showImage } : o))

@@ -7,8 +7,7 @@ import { SideSheet } from "@/components/shared/side-sheet"
 import { cn } from "@/lib/utils"
 
 import { InventoryAdjustForm } from "./inventory-adjust-form"
-import { inventoryApi } from "./inventory.api"
-import { INVENTORY } from "./inventory.const"
+import { inventoryQueries } from "./inventory.queries"
 
 type Props = {
   skuId: string | null
@@ -16,15 +15,7 @@ type Props = {
 }
 
 export function InventorySheet({ skuId, onClose }: Props) {
-  const {
-    data: detail,
-    isPending,
-    isError,
-  } = useQuery({
-    queryKey: INVENTORY.queryKey.detail(skuId ?? ""),
-    queryFn: () => inventoryApi.getById(skuId!),
-    enabled: !!skuId,
-  })
+  const { data: detail, isPending, isError } = useQuery(inventoryQueries.detail(skuId))
 
   const title = detail
     ? `${detail.product.name}${detail.variantLabel ? ` · ${detail.variantLabel}` : ""}`
