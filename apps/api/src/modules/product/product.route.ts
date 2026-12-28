@@ -1,5 +1,4 @@
 import { Router } from "express"
-import { authenticate } from "../../middlewares/auth.middleware"
 import { validate } from "../../middlewares/validate"
 import productController from "./product.controller"
 import { productBodySchema } from "./product.schema"

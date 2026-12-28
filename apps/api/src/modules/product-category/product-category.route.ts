@@ -1,14 +1,13 @@
 import { Router } from "express"
-import { authenticate } from "../../middlewares/auth.middleware"
 import productCategoryController from "./product-category.controller"
 
 const router = Router()
 
-router.post("/", authenticate, productCategoryController.create)
-router.get("/", authenticate, productCategoryController.getAll)
-router.get("/options", authenticate, productCategoryController.getOptions)
-router.get("/:id", authenticate, productCategoryController.getById)
-router.put("/:id", authenticate, productCategoryController.update)
-router.delete("/:id", authenticate, productCategoryController.delete)
+router.post("/", productCategoryController.create)
+router.get("/", productCategoryController.getAll)
+router.get("/options", productCategoryController.getOptions)
+router.get("/:id", productCategoryController.getById)
+router.put("/:id", productCategoryController.update)
+router.delete("/:id", productCategoryController.delete)
 
 export default router

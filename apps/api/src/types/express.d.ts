@@ -1,4 +1,7 @@
-import { AuthUser } from "../modules/auth/auth.types"
+export type AuthUser = {
+  id: string
+  email: string
+}
 
 declare global {
   namespace Express {
@@ -7,5 +10,3 @@ declare global {
     }
   }
 }
-
-export {}
