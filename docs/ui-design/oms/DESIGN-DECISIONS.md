@@ -36,6 +36,10 @@ Continues [the shared decisions](../DESIGN-DECISIONS.md) D-01 to D-24. These are
 
 **D-O17 Reports share a frame, not a layout.** Each has the charts its questions need.
 
+**D-O23 The shop has one branch.** No page has a branch switch or a branch filter.
+
+**D-O28 The storefront is a separate app.** As in D-01. Shared components stay in `apps/admin` until work on the storefront starts.
+
 ## Open: please decide
 
 The design works with the assumption in the last column until you say otherwise.
@@ -48,12 +52,10 @@ The design works with the assumption in the last column until you say otherwise.
 | D-O20 | When is stock deducted? | Accuracy against speed | When the quality check passes |
 | D-O21 | How many jobs a day, and is it counted in jobs or hours? | Decides which days are full | 18 jobs. A wedding cake counts as one, which may be too little |
 | D-O22 | Can one order have several deliveries or dates? | Changes order, payment and delivery | No. One order, one date, one place |
-| D-O23 | Does the shop need more than one branch? | Adds a branch to nearly every page | One branch |
 | D-O24 | Are slips checked by people or by a service? | Work for staff | By people. PromptPay confirms itself only if a bank connection is built |
 | D-O25 | Can discounts be combined? | Price rules | One code per order |
 | D-O26 | Which messages go to customers, and through which channel? | LINE needs an official account | LINE when out for delivery, rescheduled, cancelled and refunded |
 | D-O27 | Which VAT rate and document formats? | Legal | Left blank. Please confirm with the shop's bookkeeper |
-| D-O28 | Is the storefront a separate app? | Where shared components live | Yes, as in D-01 |
 
 ## Consistency review
 

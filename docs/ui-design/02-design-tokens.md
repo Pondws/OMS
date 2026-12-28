@@ -196,13 +196,13 @@ From 1280px a page may add one more column. It must not be needed.
 | Form or reading column | 720px at most |
 | OMS top bar | 56px |
 | Storefront header | 64px; 72px on desktop |
-| Sidebar, open | 256px |
-| Sidebar, icons | 48px |
+| Sidebar, open | 240px |
+| Sidebar, icons | 60px |
 | Sidebar, phone drawer | 288px |
 | Filter column | 240px |
 | Side sheet | 448px; full width on phones |
 
-The sidebar sizes are the ones the project uses today.
+The open and icon sidebar sizes follow [oms/02-app-shell.md](./oms/02-app-shell.md#sidebar).
 
 ### Grids
 
@@ -245,7 +245,7 @@ A resting card has a border and no shadow.
 | Control | OMS with a mouse | Storefront, and any touch screen |
 |---|---|---|
 | Small | 28px | 36px |
-| Default | 32px | 44px |
+| Default | 36px | 44px |
 | Large | 40px | 48px |
 | Corner | 6px | 10px in the storefront, 6px in the OMS |
 

@@ -88,7 +88,7 @@ Marked **Assumed** where the choice changes the brief or is costly to undo. The 
 **Alternative:** one app with two route groups, closer to the folder sketch in the brief. Less setup, but both sides ship together.
 
 ### D-02 One palette, two densities
-Both apps share colors, type and shapes. Control height is a variable: 32px in the OMS (today's size), 44px in the storefront, and 44px in both on touch screens.
+Both apps share colors, type and shapes. Control height is a variable: 36px in the OMS, 44px in the storefront, and 44px in both on touch screens.
 **Why:** staff scan dense tables with a mouse; customers tap with a thumb. One Button serves both.
 
 ### D-03 Secondary text follows the brief, `#74747A` — Replaced
