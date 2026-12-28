@@ -89,7 +89,8 @@ export function SideSheet({
           </div>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        {/* เผื่อระยะให้ปุ่มที่ติดด้านล่างบนมือถือ ไม่ให้บังช่องที่โฟกัส */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 max-md:scroll-pb-22">{children}</div>
 
         {footer && <SheetFooter className="border-t p-4">{footer}</SheetFooter>}
       </SheetContent>
