@@ -1,5 +1,5 @@
 import { axios } from "@/lib/axios"
-import { PaginationType } from "@/types/pagination-type"
+import { ListResponse, PaginationType } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
 
 import { VariantAttributeType } from "./variant-attribute.types"
@@ -7,7 +7,9 @@ import { VariantAttributeType } from "./variant-attribute.types"
 const PREFIX_VARIANT_ATTRIBUTE = "/variant-attributes"
 
 export const variantAttributeApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (
+    params?: PaginationType,
+  ): Promise<ListResponse<VariantAttributeType.VariantAttribute>> => {
     const res = await axios.get(PREFIX_VARIANT_ATTRIBUTE, {
       params,
     })

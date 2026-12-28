@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useQuery, type QueryKey } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query"
 import omitBy from "lodash/omitBy"
 
 import { useTableQuery } from "@/hooks/use-table-query"
@@ -14,6 +14,8 @@ type Options<TItem, TParams extends BaseParams> = {
   defaultValues: TParams
   queryKey: (params: object) => QueryKey
   queryFn: (params: Partial<TParams>) => Promise<ListResponse<TItem>>
+  /** คงจำนวนรวมและเลขหน้าไว้ระหว่างโหลดหน้าใหม่ ส่วนแถวยังขึ้น "กำลังโหลด" */
+  keepPrevious?: boolean
 }
 
 /**
@@ -24,6 +26,7 @@ export function useListQuery<TItem, TParams extends BaseParams>({
   defaultValues,
   queryKey,
   queryFn,
+  keepPrevious = false,
 }: Options<TItem, TParams>) {
   const { queryValues, updateQuery } = useTableQuery()
 
@@ -40,6 +43,7 @@ export function useListQuery<TItem, TParams extends BaseParams>({
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: queryKey(params),
     queryFn: () => queryFn(params),
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
   })
 
   const update = (next: Partial<TParams>) => {

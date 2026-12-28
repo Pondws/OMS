@@ -21,8 +21,8 @@ const defaultValues = {
 }
 
 const schema = z.object({
-  email: z.string().nonempty("Email is required"),
-  password: z.string().nonempty("Password is required"),
+  email: z.string().nonempty("กรุณากรอกอีเมล"),
+  password: z.string().nonempty("กรุณากรอกรหัสผ่าน"),
 })
 
 export default function LoginPage() {

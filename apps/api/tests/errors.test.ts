@@ -48,6 +48,26 @@ describe.each(["/product-categories", "/product-tags"])("%s", (path) => {
   it("ข้อมูลไม่ครบตอบ 400", async () => {
     await agent.post(path).send({}).expect(400)
   })
+
+  it.each([
+    ["ว่าง", ""],
+    ["มีแต่ช่องว่าง", "   "],
+    ["ยาวเกิน 100 ตัว", "ก".repeat(101)],
+  ])("ชื่อ%sตอบ 400 ทั้งตอนสร้างและแก้ไข", async (_, name) => {
+    const { body } = await agent.post(path).send({ name: "ก" }).expect(201)
+
+    await agent.post(path).send({ name }).expect(400)
+    await agent.put(`${path}/${body.data.id}`).send({ name }).expect(400)
+  })
+
+  it("ตัดช่องว่างหัวท้ายของชื่อทั้งตอนสร้างและแก้ไข", async () => {
+    const created = await agent.post(path).send({ name: " ก " }).expect(201)
+    expect(created.body.data.name).toBe("ก")
+
+    const url = `${path}/${created.body.data.id}`
+    const updated = await agent.put(url).send({ name: " ข " }).expect(200)
+    expect(updated.body.data.name).toBe("ข")
+  })
 })
 
 describe("/variant-attributes", () => {

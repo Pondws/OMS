@@ -4,11 +4,11 @@ import { listQuerySchema } from "../../shared/schemas/list-query"
 
 export const productTagSchema = {
   create: z.object({
-    name: z.string().max(100),
+    name: z.string().trim().min(1).max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
   update: z.object({
-    name: z.string().max(100),
+    name: z.string().trim().min(1).max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   }),
   get: listQuerySchema.pick({ page: true, limit: true }),
