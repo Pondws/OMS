@@ -52,13 +52,16 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   } = form
 
   const actionText = config.text(id ? "update" : "create")
-  const backToList = () => router.push(config.path())
+  const backToList = () => router.push(config.path.list)
 
-  const { data } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: config.queryKey.detail(id ?? ""),
     queryFn: () => api.getByID(id!),
     enabled: !!id,
   })
+
+  // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
+  const isReady = !id || !!data
 
   useEffect(() => {
     if (data) reset(data)
@@ -78,7 +81,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     <div className="p-4">
       <Header
         routes={[
-          { name: config.name, path: config.path() },
+          { name: config.name, path: config.path.list },
           { name: actionText, path: "" },
         ]}
         title={actionText}
@@ -92,7 +95,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
               type="submit"
               size="lg"
               className="px-8"
-              disabled={!isDirty || isPending}
+              disabled={!isReady || !isDirty || isPending}
               onClick={handleSubmit((values) => mutate(values))}
             >
               <Save />
@@ -105,23 +108,36 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       <CardBody
         title={title}
         action={
-          <Controller
-            control={control}
-            name={"status" as Path<TForm>}
-            render={({ field }) => (
-              <FormSelect
-                className={Helper.handleColorStatus(field.value)}
-                options={STATUS}
-                value={field.value}
-                onChange={(value) => {
-                  if (value === "ACTIVE" || value === "INACTIVE") field.onChange(value)
-                }}
-              />
-            )}
-          />
+          isReady && (
+            <Controller
+              control={control}
+              name={"status" as Path<TForm>}
+              render={({ field }) => (
+                <FormSelect
+                  className={Helper.handleColorStatus(field.value)}
+                  options={STATUS}
+                  value={field.value}
+                  onChange={(value) => {
+                    if (value === "ACTIVE" || value === "INACTIVE") field.onChange(value)
+                  }}
+                />
+              )}
+            />
+          )
         }
       >
-        {children}
+        {isReady ? (
+          children
+        ) : isFetching ? (
+          <p className="text-center text-muted-foreground">กำลังโหลด...</p>
+        ) : (
+          <div role="alert" className="flex flex-col items-center gap-2 text-muted-foreground">
+            โหลดข้อมูลไม่สำเร็จ
+            <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+              ลองใหม่
+            </Button>
+          </div>
+        )}
       </CardBody>
     </div>
   )

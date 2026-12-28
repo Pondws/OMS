@@ -11,7 +11,11 @@ export const createModuleConfig = (name: string, path: string) => ({
   },
   text: (action: AlertTextType.ActionProps, status?: AlertTextType.StatusProps) =>
     `${ALERT_TEXT.action[action]}${name}${status ? ALERT_TEXT.status[status] : ""}`,
-  path: (action?: AlertTextType.PathProps) => (action ? `/${path}/${action}` : `/${path}`),
+  path: {
+    list: `/${path}`,
+    create: `/${path}/create`,
+    edit: (id: string) => `/${path}/edit/${id}`,
+  },
 })
 
 export type ModuleConfig = ReturnType<typeof createModuleConfig>
