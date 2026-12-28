@@ -1,7 +1,8 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // root ของ repo มี package-lock.json อีกไฟล์ ต้องระบุเองไม่ให้ Next.js เดาผิด
+  turbopack: { root: __dirname },
   images: {
     remotePatterns: [
       {

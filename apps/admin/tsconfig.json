@@ -19,13 +19,7 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "components": ["./src/components/index.ts"],
-      "apis": ["./src/apis/index.ts"],
-      "types": ["./src/types/index.ts"],
-      "consts": ["./src/consts/index.ts"],
-      "utils": ["./src/utils/index.ts"],
-      "hooks": ["./src/hooks/index.ts"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

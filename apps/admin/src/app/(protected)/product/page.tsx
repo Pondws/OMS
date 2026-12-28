@@ -1,4 +1,4 @@
-import { ProductTable } from "components"
+import { ProductTable } from "@/features/product"
 
 export default function ProductCategoryTablePage() {
   return <ProductTable />
