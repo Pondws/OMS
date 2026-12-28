@@ -4,11 +4,10 @@ import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
   CreateProductVariant,
   GetProductVariant,
-  // UpdateProductCategory,
   GetProductVariantOptions,
-} from "./product-variant.type"
+} from "./product-variant.schema"
 
-const productVariantService = {
+export const productVariantService = {
   create: (payload: CreateProductVariant) => {
     const { name, status, type, options } = payload
 
@@ -141,23 +140,4 @@ const productVariantService = {
 
     return result
   },
-  // update: (id: string, payload: UpdateProductCategory) => {
-  //   return prisma.productCategory.update({
-  //     where: {
-  //       id
-  //     },
-  //     data: payload
-  //   })
-  // },
-  // delete: async (id: string) => {
-  //   const result = await prisma.productCategory.delete({
-  //     where: {
-  //       id
-  //     }
-  //   })
-
-  //   return result
-  // },
 }
-
-export default productVariantService

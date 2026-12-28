@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger, Calendar, Button, Select } from "components"
 import { DATETYPE_OPTION } from "consts"
+import { endOfDay } from "date-fns"
 import type { DateRange } from "react-day-picker"
 
 type DateRangeChange = {
@@ -38,7 +39,8 @@ export function DatePicker({
     if (!value && dateRange?.from && dateRange?.to) {
       onDateRangeChange({
         startDate: dateRange.from.toISOString(),
-        endDate: dateRange.to.toISOString(),
+        // ปฏิทินให้เวลา 00:00 ต้องส่งเป็นสิ้นวันเพื่อรวมวันสุดท้ายทั้งวัน
+        endDate: endOfDay(dateRange.to).toISOString(),
       })
     }
   }

@@ -1,8 +1,7 @@
 import { z } from "zod"
 import { Helper } from "utils"
+import { MAX_IMAGES, MAX_OPTIONS, MAX_SKUS } from "./product.const"
 
-export const MAX_IMAGES = 5
-export const MAX_SKUS = 2048
 const MONEY = /^\d{1,10}(\.\d{1,2})?$/
 
 const optionSchema = z.object({ label: z.string(), value: z.string() })
@@ -82,7 +81,7 @@ export const productSchema = z
       .array(z.object({ url: z.string(), path: z.string() }))
       .min(1, "ต้องมีรูปอย่างน้อย 1 รูป")
       .max(MAX_IMAGES, `อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`),
-    options: z.array(productOptionSchema).max(5, "เลือกได้ไม่เกิน 5 ตัวเลือก"),
+    options: z.array(productOptionSchema).max(MAX_OPTIONS, `เลือกได้ไม่เกิน ${MAX_OPTIONS} ตัวเลือก`),
     imageGroups: z.array(imageGroupSchema),
     skus: z.array(skuSchema).min(1, "ต้องมีอย่างน้อย 1 SKU"),
   })

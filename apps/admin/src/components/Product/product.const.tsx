@@ -18,7 +18,9 @@ export const PRODUCT = {
   detailPath: (id: string) => `/${PATH}/${id}`,
 }
 
+// ต้องตรงกับ product.schema.ts ของ API
 export const MAX_IMAGES = 5
+export const MAX_OPTIONS = 3
 export const MAX_SKUS = 200
 
 export const DEFAULT_VALUES: ProductFormValues = {

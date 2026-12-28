@@ -1,48 +1,29 @@
 import { Request, Response } from "express"
-import productTagService from "./product-tag.service"
-import { ProductTagParams } from "./product-tag.type"
-import { asyncHandler } from "../../middlewares/async-handler"
-import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
+import { productTagService } from "./product-tag.service"
 
-const productTagController = {
+export const productTagController = {
   create: async (req: Request, res: Response) => {
-    const productTag = await productTagService.create(req.body)
-    res.status(201).json({ data: productTag })
+    const data = await productTagService.create(req.body)
+    res.status(201).json({ data })
   },
-  getAll: async (req: Request, res: Response) => {
-    const productTags = await productTagService.getAll(req.query)
-
-    res.json({
-      data: productTags,
-    })
+  getAll: async (_req: Request, res: Response) => {
+    const { data, meta } = await productTagService.getAll(res.locals.query)
+    res.json({ data, meta })
   },
-  getById: async (req: Request<ProductTagParams>, res: Response) => {
-    const productTag = await productTagService.getById(req.params.id)
-
-    res.json({
-      data: productTag,
-    })
+  getById: async (_req: Request, res: Response) => {
+    const data = await productTagService.getById(res.locals.params.id)
+    res.json({ data })
   },
-  getOptions: asyncHandler(async (req, res) => {
-    const query = getSearchOptionsSchema.parse(req.query)
-
-    const data = await productTagService.getOptions(query)
-
-    res.json(data)
-  }),
-  update: async (req: Request<ProductTagParams>, res: Response) => {
-    const productTag = await productTagService.update(req.params.id, req.body)
-
-    res.status(200).json({
-      data: productTag,
-    })
+  getOptions: async (_req: Request, res: Response) => {
+    const data = await productTagService.getOptions(res.locals.query)
+    res.json({ data })
   },
-  delete: async (req: Request<ProductTagParams>, res: Response) => {
-    await productTagService.delete(req.params.id)
-    res.status(204).json({
-      message: "ลบแท็กสินค้าเรียบร้อย",
-    })
+  update: async (req: Request, res: Response) => {
+    const data = await productTagService.update(res.locals.params.id, req.body)
+    res.json({ data })
+  },
+  delete: async (_req: Request, res: Response) => {
+    await productTagService.delete(res.locals.params.id)
+    res.status(204).end()
   },
 }
-
-export default productTagController

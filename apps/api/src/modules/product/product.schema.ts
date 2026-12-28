@@ -69,7 +69,7 @@ export const productBodySchema = z
       .trim()
       .min(1, "กรุณากรอก slug")
       .max(120)
-      .regex(/^[a-z0-9ก-๙]+(?:-[a-z0-9ก-๙]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9, ภาษาไทย และขีด (-)"),
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และขีด (-)"),
     description: z.string().max(5000).nullable().optional(),
     status: statusSchema.default("ACTIVE"),
     categoryId: z.uuid("เลือกหมวดหมู่"),

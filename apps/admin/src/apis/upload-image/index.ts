@@ -8,5 +8,5 @@ export const uploadImageApi = async (folder: string, files: File[]) => {
   const res = await axios.post("/upload-image", form, {
     headers: { "Content-Type": "multipart/form-data" },
   })
-  return res.data.images
+  return res.data.data
 }

@@ -40,7 +40,7 @@ function ProductCategoryTableComp() {
 
   const apiValue = omitBy(value, Helper.omitEmptyField)
 
-  const { data } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["product-category", apiValue],
 
     queryFn: () => productCategoryApi.getAll(apiValue),
@@ -133,6 +133,9 @@ function ProductCategoryTableComp() {
       <DataTable
         columns={PRODUCT_CATEGORY.columns}
         data={rows}
+        isLoading={isFetching}
+        isError={isError}
+        onRetry={refetch}
         page={value?.page ?? defaultValues.page}
         limit={value?.limit ?? defaultValues.limit}
         total={total}

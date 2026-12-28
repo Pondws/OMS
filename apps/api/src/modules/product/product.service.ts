@@ -74,7 +74,7 @@ export const assertReferences = async (body: ProductBody) => {
   }
 }
 
-const productService = {
+export const productService = {
   create: async (userId: string, body: ProductBody) => {
     await assertReferences(body)
 
@@ -162,11 +162,4 @@ const productService = {
 
     return toProductResponse(product)
   },
-  getAll: async () => {},
-  getById: async () => {},
-  getOptions: async () => {},
-  update: async () => {},
-  delete: async () => {},
 }
-
-export default productService

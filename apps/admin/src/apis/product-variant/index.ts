@@ -8,26 +8,25 @@ export const productVariantApi = {
     const res = await axios.get(PREFIX_PRODUCT_VARIANT, {
       params,
     })
-    return res?.data
+    return res.data
   },
   create: async (data: ProductVariantType.ProductVariantForm) => {
     const res = await axios.post(PREFIX_PRODUCT_VARIANT, data)
-    return res?.data?.data
+    return res.data.data
   },
   getByID: async (id: string) => {
     const res = await axios.get(`${PREFIX_PRODUCT_VARIANT}/${id}`)
-    return res?.data?.data
+    return res.data.data
   },
   update: async (id: string, data: ProductVariantType.ProductVariantForm) => {
     const res = await axios.put(`${PREFIX_PRODUCT_VARIANT}/${id}`, data)
-    return res?.data?.data
+    return res.data.data
   },
   delete: async (id: string) => {
-    const res = await axios.delete(`${PREFIX_PRODUCT_VARIANT}/${id}`)
-    return res?.data?.data
+    await axios.delete(`${PREFIX_PRODUCT_VARIANT}/${id}`)
   },
   getOptions: async (query: GetSearchOptions) => {
     const res = await axios.get(`${PREFIX_PRODUCT_VARIANT}/options`, { params: query })
-    return res?.data
+    return res.data.data
   },
 }

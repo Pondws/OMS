@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
@@ -61,6 +62,8 @@ interface DataTableProps<TData extends RowData> {
 
   limitOptions?: number[]
   isLoading?: boolean
+  isError?: boolean
+  onRetry?: () => void
   emptyText?: string
 }
 
@@ -75,6 +78,8 @@ export function DataTable<TData extends RowData>({
   onLimitChange,
   limitOptions = DEFAULT_LIMIT_OPTIONS,
   isLoading = false,
+  isError = false,
+  onRetry,
   emptyText = "ไม่พบข้อมูล",
   onRowClick,
   isRowActive,
@@ -156,7 +161,20 @@ export function DataTable<TData extends RowData>({
             ) : (
               <TableRow>
                 <TableCell colSpan={columnCount} className="h-24 text-center text-muted-foreground">
-                  {isLoading ? "กำลังโหลด..." : emptyText}
+                  {isLoading ? (
+                    "กำลังโหลด..."
+                  ) : isError ? (
+                    <div role="alert" className="flex flex-col items-center gap-2">
+                      โหลดข้อมูลไม่สำเร็จ
+                      {onRetry && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => onRetry()}>
+                          ลองใหม่
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    emptyText
+                  )}
                 </TableCell>
               </TableRow>
             )}

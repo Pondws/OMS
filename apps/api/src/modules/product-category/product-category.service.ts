@@ -6,9 +6,9 @@ import {
   CreateProductCategory,
   GetProductCategory,
   UpdateProductCategory,
-} from "./product-category.type"
+} from "./product-category.schema"
 
-const productCategoryService = {
+export const productCategoryService = {
   create: (payload: CreateProductCategory) => {
     return prisma.productCategory.create({
       data: payload,
@@ -72,7 +72,7 @@ const productCategoryService = {
     return result
   },
   getOptions: async (query: GetSearchOptions) => {
-    const { search, limit = 10 } = query
+    const { search, limit } = query
 
     const options = await prisma.productCategory.findMany({
       where: {
@@ -93,7 +93,7 @@ const productCategoryService = {
       orderBy: {
         createdAt: "desc",
       },
-      take: Math.min(limit, 50),
+      take: limit,
     })
 
     const result = options.map((item) => ({
@@ -124,5 +124,3 @@ const productCategoryService = {
     return result
   },
 }
-
-export default productCategoryService

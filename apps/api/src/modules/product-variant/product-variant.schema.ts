@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { listQuerySchema } from "../../shard/schemas/list-query"
 
-const productVariantSchema = {
+export const productVariantSchema = {
   create: z.object({
     name: z.string().trim().min(1).max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
@@ -15,20 +15,15 @@ const productVariantSchema = {
       )
       .min(1),
   }),
-  // update: z.object({
-  //   name: z.string().trim().min(1).max(100),
-  //   status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE")
-  // }),
   get: listQuerySchema.extend({
     name: z.string().optional(),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-  }),
-  params: z.object({
-    id: z.uuid(),
   }),
   getOptions: z.object({
     search: z.string().trim().optional(),
   }),
 }
 
-export default productVariantSchema
+export type CreateProductVariant = z.infer<typeof productVariantSchema.create>
+export type GetProductVariant = z.infer<typeof productVariantSchema.get>
+export type GetProductVariantOptions = z.infer<typeof productVariantSchema.getOptions>

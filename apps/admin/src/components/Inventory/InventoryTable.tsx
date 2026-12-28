@@ -1,7 +1,7 @@
 "use client"
 
 import { memo, useState } from "react"
-import { Header, DatePicker, DataTable } from "components"
+import { Header, DataTable } from "components"
 import { useQuery } from "@tanstack/react-query"
 import { useTableQuery } from "hooks"
 import { useForm, useWatch } from "react-hook-form"
@@ -17,9 +17,6 @@ const defaultValues = {
   status: "",
   page: 1,
   limit: 10,
-  dateType: "createdAt",
-  startDate: "",
-  endDate: "",
 }
 
 function InventoryTableComp() {
@@ -38,7 +35,7 @@ function InventoryTableComp() {
   const apiValue = omitBy(value, Helper.omitEmptyField)
   // const selectSku = (skuId: string | null) => updateQuery({ sku: skuId ?? undefined })
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["inventory", apiValue],
     queryFn: () => inventoryApi.getAll(apiValue),
   })
@@ -69,61 +66,14 @@ function InventoryTableComp() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden p-4">
-      <Header
-        title={INVENTORY.name}
-        filterBox={
-          <>
-            <DatePicker
-              dateTypeValue={value.dateType}
-              onDateTypeChange={(dateType) => {
-                setValue("dateType", dateType)
-                setValue("page", 1)
-
-                updateQuery({
-                  dateType,
-                  page: 1,
-                })
-              }}
-              startDate={value.startDate}
-              endDate={value.endDate}
-              onDateRangeChange={(range) => {
-                setValue("startDate", range.startDate)
-                setValue("endDate", range.endDate)
-                setValue("page", 1)
-
-                updateQuery({
-                  startDate: range.startDate,
-                  endDate: range.endDate,
-                  page: 1,
-                })
-              }}
-            />
-
-            {/* <Input
-              placeholder="ชื่อ"
-              {...register("name")}
-            />
-
-            <Controller
-              name="status"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  placeholder="สถานะ"
-                  options={STATUS}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            /> */}
-          </>
-        }
-      />
+      <Header title={INVENTORY.name} />
 
       <DataTable
         columns={inventoryColumns}
         data={rows}
         isLoading={isFetching}
+        isError={isError}
+        onRetry={refetch}
         page={value?.page ?? defaultValues.page}
         limit={value?.limit ?? defaultValues.limit}
         total={total}

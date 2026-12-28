@@ -1,57 +1,21 @@
 import { Request, Response } from "express"
-import { asyncHandler } from "../../middlewares/async-handler"
-import productVariantService from "./product-variant.service"
-import productVariantSchema from "./product-variant.schema"
+import { productVariantService } from "./product-variant.service"
 
-const productVariantController = {
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const payload = productVariantSchema.create.parse(req.body)
-
-    const productVariant = await productVariantService.create(payload)
-
-    res.status(201).json({ data: productVariant })
-  }),
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const query = productVariantSchema.get.parse(req.query)
-
-    const result = await productVariantService.getAll(query)
-
-    res.json(result)
-  }),
-  getById: asyncHandler(async (req, res) => {
-    const { id } = productVariantSchema.params.parse(req.params)
-
-    const result = await productVariantService.getById(id)
-
-    res.json(result)
-  }),
-  getOptions: asyncHandler(async (req, res) => {
-    const query = productVariantSchema.getOptions.parse(req.query)
-
-    const data = await productVariantService.getOptions(query)
-
-    res.json(data)
-  }),
-  // update: asyncHandler(async (req, res) => {
-  //   const { id } = productCategorySchema.params.parse(req.params)
-
-  //   const payload = productCategorySchema.update.parse(req.body)
-
-  //   const result = await productCategoryService.update(id, payload)
-
-  //   res.json({
-  //     data: result,
-  //     message: "อัปเดตหมวดหมู่สินค้าเรียบร้อย"
-  //   })
-  // }),
-  // delete: asyncHandler(async (req, res) => {
-  //   const { id } = productCategorySchema.params.parse(req.params)
-
-  //   await productCategoryService.delete(id)
-  //   res.json({
-  //     message: "ลบหมวดหมู่สินค้าเรียบร้อย"
-  //   })
-  // }),
+export const productVariantController = {
+  create: async (req: Request, res: Response) => {
+    const data = await productVariantService.create(req.body)
+    res.status(201).json({ data })
+  },
+  getAll: async (_req: Request, res: Response) => {
+    const { data, meta } = await productVariantService.getAll(res.locals.query)
+    res.json({ data, meta })
+  },
+  getById: async (_req: Request, res: Response) => {
+    const data = await productVariantService.getById(res.locals.params.id)
+    res.json({ data })
+  },
+  getOptions: async (_req: Request, res: Response) => {
+    const data = await productVariantService.getOptions(res.locals.query)
+    res.json({ data })
+  },
 }
-
-export default productVariantController

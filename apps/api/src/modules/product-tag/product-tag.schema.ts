@@ -1,6 +1,7 @@
-import z from "zod"
+import { z } from "zod"
+import { listQuerySchema } from "../../shard/schemas/list-query"
 
-const productTagSchema = {
+export const productTagSchema = {
   create: z.object({
     name: z.string().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
@@ -9,6 +10,9 @@ const productTagSchema = {
     name: z.string().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   }),
+  get: listQuerySchema.pick({ page: true, limit: true }),
 }
 
-export default productTagSchema
+export type CreateProductTag = z.infer<typeof productTagSchema.create>
+export type UpdateProductTag = z.infer<typeof productTagSchema.update>
+export type GetProductTag = z.infer<typeof productTagSchema.get>
