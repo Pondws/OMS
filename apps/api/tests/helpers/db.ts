@@ -8,7 +8,7 @@ export { prisma }
 
 export const resetShop = () =>
   prisma.$executeRaw`
-    TRUNCATE "Product", "ProductCategory", "ProductTag", "ProductVariant" CASCADE
+    TRUNCATE product, product_category, product_tag, variant_attribute CASCADE
   `
 
 /** สร้างผู้ใช้แล้วล็อกอินผ่าน API จริง */

@@ -26,6 +26,8 @@
 - ไฟล์และโฟลเดอร์เป็น kebab-case, component เป็น PascalCase
 - โค้ดของโมดูลอยู่ใน `features/<module>` ใช้ร่วมกันหลายโมดูลอยู่ใน `components/shared`
 - `components/` ห้าม import จาก `features/`
+- PostgreSQL (ตาราง คอลัมน์ enum index) เป็น snake_case, Prisma model เป็น PascalCase, Prisma field เป็น camelCase เชื่อมด้วย `@map` และ `@@map`
+- TypeScript: ตัวแปรเป็น camelCase, Class/Type/Interface เป็น PascalCase
 
 ## Format
 

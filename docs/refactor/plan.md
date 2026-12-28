@@ -138,15 +138,16 @@
 
 เสร็จเมื่อ: เทียบ schema ใหม่กับ migration เดิมแล้วไม่มีคำสั่งลบหรือสร้างตาราง คอลัมน์ใหม่
 
-## PR แทรก: ชื่อตารางเป็น snake_case
+## PR แทรก: ชื่อในฐานข้อมูลเป็น snake_case
 
 ทำหลัง PR 5 เพื่อตั้งชื่อตารางครั้งเดียวตามชื่อ model ใหม่
-ตอนนี้ตาราง auth เป็นตัวพิมพ์เล็ก แต่ตารางของร้านเป็น PascalCase ชื่อคอลัมน์คงเป็น camelCase เหมือนเดิม
+PostgreSQL ใช้ snake_case ทั้งตาราง คอลัมน์ และ enum ส่วน Prisma model เป็น PascalCase และ field เป็น camelCase เหมือนเดิม
 
-- [ ] เพิ่ม `@@map` แบบ snake_case ให้ทุก model ของร้าน เช่น `product_sku`, `stock_movement`
-- [ ] สร้างไฟล์ migration ด้วย `ALTER TABLE ... RENAME TO` รวมชื่อ constraint และ index แล้วให้ตรวจก่อนรัน
-- [ ] ตรวจตารางเชื่อม `_ProductToProductTag` ที่ Prisma ตั้งชื่อให้เอง ว่าจะเปลี่ยนหรือคงไว้
-- [ ] แก้ชื่อตารางใน SQL ที่เขียนเองใน `inventory.service.ts`
+- [x] เพิ่ม `@@map` แบบ snake_case ให้ทุก model ของร้านและ enum เช่น `product_sku`, `stock_movement`
+- [x] เพิ่ม `@map` ให้ทุกคอลัมน์ รวมตาราง auth เช่น `created_at` (`productVariantId` เป็น `attribute_id`, `variantId` เป็น `option_id`)
+- [x] สร้างไฟล์ migration ด้วย `ALTER TABLE ... RENAME TO` รวมชื่อ constraint และ index แล้วให้ตรวจก่อนรัน
+- [x] ตารางเชื่อม `_ProductToProductTag` เปลี่ยนเป็น `_product_to_product_tag` (คอลัมน์ `A`, `B` Prisma บังคับไว้)
+- [x] แก้ชื่อใน SQL ที่เขียนเองใน `inventory/stock.ts` และเทสต์
 
 เสร็จเมื่อ: migration ไม่มีคำสั่งลบหรือสร้างตาราง และข้อมูลเดิมอยู่ครบ
 
