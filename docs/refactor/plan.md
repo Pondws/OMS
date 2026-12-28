@@ -28,16 +28,16 @@
 
 ## PR 1: ความปลอดภัย
 
-- [ ] `lib/auth.ts`: ตั้ง `emailAndPassword.disableSignUp: true`
-- [ ] เตรียมวิธีสร้างบัญชีแรกในฐานข้อมูลเปล่า เช่น คำสั่งที่รันจากเครื่องผู้ดูแลเท่านั้น
-- [ ] สร้าง `routes.ts` รวมทุก route และใส่ `authenticate` ที่เดียว ยกเว้น `/api/auth/*`
-- [ ] `POST /products` ที่ไม่มี token ต้องตอบ 401
-- [ ] ลบ `modules/auth`, `modules/user`, `lib/jwt.ts`, `jobs/cleanup-tokens.ts`, `middlewares/role.middleware.ts`
-- [ ] ย้าย type `AuthUser` ไป `types/express.d.ts` ก่อนลบ
-- [ ] เอา cleanup job ออกจาก `server.ts`
-- [ ] ถอน `bcrypt`, `jsonwebtoken`, `cookie-parser`, `nodemon` และ type ของมัน ถ้าไม่มีที่ใช้แล้ว
-- [ ] CORS ใน `app.ts` อ่านจาก `FRONTEND_URL` แทนค่าที่เขียนตายตัว
-- [ ] ให้ `better-auth` เป็นเวอร์ชันเดียวกันทั้งสองแอป
+- [x] `lib/auth.ts`: ตั้ง `emailAndPassword.disableSignUp: true`
+- [x] เตรียมวิธีสร้างบัญชีแรกในฐานข้อมูลเปล่า เช่น คำสั่งที่รันจากเครื่องผู้ดูแลเท่านั้น
+- [x] สร้าง `routes.ts` รวมทุก route และใส่ `authenticate` ที่เดียว ยกเว้น `/api/auth/*`
+- [x] `POST /products` ที่ไม่มี token ต้องตอบ 401
+- [x] ลบ `modules/auth`, `modules/user`, `lib/jwt.ts`, `jobs/cleanup-tokens.ts`, `middlewares/role.middleware.ts`
+- [x] ย้าย type `AuthUser` ไป `types/express.d.ts` ก่อนลบ
+- [x] เอา cleanup job ออกจาก `server.ts`
+- [x] ถอน `bcrypt`, `jsonwebtoken`, `cookie-parser`, `nodemon` และ type ของมัน ถ้าไม่มีที่ใช้แล้ว
+- [x] CORS ใน `app.ts` อ่านจาก `FRONTEND_URL` แทนค่าที่เขียนตายตัว
+- [x] ให้ `better-auth` เป็นเวอร์ชันเดียวกันทั้งสองแอป
 
 เสร็จเมื่อ: ล็อกอินและออกจากระบบได้เหมือนเดิม สมัครเองผ่าน `/api/auth/sign-up/email` ไม่ได้ typecheck ของ API ผ่าน
 
