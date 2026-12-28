@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { handleError } from "@/lib/handle-error"
+import { multilineTextSchema } from "@/lib/text-schema"
 import { cn } from "@/lib/utils"
 
+import { checkQuantity, signed } from "./check-quantity"
 import { inventoryApi } from "./inventory.api"
-import { INVENTORY, MAX_ADJUST_QUANTITY } from "./inventory.const"
+import { INVENTORY, MAX_STOCK_QUANTITY } from "./inventory.const"
 import { InventoryType } from "./inventory.types"
 
 const TYPES = [
@@ -36,6 +38,8 @@ const TYPES = [
   quantityLabel: string
 }[]
 
+const noteSchema = multilineTextSchema().max(500, "หมายเหตุยาวได้ไม่เกิน 500 ตัวอักษร")
+
 type FormValues = {
   type: InventoryType.AdjustType
   quantity: string
@@ -48,46 +52,6 @@ const defaultValues: FormValues = {
   note: "",
 }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
-
-/**
- * คำนวณจำนวนที่เปลี่ยนแบบเดียวกับ backend ไว้แสดงก่อนบันทึก
- * (ตอนบันทึก backend คำนวณใหม่จากสต็อกล่าสุดเสมอ)
- */
-function checkQuantity(type: InventoryType.AdjustType, text: string, stock: number) {
-  if (text === "") {
-    const message =
-      type === "COUNT" ? `ระบบมี ${stock} ชิ้น กรอกจำนวนที่นับได้จริง ระบบจะคำนวณส่วนต่างให้` : null
-    return { delta: null, message, isError: false }
-  }
-
-  const quantity = Number(text)
-  if (!Number.isInteger(quantity) || quantity < 0) {
-    return { delta: null, message: "กรอกเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป", isError: true }
-  }
-
-  if (quantity > MAX_ADJUST_QUANTITY) {
-    const max = MAX_ADJUST_QUANTITY.toLocaleString("th-TH")
-    return { delta: null, message: `กรอกได้ไม่เกิน ${max}`, isError: true }
-  }
-
-  if (type === "RESTOCK") {
-    if (quantity === 0) return { delta: null, message: "จำนวนต้องมากกว่า 0", isError: true }
-    return { delta: quantity, message: null, isError: false }
-  }
-
-  if (type === "DAMAGED") {
-    if (quantity === 0) return { delta: null, message: "จำนวนต้องมากกว่า 0", isError: true }
-    if (quantity > stock)
-      return { delta: null, message: `สต็อกมีแค่ ${stock} ชิ้น ลดได้ไม่เกินนี้`, isError: true }
-    return { delta: -quantity, message: null, isError: false }
-  }
-
-  const delta = quantity - stock
-  if (delta === 0) return { delta: null, message: "ตรงกับระบบอยู่แล้ว ไม่ต้องปรับ", isError: false }
-  return { delta, message: `ส่วนต่างจากระบบ ${signed(delta)} ชิ้น`, isError: false }
-}
-
 type Props = {
   skuId: string
   stock: number
@@ -97,7 +61,13 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
   const noteId = useId()
   const queryClient = useQueryClient()
 
-  const { control, register, handleSubmit, reset } = useForm<FormValues>({ defaultValues })
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({ defaultValues })
   const type = useWatch({ control, name: "type" })
   const quantityText = useWatch({ control, name: "quantity" })
 
@@ -120,7 +90,7 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
       skuId,
       type: values.type,
       quantity: Number(values.quantity),
-      note: values.note.trim() || undefined,
+      note: noteSchema.parse(values.note) || undefined,
     })
   })
 
@@ -148,7 +118,7 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
         {...register("quantity")}
         label={quantityLabel}
         numericOnly
-        maxLength={String(MAX_ADJUST_QUANTITY).length}
+        maxLength={String(MAX_STOCK_QUANTITY).length}
         placeholder="0"
         disabled={isPending}
         error={isError}
@@ -163,8 +133,12 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
           maxLength={500}
           placeholder="เช่น รับของล็อต 8 ธ.ค. จาก supplier A"
           disabled={isPending}
-          {...register("note")}
+          aria-invalid={!!errors.note}
+          {...register("note", {
+            validate: (note) => noteSchema.safeParse(note).error?.issues[0].message ?? true,
+          })}
         />
+        {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
       </div>
 
       <div

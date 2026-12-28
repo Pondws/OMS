@@ -1,17 +1,21 @@
 import { z } from "zod"
 
+import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
 
 const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
-const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
+const moneySchema = z
+  .string()
+  .regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
+  .refine((v) => Number(v) > 0, "ราคาต้องมากกว่า 0")
 const cmSchema = z.number().positive().max(99_999).nullable().optional()
 const MAX_IMAGES = 5
 // รูปที่ได้จาก POST /upload-image เท่านั้น (ไม่รับไฟล์ -sm)
 const PRODUCT_IMAGE_PATH = /^products\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/
 
-const imageSchema = z.object({
+const imageSchema = z.strictObject({
   path: z.string().regex(PRODUCT_IMAGE_PATH, "รูปไม่ถูกต้อง"),
-  alt: z.string().trim().max(200).nullable().optional(),
+  alt: textSchema().max(200).nullable().optional(),
   sortOrder: z
     .number()
     .int()
@@ -27,7 +31,7 @@ const imageList = (min: number) =>
     .refine((imgs) => new Set(imgs.map((i) => i.sortOrder)).size === imgs.length, "ลำดับรูปซ้ำกัน")
 
 const attributeSchema = z
-  .object({
+  .strictObject({
     attributeId: z.uuid(),
     showImage: z.boolean().default(false),
     optionIds: z.array(z.uuid()).min(1, "เลือกอย่างน้อย 1 ค่า").max(50),
@@ -37,14 +41,14 @@ const attributeSchema = z
     message: "ค่าซ้ำกัน",
   })
 
-const imageGroupSchema = z.object({
+const imageGroupSchema = z.strictObject({
   optionIds: z.array(z.uuid()).min(1).max(3),
   images: imageList(0),
 })
 
 const skuSchema = z
-  .object({
-    sku: z.string().trim().min(1, "กรอกรหัส SKU").max(64),
+  .strictObject({
+    sku: requiredTextSchema("กรอกรหัส SKU").max(64),
     price: moneySchema,
     compareAtPrice: moneySchema.nullable().optional(),
     initialStock: z
@@ -65,15 +69,15 @@ const skuSchema = z
   })
 
 export const productBodySchema = z
-  .object({
-    name: z.string().trim().min(1, "กรุณากรอกชื่อสินค้า").max(200),
+  .strictObject({
+    name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200),
     slug: z
       .string()
       .trim()
       .min(1, "กรุณากรอก slug")
       .max(120)
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และขีด (-)"),
-    description: z.string().max(5000).nullable().optional(),
+    description: multilineTextSchema().max(5000).nullable().optional(),
     status: statusSchema.default("ACTIVE"),
     categoryId: z.uuid("เลือกหมวดหมู่"),
     tagIds: z
@@ -107,6 +111,10 @@ export const productBodySchema = z
     // ── SKU ──
     if (v.attributes.length === 0 && v.skus.length !== 1) {
       issue(["skus"], "สินค้าที่ไม่มีตัวเลือกต้องมี SKU เดียว")
+    }
+
+    if (v.status === "ACTIVE" && !v.skus.some((s) => s.status === "ACTIVE")) {
+      issue(["status"], "สินค้าที่เปิดขายต้องมี SKU ที่เปิดขายอย่างน้อย 1 รายการ")
     }
 
     const codes = new Set<string>()

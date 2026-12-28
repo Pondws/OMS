@@ -1,5 +1,6 @@
 import { Prisma, StockMovementReason } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
+import { MAX_STOCK_QUANTITY } from "./inventory.schema"
 import { movementSelect } from "./inventory.select"
 
 export type StockChange = {
@@ -27,6 +28,11 @@ export const changeStock = async (tx: Prisma.TransactionClient, change: StockCha
 
   if (delta === 0) throw new AppError(409, "จำนวนที่นับได้ตรงกับระบบอยู่แล้ว ไม่ต้องปรับ")
   if (stockAfter < 0) throw new AppError(409, `สต็อกมีแค่ ${sku.stock} ชิ้น ลดได้ไม่เกินนี้`)
+  // เช็กเฉพาะตอนเพิ่ม ของเดิมที่เกินอยู่แล้วจึงยังปรับลดได้
+  if (delta > 0 && stockAfter > MAX_STOCK_QUANTITY) {
+    const max = MAX_STOCK_QUANTITY.toLocaleString("en-US")
+    throw new AppError(409, `สต็อกหลังปรับต้องไม่เกิน ${max} ชิ้น`)
+  }
 
   await tx.productSku.update({
     where: { id: change.skuId },

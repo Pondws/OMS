@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
+import { multilineTextSchema } from "../../shared/schemas/text"
 
 export const LOW_STOCK_THRESHOLD = 5
 export const MAX_STOCK_QUANTITY = 1_000_000
@@ -12,11 +13,11 @@ export const getInventoryQuerySchema = listQuerySchema.pick({ page: true, limit:
 })
 
 export const adjustmentStock = z
-  .object({
+  .strictObject({
     skuId: z.uuid(),
     type: z.enum(["RESTOCK", "DAMAGED", "COUNT"]),
     quantity: z.number().int().min(0).max(MAX_STOCK_QUANTITY),
-    note: z.string().trim().max(500).optional(),
+    note: multilineTextSchema().max(500).optional(),
   })
   .refine((v) => v.type === "COUNT" || v.quantity > 0, {
     path: ["quantity"],

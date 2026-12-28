@@ -1,7 +1,7 @@
 export const LOW_STOCK = 5
 
-/** จำนวนสูงสุดต่อการปรับหนึ่งครั้ง ต้องตรงกับ adjustmentStock ของ API */
-export const MAX_ADJUST_QUANTITY = 1_000_000
+// ต้องตรงกับ inventory.schema.ts ของ API
+export const MAX_STOCK_QUANTITY = 1_000_000
 
 export const INVENTORY = {
   name: "สต็อกสินค้า",

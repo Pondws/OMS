@@ -2,6 +2,7 @@ import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
+import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { ProductBody } from "./product.schema"
 
 const productInclude = {
@@ -45,15 +46,18 @@ const toProductResponse = (p: ProductWithRelations) => ({
 export const assertReferences = async (body: ProductBody) => {
   const category = await prisma.productCategory.findUnique({
     where: { id: body.categoryId },
-    select: { id: true },
+    select: { status: true },
   })
   if (!category) throw new AppError(400, "ไม่พบหมวดหมู่นี้")
+  if (category.status !== "ACTIVE") throw new AppError(400, "หมวดหมู่นี้ถูกปิดใช้งาน")
 
   if (body.tagIds.length) {
-    const found = await prisma.productTag.count({
+    const tags = await prisma.productTag.findMany({
       where: { id: { in: body.tagIds } },
+      select: { status: true },
     })
-    if (found !== body.tagIds.length) throw new AppError(400, "มีแท็กที่ไม่มีอยู่จริง")
+    if (tags.length !== body.tagIds.length) throw new AppError(400, "มีแท็กที่ไม่มีอยู่จริง")
+    if (tags.some((t) => t.status !== "ACTIVE")) throw new AppError(400, "มีแท็กที่ถูกปิดใช้งาน")
   }
 
   if (body.attributes.length) {
@@ -79,6 +83,12 @@ export const assertReferences = async (body: ProductBody) => {
 export const productService = {
   create: async (userId: string, body: ProductBody) => {
     await assertReferences(body)
+
+    const duplicateSku = await prisma.productSku.findFirst({
+      where: { OR: body.skus.map((s) => ({ sku: equalsInsensitive(s.sku) })) },
+      select: { id: true },
+    })
+    if (duplicateSku) throw new AppError(409, "รหัส SKU นี้ถูกใช้แล้ว")
 
     const groups = body.imageGroups.filter((g) => g.images.length > 0)
 

@@ -1,6 +1,14 @@
 type BaseParams = { page: number; limit: number }
 
-/** รวมค่าจาก URL กับค่าเริ่มต้น ถ้า `page` หรือ `limit` ไม่ใช่ตัวเลขจะใช้ค่าเริ่มต้น */
+// ต้องตรงกับ list-query.ts ของ API
+const MAX_PAGE = 1_000_000
+const MAX_LIMIT = 100
+
+const parsePositiveInt = (value: unknown, max: number, fallback: number) => {
+  const number = Number(value)
+  return Number.isInteger(number) && number >= 1 && number <= max ? number : fallback
+}
+
 export function parseListParams<TParams extends BaseParams>(
   defaultValues: TParams,
   queryValues: Record<string, unknown>,
@@ -9,7 +17,7 @@ export function parseListParams<TParams extends BaseParams>(
 
   return {
     ...merged,
-    page: Number(merged.page) || defaultValues.page,
-    limit: Number(merged.limit) || defaultValues.limit,
+    page: parsePositiveInt(merged.page, MAX_PAGE, defaultValues.page),
+    limit: parsePositiveInt(merged.limit, MAX_LIMIT, defaultValues.limit),
   }
 }

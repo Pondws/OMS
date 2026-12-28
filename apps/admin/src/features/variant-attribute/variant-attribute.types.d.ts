@@ -29,12 +29,9 @@ export namespace VariantAttributeType {
 
   /** ค่าของตัวเลือกที่ส่งไปตอนสร้างหรือแก้ไข */
   export interface OptionForm {
-    /** มีเฉพาะค่าที่มีอยู่แล้ว ค่าที่เพิ่มใหม่ไม่ต้องส่ง */
-    id?: string
     name: string
     /** ส่ง null เมื่อ type = "TEXT" */
     colorHex: string | null
-    sortOrder: number
   }
 
   /** body ของ create / update */

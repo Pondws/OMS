@@ -1,10 +1,14 @@
 import { z } from "zod"
 
 import { Helper } from "@/lib/helper-function"
+import { requiredTextSchema } from "@/lib/text-schema"
 
 import { VariantAttributeType } from "./variant-attribute.types"
 
 export const DEFAULT_HEX = "#000000"
+
+// ต้องตรงกับ variant-attribute.schema.ts ของ API
+export const MAX_OPTIONS = 50
 
 export const DISPLAY_TYPES = [
   "TEXT",
@@ -18,18 +22,19 @@ export const DISPLAY_TYPE_LABEL: Record<VariantAttributeType.DisplayType, string
 
 export const variantAttributeSchema = z
   .object({
-    name: z.string().trim().min(1, "กรุณากรอกชื่อตัวเลือกสินค้า"),
+    name: requiredTextSchema("กรุณากรอกชื่อตัวเลือกสินค้า").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     type: z.enum(DISPLAY_TYPES),
     options: z
       .array(
         z.object({
           id: z.string().optional(),
-          name: z.string().trim().min(1, "กรุณากรอกชื่อตัวเลือก"),
+          name: requiredTextSchema("กรุณากรอกชื่อตัวเลือก").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
           colorHex: z.string(),
         }),
       )
-      .min(1, "ต้องมีตัวเลือกอย่างน้อย 1 ตัว"),
+      .min(1, "ต้องมีตัวเลือกอย่างน้อย 1 ตัว")
+      .max(MAX_OPTIONS, `มีตัวเลือกได้ไม่เกิน ${MAX_OPTIONS} ตัว`),
   })
   .superRefine((values, ctx) => {
     Helper.findDuplicateIndexes(values.options.map((o) => o.name)).forEach((index) => {
@@ -84,12 +89,10 @@ export function toPayload(
     name: values.name,
     status: values.status,
     type: values.type,
-    options: values.options.map((o, index) => ({
-      id: o.id,
+    options: values.options.map((o) => ({
       name: o.name,
       // ปุ่มข้อความไม่ต้องมีรหัสสี แต่ในฟอร์มยังเก็บไว้ สลับกลับมาแล้วค่าเดิมยังอยู่
       colorHex: isCircle ? o.colorHex.toUpperCase() : null,
-      sortOrder: index,
     })),
   }
 }

@@ -29,6 +29,11 @@
 - PostgreSQL (ตาราง คอลัมน์ enum index) เป็น snake_case, Prisma model เป็น PascalCase, Prisma field เป็น camelCase เชื่อมด้วย `@map` และ `@@map`
 - TypeScript: ตัวแปรเป็น camelCase, Class/Type/Interface เป็น PascalCase
 
+## Comment
+
+- เขียน comment เฉพาะเหตุผลหรือข้อจำกัดที่อ่านจากโค้ดไม่ออก และ logic ที่ซับซ้อน
+- ไม่เล่าซ้ำว่าโค้ดทำอะไร และไม่ใส่เส้นแบ่งส่วน
+
 ## Format
 
 - ใช้ Prettier ที่ root ตั้งค่าใน `.prettierrc.json` ห้ามลงหรือตั้งค่าแยกในแต่ละแอป

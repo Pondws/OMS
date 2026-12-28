@@ -1,20 +1,23 @@
 import { z } from "zod"
 
-import { listQuerySchema } from "../../shared/schemas/list-query"
+import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
+import { requiredTextSchema, textSchema } from "../../shared/schemas/text"
 
 export const productCategorySchema = {
-  create: z.object({
-    name: z.string().trim().min(1).max(100),
+  create: z.strictObject({
+    name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
-  update: z.object({
-    name: z.string().trim().min(1).max(100),
+  update: z.strictObject({
+    name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
-  get: listQuerySchema.extend({
-    name: z.string().optional(),
-    status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-  }),
+  get: listQuerySchema
+    .extend({
+      name: textSchema().optional(),
+      status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+    })
+    .superRefine(checkDateRange),
 }
 
 export type CreateProductCategory = z.infer<typeof productCategorySchema.create>
