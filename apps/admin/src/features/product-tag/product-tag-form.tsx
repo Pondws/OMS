@@ -1,15 +1,15 @@
 "use client"
 
-import { memo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import type { z } from "zod"
 
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 
-import { productTagApi } from "./product-tag.api"
 import { PRODUCT_TAG } from "./product-tag.const"
+import { productTagQueries, useSaveProductTag } from "./product-tag.queries"
 import { productTagFormSchema } from "./product-tag.schema"
 
 type FormValues = z.infer<typeof productTagFormSchema>
@@ -19,7 +19,9 @@ const defaultValues: FormValues = {
   status: "ACTIVE",
 }
 
-function ProductTagFormComp({ id }: { id?: string }) {
+export function ProductTagForm({ id }: { id?: string }) {
+  const detail = useQuery(productTagQueries.detail(id))
+  const save = useSaveProductTag(id)
   const form = useForm<FormValues>({ resolver: zodResolver(productTagFormSchema), defaultValues })
   const {
     register,
@@ -30,7 +32,8 @@ function ProductTagFormComp({ id }: { id?: string }) {
     <MasterDataForm
       id={id}
       config={PRODUCT_TAG}
-      api={productTagApi}
+      detail={detail}
+      save={save}
       form={form}
       title="ข้อมูลแท็กสินค้า"
     >
@@ -48,5 +51,3 @@ function ProductTagFormComp({ id }: { id?: string }) {
     </MasterDataForm>
   )
 }
-
-export const ProductTagForm = memo(ProductTagFormComp)

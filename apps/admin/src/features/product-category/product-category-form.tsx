@@ -1,15 +1,15 @@
 "use client"
 
-import { memo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import type { z } from "zod"
 
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 
-import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
+import { productCategoryQueries, useSaveProductCategory } from "./product-category.queries"
 import { productCategoryFormSchema } from "./product-category.schema"
 
 type FormValues = z.infer<typeof productCategoryFormSchema>
@@ -19,7 +19,9 @@ const defaultValues: FormValues = {
   status: "ACTIVE",
 }
 
-function ProductCategoryFormComp({ id }: { id?: string }) {
+export function ProductCategoryForm({ id }: { id?: string }) {
+  const detail = useQuery(productCategoryQueries.detail(id))
+  const save = useSaveProductCategory(id)
   const form = useForm<FormValues>({
     resolver: zodResolver(productCategoryFormSchema),
     defaultValues,
@@ -33,7 +35,8 @@ function ProductCategoryFormComp({ id }: { id?: string }) {
     <MasterDataForm
       id={id}
       config={PRODUCT_CATEGORY}
-      api={productCategoryApi}
+      detail={detail}
+      save={save}
       form={form}
       title="ข้อมูลหมวดหมู่สินค้า"
     >
@@ -51,5 +54,3 @@ function ProductCategoryFormComp({ id }: { id?: string }) {
     </MasterDataForm>
   )
 }
-
-export const ProductCategoryForm = memo(ProductCategoryFormComp)

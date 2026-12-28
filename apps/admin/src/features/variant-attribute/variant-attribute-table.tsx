@@ -8,9 +8,9 @@ import { DataTable } from "@/components/shared/data-table"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 
-import { variantAttributeApi } from "./variant-attribute.api"
 import { variantAttributeColumns } from "./variant-attribute.columns"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
+import { variantAttributeQueries } from "./variant-attribute.queries"
 
 const defaultValues = { page: 1, limit: 10, startDate: "", endDate: "" }
 
@@ -19,8 +19,7 @@ export function VariantAttributeTable() {
   const router = useRouter()
   const { tableProps } = useListQuery({
     defaultValues,
-    queryKey: VARIANT_ATTRIBUTE.queryKey.list,
-    queryFn: variantAttributeApi.getAll,
+    query: variantAttributeQueries.list,
     keepPrevious: true,
   })
 
@@ -29,7 +28,7 @@ export function VariantAttributeTable() {
       <Header
         title={VARIANT_ATTRIBUTE.name}
         actionButton={
-          <Button size="lg" onClick={() => router.push(VARIANT_ATTRIBUTE.path("create"))}>
+          <Button size="lg" onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
             <Plus />
             {VARIANT_ATTRIBUTE.text("create")}
           </Button>

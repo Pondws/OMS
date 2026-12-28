@@ -1,9 +1,9 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { memo, useEffect, useId } from "react"
+import { useEffect, useId } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
 import {
   Controller,
@@ -25,8 +25,8 @@ import { handleError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
 
-import { variantAttributeApi } from "./variant-attribute.api"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
+import { useSaveVariantAttribute, variantAttributeQueries } from "./variant-attribute.queries"
 import {
   DEFAULT_HEX,
   DEFAULT_VALUES,
@@ -225,12 +225,11 @@ function OptionRow({
   )
 }
 
-function VariantAttributeFormComp({ id }: { id?: string }) {
+export function VariantAttributeForm({ id }: { id?: string }) {
   const isEdit = !!id
   const formId = useId()
   const router = useRouter()
-  const queryClient = useQueryClient()
-  const backToList = () => router.push(VARIANT_ATTRIBUTE.path())
+  const backToList = () => router.push(VARIANT_ATTRIBUTE.path.list)
 
   const form = useForm<VariantAttributeFormValues>({
     resolver: zodResolver(variantAttributeSchema),
@@ -248,33 +247,29 @@ function VariantAttributeFormComp({ id }: { id?: string }) {
   const isCircle = useWatch({ control, name: "type" }) === "CIRCLE"
   const listError = errors.options?.root?.message ?? errors.options?.message
 
-  const { data } = useQuery({
-    queryKey: VARIANT_ATTRIBUTE.queryKey.detail(id ?? ""),
-    queryFn: () => variantAttributeApi.getByID(id!),
-    enabled: isEdit,
-  })
+  const { data } = useQuery(variantAttributeQueries.detail(id))
 
   useEffect(() => {
     if (data) reset(toFormValues(data))
   }, [data, reset])
 
-  const { mutate: save, isPending } = useMutation({
-    mutationFn: (payload: VariantAttributeType.VariantAttributeForm) =>
-      isEdit ? variantAttributeApi.update(id!, payload) : variantAttributeApi.create(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.all })
-      toast.success("บันทึกข้อมูลสำเร็จ")
-      backToList()
-    },
-    onError: (error) => toast.error(handleError(error)),
-  })
+  const { mutate, isPending } = useSaveVariantAttribute(id)
+
+  const onSubmit = (values: VariantAttributeFormValues) =>
+    mutate(toPayload(values), {
+      onSuccess: () => {
+        toast.success("บันทึกข้อมูลสำเร็จ")
+        backToList()
+      },
+      onError: (error) => toast.error(handleError(error)),
+    })
 
   return (
     <FormProvider {...form}>
       <div className="p-4">
         <Header
           routes={[
-            { name: VARIANT_ATTRIBUTE.name, path: VARIANT_ATTRIBUTE.path() },
+            { name: VARIANT_ATTRIBUTE.name, path: VARIANT_ATTRIBUTE.path.list },
             { name: VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create"), path: "" },
           ]}
           title={VARIANT_ATTRIBUTE.name}
@@ -299,7 +294,7 @@ function VariantAttributeFormComp({ id }: { id?: string }) {
 
         <form
           id={formId}
-          onSubmit={handleSubmit((values) => save(toPayload(values)))}
+          onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col gap-4"
           noValidate
         >
@@ -375,5 +370,3 @@ function VariantAttributeFormComp({ id }: { id?: string }) {
     </FormProvider>
   )
 }
-
-export const VariantAttributeForm = memo(VariantAttributeFormComp)

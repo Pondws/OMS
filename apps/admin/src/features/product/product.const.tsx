@@ -1,23 +1,8 @@
-import { ALERT_TEXT } from "@/lib/options"
-import { AlertTextType } from "@/types/alert-text-type"
+import { defineModule } from "@/lib/define-module"
 
 import type { ProductFormValues } from "./product.schema"
 
-const NAME = "สินค้า"
-const PATH = "product"
-
-export const PRODUCT = {
-  name: NAME,
-  queryKey: {
-    all: [PATH] as const,
-    list: (params: object) => [PATH, "list", params] as const,
-    detail: (id: string) => [PATH, "detail", id] as const,
-  },
-  text: (action: AlertTextType.ActionProps, status?: AlertTextType.StatusProps) =>
-    `${ALERT_TEXT.action[action]}${NAME}${status ? ALERT_TEXT.status[status] : ""}`,
-  path: (action?: AlertTextType.PathProps) => (action ? `/${PATH}/${action}` : `/${PATH}`),
-  detailPath: (id: string) => `/${PATH}/${id}`,
-}
+export const PRODUCT = defineModule("สินค้า", "product")
 
 // ต้องตรงกับ product.schema.ts ของ API
 export const MAX_IMAGES = 5

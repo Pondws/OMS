@@ -1,7 +1,6 @@
 "use client"
 
-import { useId } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useId, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -13,8 +12,8 @@ import { multilineTextSchema } from "@/lib/text-schema"
 import { cn } from "@/lib/utils"
 
 import { checkQuantity, signed } from "./check-quantity"
-import { inventoryApi } from "./inventory.api"
-import { INVENTORY, MAX_STOCK_QUANTITY } from "./inventory.const"
+import { MAX_STOCK_QUANTITY } from "./inventory.const"
+import { useAdjustInventory } from "./inventory.queries"
 import { InventoryType } from "./inventory.types"
 
 const TYPES = [
@@ -57,9 +56,12 @@ type Props = {
   stock: number
 }
 
-export function InventoryAdjustForm({ skuId, stock }: Props) {
+export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
   const noteId = useId()
-  const queryClient = useQueryClient()
+  const { mutate, isPending } = useAdjustInventory()
+  // สต็อกใหม่โหลดเสร็จก่อนฟอร์มถูกล้าง จึงใช้ค่าตอนกดบันทึก ไม่งั้นยอดหลังปรับจะถูกคิดซ้ำ
+  const [submittedStock, setSubmittedStock] = useState(latestStock)
+  const stock = isPending ? submittedStock : latestStock
 
   const {
     control,
@@ -74,24 +76,24 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
   const { delta, message, isError } = checkQuantity(type, quantityText.trim(), stock)
   const quantityLabel = TYPES.find((t) => t.value === type)!.quantityLabel
 
-  const { mutate, isPending } = useMutation({
-    mutationFn: inventoryApi.adjust,
-    onSuccess: (result) => {
-      toast.success(`บันทึกแล้ว: สต็อก ${stock} → ${result.stock}`)
-      reset({ ...defaultValues, type })
-      queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all })
-    },
-    onError: (error) => toast.error(handleError(error)),
-  })
-
   const onSubmit = handleSubmit((values) => {
     if (delta === null) return
-    mutate({
-      skuId,
-      type: values.type,
-      quantity: Number(values.quantity),
-      note: noteSchema.parse(values.note) || undefined,
-    })
+    setSubmittedStock(stock)
+    mutate(
+      {
+        skuId,
+        type: values.type,
+        quantity: Number(values.quantity),
+        note: noteSchema.parse(values.note) || undefined,
+      },
+      {
+        onSuccess: (result) => {
+          toast.success(`บันทึกแล้ว: สต็อก ${stock} → ${result.stock}`)
+          reset({ ...defaultValues, type: values.type })
+        },
+        onError: (error) => toast.error(handleError(error)),
+      },
+    )
   })
 
   return (

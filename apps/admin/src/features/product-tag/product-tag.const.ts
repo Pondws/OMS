@@ -1,7 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table"
 
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
-import { createModuleConfig } from "@/lib/create-module-config"
+import { defineModule } from "@/lib/define-module"
 import { Helper } from "@/lib/helper-function"
 
 import { ProductTagType } from "./product-tag.types"
@@ -9,7 +9,7 @@ import { ProductTagType } from "./product-tag.types"
 const columnHelper = createColumnHelper<DataTableFeatures, ProductTagType.ProductTag>()
 
 export const PRODUCT_TAG = {
-  ...createModuleConfig("แท็กสินค้า", "product-tag"),
+  ...defineModule("แท็กสินค้า", "product-tag"),
   columns: columnHelper.columns([
     columnHelper.accessor("name", {
       header: "ชื่อแท็กสินค้า",

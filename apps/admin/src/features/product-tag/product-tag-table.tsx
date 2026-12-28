@@ -1,7 +1,6 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { memo } from "react"
 import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
@@ -9,17 +8,16 @@ import { DataTable } from "@/components/shared/data-table"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 
-import { productTagApi } from "./product-tag.api"
 import { PRODUCT_TAG } from "./product-tag.const"
+import { productTagQueries } from "./product-tag.queries"
 
 const defaultValues = { page: 1, limit: 10 }
 
-function ProductTagTableComp() {
+export function ProductTagTable() {
   const router = useRouter()
   const { tableProps } = useListQuery({
     defaultValues,
-    queryKey: PRODUCT_TAG.queryKey.list,
-    queryFn: productTagApi.getAll,
+    query: productTagQueries.list,
   })
 
   return (
@@ -42,5 +40,3 @@ function ProductTagTableComp() {
     </div>
   )
 }
-
-export const ProductTagTable = memo(ProductTagTableComp)

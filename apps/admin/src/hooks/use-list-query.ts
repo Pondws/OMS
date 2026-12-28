@@ -1,6 +1,11 @@
 "use client"
 
-import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useQuery,
+  type QueryKey,
+  type UseQueryOptions,
+} from "@tanstack/react-query"
 import omitBy from "lodash/omitBy"
 
 import { useTableQuery } from "@/hooks/use-table-query"
@@ -10,10 +15,12 @@ import { ListResponse } from "@/types/pagination-type"
 
 type BaseParams = { page: number; limit: number }
 
-type Options<TItem, TParams extends BaseParams> = {
+type Options<TItem, TParams extends BaseParams, TKey extends QueryKey> = {
   defaultValues: TParams
-  queryKey: (params: object) => QueryKey
-  queryFn: (params: Partial<TParams>) => Promise<ListResponse<TItem>>
+  /** `list` ของ `<module>.queries.ts` */
+  query: (
+    params: Partial<TParams>,
+  ) => UseQueryOptions<ListResponse<TItem>, Error, ListResponse<TItem>, TKey>
   /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
   keepPrevious?: boolean
 }
@@ -22,20 +29,18 @@ type Options<TItem, TParams extends BaseParams> = {
  * โหลดรายการแบบแบ่งหน้า โดยอ่านเลขหน้าและตัวกรองจาก URL ที่เดียว
  * `tableProps` ส่งต่อให้ `DataTable` ได้เลย ส่วน `setFilters` ใช้กับตัวกรองของแต่ละโมดูล
  */
-export function useListQuery<TItem, TParams extends BaseParams>({
+export function useListQuery<TItem, TParams extends BaseParams, TKey extends QueryKey>({
   defaultValues,
-  queryKey,
-  queryFn,
+  query,
   keepPrevious = false,
-}: Options<TItem, TParams>) {
+}: Options<TItem, TParams, TKey>) {
   const { queryValues, updateQuery } = useTableQuery()
 
   const values = parseListParams(defaultValues, queryValues)
   const params = omitBy(values, Helper.omitEmptyField) as Partial<TParams>
 
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: queryKey(params),
-    queryFn: () => queryFn(params),
+    ...query(params),
     placeholderData: keepPrevious ? keepPreviousData : undefined,
   })
 
