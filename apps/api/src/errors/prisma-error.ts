@@ -8,15 +8,44 @@ const DUPLICATE_MESSAGES = {
   _sku_key: "รหัส SKU นี้ถูกใช้แล้ว",
   _path_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _url_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
+  _sort_order_key: "ลำดับรูปซ้ำกัน",
 }
 
-const duplicateMessage = (meta: Record<string, unknown> | undefined) => {
-  const { driverAdapterError } = (meta ?? {}) as {
-    driverAdapterError?: { cause?: { constraint?: { index?: string } } }
+// ท้ายชื่อ CHECK → ข้อความ ใช้คำแรกที่ตรง _compare_at_price_check จึงต้องมาก่อน _price_check
+const CHECK_MESSAGES = {
+  _name_check: "ชื่อต้องไม่ว่าง",
+  _sku_check: "รหัส SKU ต้องไม่ว่าง",
+  _stock_check: "สต็อกต้องไม่ติดลบ",
+  _compare_at_price_check: "ราคาก่อนลดต้องมากกว่าราคาขาย",
+  _price_check: "ราคาต้องมากกว่า 0",
+  _color_hex_check: "รหัสสีไม่ถูกต้อง",
+  _slug_check: "slug ไม่ถูกต้อง",
+  _path_check: "รูปไม่ถูกต้อง",
+}
+
+type DriverError = {
+  driverAdapterError?: {
+    cause?: { originalCode?: string; originalMessage?: string; constraint?: { index?: string } }
   }
-  const index = driverAdapterError?.cause?.constraint?.index
-  const match = Object.entries(DUPLICATE_MESSAGES).find(([suffix]) => index?.endsWith(suffix))
-  return match?.[1] ?? "ข้อมูลนี้ซ้ำกับรายการที่มีอยู่แล้ว"
+}
+
+const driverCause = (meta: Record<string, unknown> | undefined) =>
+  (meta as DriverError | undefined)?.driverAdapterError?.cause
+
+const messageFor = (messages: Record<string, string>, constraint: string | undefined) =>
+  Object.entries(messages).find(([suffix]) => constraint?.endsWith(suffix))?.[1]
+
+const duplicateMessage = (meta: Record<string, unknown> | undefined) => {
+  const index = driverCause(meta)?.constraint?.index
+  return messageFor(DUPLICATE_MESSAGES, index) ?? "ข้อมูลนี้ซ้ำกับรายการที่มีอยู่แล้ว"
+}
+
+// Prisma ไม่มีรหัสเฉพาะของ CHECK และส่งชื่อข้อจำกัดมาแค่ในข้อความของ PostgreSQL
+const checkViolationMessage = (meta: Record<string, unknown> | undefined) => {
+  const cause = driverCause(meta)
+  if (cause?.originalCode !== "23514") return undefined
+  const constraint = cause.originalMessage?.match(/check constraint "([^"]+)"/)?.[1]
+  return messageFor(CHECK_MESSAGES, constraint) ?? "ข้อมูลไม่ถูกต้อง"
 }
 
 /** แปลง error ของ Prisma ที่ผู้ใช้แก้เองได้ ที่เหลือคืน undefined ให้ตอบ 500 */
@@ -24,5 +53,8 @@ export const toAppError = (err: unknown) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) return undefined
   if (err.code === "P2002") return new AppError(409, duplicateMessage(err.meta))
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
+
+  const checkMessage = checkViolationMessage(err.meta)
+  if (checkMessage) return new AppError(400, checkMessage)
   return undefined
 }
