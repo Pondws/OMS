@@ -23,6 +23,13 @@ export namespace VariantAttributeType {
     updatedAt: string
   }
 
+  /** รายการไม่มี `options` มีแค่จำนวน */
+  export interface ListItem extends Omit<VariantAttribute, "options"> {
+    optionCount: number
+    /** ไม่นับสินค้าที่ถูกลบ */
+    productCount: number
+  }
+
   export interface OptionForm {
     name: string
     /** ส่ง null เมื่อ type = "TEXT" */

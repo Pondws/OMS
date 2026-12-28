@@ -31,13 +31,14 @@ export const productTagService = {
         skip,
         take,
         orderBy: { createdAt: "desc" },
+        include: { _count: { select: { products: { where: { deletedAt: null } } } } },
       }),
 
       prisma.productTag.count(),
     ])
 
     return {
-      data,
+      data: data.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
       meta: getPaginationMeta(page, limit, total),
     }
   },

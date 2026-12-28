@@ -1,4 +1,5 @@
 export * from "./product-tag-table"
 export * from "./product-tag-form"
 export * from "./product-tag.api"
+export { PRODUCT_TAG } from "./product-tag.const"
 export type { ProductTagType } from "./product-tag.types"

@@ -1,4 +1,5 @@
 export * from "./variant-attribute-table"
 export * from "./variant-attribute-form"
 export * from "./variant-attribute.api"
+export { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 export type { VariantAttributeType } from "./variant-attribute.types"

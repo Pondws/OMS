@@ -1,4 +1,14 @@
-import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
+
+import { PRODUCT_CATEGORY } from "@/features/product-category"
+import { PRODUCT_TAG } from "@/features/product-tag"
+import { VARIANT_ATTRIBUTE } from "@/features/variant-attribute"
 
 import { productApi } from "./product.api"
 import { PRODUCT } from "./product.const"
@@ -13,6 +23,14 @@ export const productQueries = {
     }),
 }
 
+/** รายการเหล่านี้แสดงจำนวนสินค้า ต้องเรียกทุกครั้งที่สินค้าเปลี่ยน */
+export const invalidateProductCounts = (queryClient: QueryClient) =>
+  Promise.all(
+    [PRODUCT_CATEGORY, PRODUCT_TAG, VARIANT_ATTRIBUTE].map(({ queryKey }) =>
+      queryClient.invalidateQueries({ queryKey: queryKey.lists }),
+    ),
+  )
+
 /** มี id = แก้ไข ไม่มี = สร้าง */
 export function useSaveProduct(id?: string) {
   const queryClient = useQueryClient()
@@ -20,6 +38,14 @@ export function useSaveProduct(id?: string) {
   return useMutation({
     mutationFn: (data: ProductType.ProductForm) =>
       id ? productApi.update(id, data) : productApi.create(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.all }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.all }),
+        invalidateProductCounts(queryClient),
+      ]),
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา
+    onError: () => {
+      void invalidateProductCounts(queryClient)
+    },
   })
 }

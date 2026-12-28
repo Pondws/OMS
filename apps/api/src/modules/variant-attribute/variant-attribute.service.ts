@@ -84,6 +84,14 @@ export const variantAttributeService = {
         orderBy: {
           [dateType]: "desc",
         },
+        include: {
+          _count: {
+            select: {
+              options: true,
+              productAttributes: { where: { product: { deletedAt: null } } },
+            },
+          },
+        },
       }),
 
       prisma.variantAttribute.count({
@@ -92,7 +100,11 @@ export const variantAttributeService = {
     ])
 
     return {
-      data,
+      data: data.map(({ _count, ...item }) => ({
+        ...item,
+        optionCount: _count.options,
+        productCount: _count.productAttributes,
+      })),
       meta: getPaginationMeta(page, limit, total),
     }
   },

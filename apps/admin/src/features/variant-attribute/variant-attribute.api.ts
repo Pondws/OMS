@@ -7,9 +7,7 @@ import { VariantAttributeType } from "./variant-attribute.types"
 const PREFIX_VARIANT_ATTRIBUTE = "/variant-attributes"
 
 export const variantAttributeApi = {
-  getAll: async (
-    params?: PaginationType,
-  ): Promise<ListResponse<VariantAttributeType.VariantAttribute>> => {
+  getAll: async (params?: PaginationType): Promise<ListResponse<VariantAttributeType.ListItem>> => {
     const res = await apiClient.get(PREFIX_VARIANT_ATTRIBUTE, {
       params,
     })

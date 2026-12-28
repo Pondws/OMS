@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import type { PaginationType } from "@/types/pagination-type"
 
+import { productCategoryColumns } from "./product-category.columns"
 import { PRODUCT_CATEGORY } from "./product-category.const"
 import { productCategoryQueries } from "./product-category.queries"
 
@@ -52,7 +53,7 @@ export function ProductCategoryTable() {
       />
 
       <DataTable
-        columns={PRODUCT_CATEGORY.columns}
+        columns={productCategoryColumns}
         {...tableProps}
         onRowClick={(row) => router.push(PRODUCT_CATEGORY.path.edit(row.id))}
       />

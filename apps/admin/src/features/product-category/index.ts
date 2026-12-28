@@ -1,4 +1,5 @@
 export * from "./product-category-table"
 export * from "./product-category-form"
 export * from "./product-category.api"
+export { PRODUCT_CATEGORY } from "./product-category.const"
 export type { ProductCategoryType } from "./product-category.types"

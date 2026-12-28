@@ -10,4 +10,8 @@ export namespace ProductTagType {
     createdAt: string
     updatedAt: string
   }
+  export interface ListItem extends ProductTag {
+    /** ไม่นับสินค้าที่ถูกลบ */
+    productCount: number
+  }
 }
