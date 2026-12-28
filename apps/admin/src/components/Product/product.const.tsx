@@ -21,7 +21,7 @@ export const PRODUCT = {
 // ต้องตรงกับ product.schema.ts ของ API
 export const MAX_IMAGES = 5
 export const MAX_IMAGE_MB = 5 // ตรงกับ upload-image.middleware.ts ของ API
-export const MAX_OPTIONS = 3
+export const MAX_ATTRIBUTES = 3
 export const MAX_SKUS = 200
 
 export const DEFAULT_VALUES: ProductFormValues = {
@@ -32,12 +32,12 @@ export const DEFAULT_VALUES: ProductFormValues = {
   category: null,
   tags: [],
   images: [],
-  options: [],
+  attributes: [],
   imageGroups: [],
   // สินค้าที่ไม่มีตัวเลือกมี SKU เดียว (key ของชุดค่าว่างคือ "")
   skus: [
     {
-      variantIds: [],
+      optionIds: [],
       sku: "",
       price: "",
       compareAtPrice: "",

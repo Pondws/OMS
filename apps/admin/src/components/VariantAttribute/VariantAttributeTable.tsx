@@ -7,15 +7,15 @@ import omitBy from "lodash/omitBy"
 import { Plus } from "lucide-react"
 
 import { Button, DataTable, Header } from "components"
-import { productVariantApi } from "apis"
+import { variantAttributeApi } from "apis"
 import { useTableQuery } from "hooks"
 import { Helper } from "utils"
-import { PRODUCT_VARIANT } from "./product-variant.const"
-import { productVariantColumns } from "./product-variant.columns"
+import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
+import { variantAttributeColumns } from "./variant-attribute.columns"
 
 const DEFAULT_QUERY = { page: 1, limit: 10, startDate: "", endDate: "" }
 
-function ProductVariantTableComp() {
+function VariantAttributeTableComp() {
   const router = useRouter()
   const { queryValues, updateQuery } = useTableQuery()
 
@@ -30,8 +30,8 @@ function ProductVariantTableComp() {
   const params = omitBy(query, Helper.omitEmptyField)
 
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: PRODUCT_VARIANT.queryKey.list(params),
-    queryFn: () => productVariantApi.getAll(params),
+    queryKey: VARIANT_ATTRIBUTE.queryKey.list(params),
+    queryFn: () => variantAttributeApi.getAll(params),
     placeholderData: keepPreviousData,
   })
 
@@ -43,17 +43,17 @@ function ProductVariantTableComp() {
   return (
     <div className="flex h-full flex-col overflow-hidden p-4">
       <Header
-        title={PRODUCT_VARIANT.name}
+        title={VARIANT_ATTRIBUTE.name}
         actionButton={
-          <Button size="lg" onClick={() => router.push(PRODUCT_VARIANT.path("create"))}>
+          <Button size="lg" onClick={() => router.push(VARIANT_ATTRIBUTE.path("create"))}>
             <Plus />
-            {PRODUCT_VARIANT.text("create")}
+            {VARIANT_ATTRIBUTE.text("create")}
           </Button>
         }
       />
 
       <DataTable
-        columns={productVariantColumns}
+        columns={variantAttributeColumns}
         data={data?.data ?? []}
         isLoading={isFetching}
         isError={isError}
@@ -69,4 +69,4 @@ function ProductVariantTableComp() {
   )
 }
 
-export const ProductVariantTable = memo(ProductVariantTableComp)
+export const VariantAttributeTable = memo(VariantAttributeTableComp)

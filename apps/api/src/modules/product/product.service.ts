@@ -7,12 +7,12 @@ import { ProductBody } from "./product.schema"
 const productInclude = {
   category: { select: { id: true, name: true } },
   tags: { select: { id: true, name: true } },
-  options: { orderBy: { sortOrder: "asc" } },
-  skus: { include: { values: { select: { variantId: true } } } },
+  attributes: { orderBy: { sortOrder: "asc" } },
+  skus: { include: { values: { select: { optionId: true } } } },
   images: { where: { groupId: null }, orderBy: { sortOrder: "asc" } }, // เฉพาะรูปหลัก
   imageGroups: {
     include: {
-      values: { select: { variantId: true } },
+      values: { select: { optionId: true } },
       images: { orderBy: { sortOrder: "asc" } },
     },
   },
@@ -33,12 +33,12 @@ const toProductResponse = (p: ProductWithRelations) => ({
   images: p.images.map(toImage),
   imageGroups: p.imageGroups.map((g) => ({
     id: g.id,
-    variantIds: g.values.map((v) => v.variantId),
+    optionIds: g.values.map((v) => v.optionId),
     images: g.images.map(toImage),
   })),
   skus: p.skus.map(({ values, ...s }) => ({
     ...s,
-    variantIds: values.map((v) => v.variantId),
+    optionIds: values.map((v) => v.optionId),
   })),
 })
 
@@ -56,20 +56,20 @@ export const assertReferences = async (body: ProductBody) => {
     if (found !== body.tagIds.length) throw new AppError(400, "มีแท็กที่ไม่มีอยู่จริง")
   }
 
-  if (body.options.length) {
-    const productVariants = await prisma.productVariant.findMany({
-      where: { id: { in: body.options.map((o) => o.productVariantId) }, status: "ACTIVE" },
-      select: { id: true, variants: { select: { id: true } } },
+  if (body.attributes.length) {
+    const variantAttributes = await prisma.variantAttribute.findMany({
+      where: { id: { in: body.attributes.map((o) => o.attributeId) }, status: "ACTIVE" },
+      select: { id: true, options: { select: { id: true } } },
     })
 
     const valuesOf = new Map(
-      productVariants.map((pv) => [pv.id, new Set(pv.variants.map((v) => v.id))]),
+      variantAttributes.map((a) => [a.id, new Set(a.options.map((o) => o.id))]),
     )
 
-    for (const o of body.options) {
-      const allowed = valuesOf.get(o.productVariantId)
+    for (const o of body.attributes) {
+      const allowed = valuesOf.get(o.attributeId)
       if (!allowed) throw new AppError(400, "มีตัวเลือกสินค้าที่ไม่มีอยู่จริง หรือถูกปิดใช้งาน")
-      if (!o.variantIds.every((id) => allowed.has(id))) {
+      if (!o.optionIds.every((id) => allowed.has(id))) {
         throw new AppError(400, "มีค่าที่ไม่ได้อยู่ในตัวเลือกนี้")
       }
     }
@@ -95,9 +95,9 @@ export const productService = {
           status: body.status,
           categoryId: body.categoryId,
           tags: { connect: body.tagIds.map((id) => ({ id })) },
-          options: {
-            create: body.options.map((o, index) => ({
-              productVariantId: o.productVariantId,
+          attributes: {
+            create: body.attributes.map((o, index) => ({
+              attributeId: o.attributeId,
               showImage: o.showImage,
               sortOrder: index,
             })),
@@ -113,7 +113,7 @@ export const productService = {
               lengthCm: s.lengthCm ?? null,
               widthCm: s.widthCm ?? null,
               heightCm: s.heightCm ?? null,
-              values: { create: s.variantIds.map((variantId) => ({ variantId })) },
+              values: { create: s.optionIds.map((optionId) => ({ optionId })) },
             })),
           },
           images: {
@@ -144,7 +144,7 @@ export const productService = {
         await tx.productImageGroup.create({
           data: {
             productId: created.id,
-            values: { create: g.variantIds.map((variantId) => ({ variantId })) },
+            values: { create: g.optionIds.map((optionId) => ({ optionId })) },
             images: {
               create: g.images.map((img) => ({
                 productId: created.id,

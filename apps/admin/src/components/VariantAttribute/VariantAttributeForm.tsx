@@ -17,26 +17,26 @@ import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-r
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Button, CardBody, Header, Input, Select } from "components"
-import { productVariantApi } from "apis"
+import { variantAttributeApi } from "apis"
 import { STATUS } from "consts"
-import { ProductVariantType } from "types"
+import { VariantAttributeType } from "types"
 import { Helper, handleError } from "utils"
-import { PRODUCT_VARIANT } from "./product-variant.const"
+import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import {
   DEFAULT_HEX,
   DEFAULT_VALUES,
   DISPLAY_TYPE_LABEL,
   EMPTY_OPTION,
-  productVariantSchema,
+  variantAttributeSchema,
   toFormValues,
   toPayload,
-  type ProductVariantFormValues,
-} from "./product-variant.schema"
+  type VariantAttributeFormValues,
+} from "./variant-attribute.schema"
 
 // ─── รูปแบบการแสดงในหน้าร้าน ───────────────
 
 const DISPLAY_TYPE_OPTIONS: {
-  value: ProductVariantType.DisplayType
+  value: VariantAttributeType.DisplayType
   description: string
   preview: React.ReactNode
 }[] = [
@@ -68,7 +68,7 @@ const DISPLAY_TYPE_OPTIONS: {
 
 function DisplayTypeField() {
   const radioId = useId()
-  const { control } = useFormContext<ProductVariantFormValues>()
+  const { control } = useFormContext<VariantAttributeFormValues>()
 
   return (
     <fieldset className="flex flex-col gap-3">
@@ -79,7 +79,7 @@ function DisplayTypeField() {
         render={({ field }) => (
           <RadioGroup
             value={field.value}
-            onValueChange={(value) => field.onChange(value as ProductVariantType.DisplayType)}
+            onValueChange={(value) => field.onChange(value as VariantAttributeType.DisplayType)}
             className="grid gap-3 sm:grid-cols-2"
           >
             {DISPLAY_TYPE_OPTIONS.map((opt) => {
@@ -138,7 +138,7 @@ function OptionRow({
     control,
     register,
     formState: { errors },
-  } = useFormContext<ProductVariantFormValues>()
+  } = useFormContext<VariantAttributeFormValues>()
   const no = index + 1
   const nameError = errors.options?.[index]?.name
 
@@ -224,15 +224,15 @@ function OptionRow({
 
 // ─── Form ───────────────────────────────────
 
-function ProductVariantFormComp({ id }: { id?: string }) {
+function VariantAttributeFormComp({ id }: { id?: string }) {
   const isEdit = !!id
   const formId = useId()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const backToList = () => router.push(PRODUCT_VARIANT.path())
+  const backToList = () => router.push(VARIANT_ATTRIBUTE.path())
 
-  const form = useForm<ProductVariantFormValues>({
-    resolver: zodResolver(productVariantSchema),
+  const form = useForm<VariantAttributeFormValues>({
+    resolver: zodResolver(variantAttributeSchema),
     defaultValues: DEFAULT_VALUES,
   })
   const {
@@ -248,8 +248,8 @@ function ProductVariantFormComp({ id }: { id?: string }) {
   const listError = errors.options?.root?.message ?? errors.options?.message
 
   const { data } = useQuery({
-    queryKey: PRODUCT_VARIANT.queryKey.detail(id ?? ""),
-    queryFn: () => productVariantApi.getByID(id!),
+    queryKey: VARIANT_ATTRIBUTE.queryKey.detail(id ?? ""),
+    queryFn: () => variantAttributeApi.getByID(id!),
     enabled: isEdit,
   })
 
@@ -258,10 +258,10 @@ function ProductVariantFormComp({ id }: { id?: string }) {
   }, [data, reset])
 
   const { mutate: save, isPending } = useMutation({
-    mutationFn: (payload: ProductVariantType.ProductVariantForm) =>
-      isEdit ? productVariantApi.update(id!, payload) : productVariantApi.create(payload),
+    mutationFn: (payload: VariantAttributeType.VariantAttributeForm) =>
+      isEdit ? variantAttributeApi.update(id!, payload) : variantAttributeApi.create(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCT_VARIANT.queryKey.all })
+      queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.all })
       toast.success("บันทึกข้อมูลสำเร็จ")
       backToList()
     },
@@ -273,10 +273,10 @@ function ProductVariantFormComp({ id }: { id?: string }) {
       <div className="p-4">
         <Header
           routes={[
-            { name: PRODUCT_VARIANT.name, path: PRODUCT_VARIANT.path() },
-            { name: PRODUCT_VARIANT.text(isEdit ? "update" : "create"), path: "" },
+            { name: VARIANT_ATTRIBUTE.name, path: VARIANT_ATTRIBUTE.path() },
+            { name: VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create"), path: "" },
           ]}
-          title={PRODUCT_VARIANT.name}
+          title={VARIANT_ATTRIBUTE.name}
           actionButton={
             <>
               <Button type="button" size="lg" variant="outline" onClick={backToList}>
@@ -374,4 +374,4 @@ function ProductVariantFormComp({ id }: { id?: string }) {
   )
 }
 
-export const ProductVariantForm = memo(ProductVariantFormComp)
+export const VariantAttributeForm = memo(VariantAttributeFormComp)

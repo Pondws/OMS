@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { listQuerySchema } from "../../shard/schemas/list-query"
+import { listQuerySchema } from "../../shared/schemas/list-query"
 
 export const LOW_STOCK_THRESHOLD = 5
 export const MAX_STOCK_QUANTITY = 1_000_000

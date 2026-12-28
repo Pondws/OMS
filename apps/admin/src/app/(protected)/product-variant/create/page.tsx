@@ -1,5 +1,5 @@
-import { ProductVariantForm } from "components"
+import { VariantAttributeForm } from "components"
 
 export default function ProductTagCreatePage() {
-  return <ProductVariantForm />
+  return <VariantAttributeForm />
 }

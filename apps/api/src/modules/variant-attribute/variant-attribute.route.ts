@@ -1,0 +1,28 @@
+import { Router } from "express"
+import { validate } from "../../middlewares/validate"
+import { idParamsSchema } from "../../shared/schemas/params.schema"
+import { variantAttributeController } from "./variant-attribute.controller"
+import { variantAttributeSchema } from "./variant-attribute.schema"
+
+export const variantAttributeRouter = Router()
+
+variantAttributeRouter.post(
+  "/",
+  validate({ body: variantAttributeSchema.create }),
+  variantAttributeController.create,
+)
+variantAttributeRouter.get(
+  "/",
+  validate({ query: variantAttributeSchema.get }),
+  variantAttributeController.getAll,
+)
+variantAttributeRouter.get(
+  "/options",
+  validate({ query: variantAttributeSchema.getOptions }),
+  variantAttributeController.getOptions,
+)
+variantAttributeRouter.get(
+  "/:id",
+  validate({ params: idParamsSchema }),
+  variantAttributeController.getById,
+)

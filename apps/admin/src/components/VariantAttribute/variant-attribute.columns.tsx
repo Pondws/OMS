@@ -4,15 +4,15 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { Circle, Type } from "lucide-react"
 
 import { type DataTableFeatures } from "components"
-import { ProductVariantType } from "types"
+import { VariantAttributeType } from "types"
 import { Helper } from "utils"
-import { DISPLAY_TYPE_LABEL } from "./product-variant.schema"
+import { DISPLAY_TYPE_LABEL } from "./variant-attribute.schema"
 
-type Row = ProductVariantType.ProductVariant
+type Row = VariantAttributeType.VariantAttribute
 
 // ─── Cells ──────────────────────────────────
 
-export function DisplayTypeBadge({ type }: { type: ProductVariantType.DisplayType }) {
+export function DisplayTypeBadge({ type }: { type: VariantAttributeType.DisplayType }) {
   const Icon = type === "CIRCLE" ? Circle : Type
   return (
     <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium">
@@ -27,8 +27,8 @@ export function OptionValuesPreview({
   options,
   max = 4,
 }: {
-  type: ProductVariantType.DisplayType
-  options: ProductVariantType.Option[]
+  type: VariantAttributeType.DisplayType
+  options: VariantAttributeType.Option[]
   max?: number
 }) {
   const sorted = Helper.sortBySortOrder(options)
@@ -77,7 +77,7 @@ function StatusBadge({ status }: { status: Row["status"] }) {
 
 const columnHelper = createColumnHelper<DataTableFeatures, Row>()
 
-export const productVariantColumns = columnHelper.columns([
+export const variantAttributeColumns = columnHelper.columns([
   columnHelper.accessor("name", {
     header: "ชื่อตัวเลือกสินค้า",
     cell: (info) => <span className="font-medium">{info.getValue()}</span>,

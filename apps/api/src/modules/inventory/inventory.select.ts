@@ -15,10 +15,10 @@ export const inventorySelect = {
         take: 1,
         select: { path: true },
       },
-      options: { select: { productVariantId: true, sortOrder: true } },
+      attributes: { select: { attributeId: true, sortOrder: true } },
     },
   },
-  values: { select: { variant: { select: { name: true, productVariantId: true } } } },
+  values: { select: { option: { select: { name: true, attributeId: true } } } },
   stockMovements: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
 } satisfies Prisma.ProductSkuSelect
 

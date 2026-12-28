@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
 import type { DataTableFeatures } from "../DataTable"
-import type { ProductFormValues, ProductOption } from "./product.schema"
+import type { ProductFormValues, ProductAttribute } from "./product.schema"
 
 export type SkuField = FieldArrayWithId<ProductFormValues, "skus", "id">
 
@@ -19,7 +19,7 @@ type SkuColumnsParams = {
   control: Control<ProductFormValues>
   register: UseFormRegister<ProductFormValues>
   errors: FieldErrors<ProductFormValues>
-  options: ProductOption[]
+  attributes: ProductAttribute[]
   disabled?: boolean
 }
 
@@ -27,11 +27,11 @@ export function skuColumns({
   control,
   register,
   errors,
-  options,
+  attributes,
   disabled,
 }: SkuColumnsParams): ColumnDef<DataTableFeatures, SkuField>[] {
-  // id ของ variant → ชื่อ ใช้แสดงคอลัมน์ตัวเลือก
-  const names = new Map(options.flatMap((o) => o.variants.map((v) => [v.id, v.name] as const)))
+  // id ของค่าตัวเลือก → ชื่อ ใช้แสดงคอลัมน์ตัวเลือก
+  const names = new Map(attributes.flatMap((o) => o.options.map((v) => [v.id, v.name] as const)))
 
   const error = (message?: string) =>
     message ? <p className="mt-1 text-xs text-destructive">{message}</p> : null
@@ -56,14 +56,14 @@ export function skuColumns({
       ),
     },
     {
-      id: "variants",
+      id: "options",
       header: "ตัวเลือก",
       cell: ({ row }) => (
         <div className="min-w-24">
           <span className="whitespace-nowrap">
-            {row.original.variantIds.map((id) => names.get(id) ?? "?").join(" / ") || "—"}
+            {row.original.optionIds.map((id) => names.get(id) ?? "?").join(" / ") || "—"}
           </span>
-          {error(errors.skus?.[row.index]?.variantIds?.message)}
+          {error(errors.skus?.[row.index]?.optionIds?.message)}
         </div>
       ),
     },

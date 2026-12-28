@@ -25,19 +25,19 @@ const imageList = (min: number) =>
     .max(MAX_IMAGES, `อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`)
     .refine((imgs) => new Set(imgs.map((i) => i.sortOrder)).size === imgs.length, "ลำดับรูปซ้ำกัน")
 
-const optionSchema = z
+const attributeSchema = z
   .object({
-    productVariantId: z.uuid(),
+    attributeId: z.uuid(),
     showImage: z.boolean().default(false),
-    variantIds: z.array(z.uuid()).min(1, "เลือกอย่างน้อย 1 ค่า").max(50),
+    optionIds: z.array(z.uuid()).min(1, "เลือกอย่างน้อย 1 ค่า").max(50),
   })
-  .refine((o) => new Set(o.variantIds).size === o.variantIds.length, {
-    path: ["variantIds"],
+  .refine((o) => new Set(o.optionIds).size === o.optionIds.length, {
+    path: ["optionIds"],
     message: "ค่าซ้ำกัน",
   })
 
 const imageGroupSchema = z.object({
-  variantIds: z.array(z.uuid()).min(1).max(3),
+  optionIds: z.array(z.uuid()).min(1).max(3),
   images: imageList(0),
 })
 
@@ -56,7 +56,7 @@ const skuSchema = z
     lengthCm: cmSchema,
     widthCm: cmSchema,
     heightCm: cmSchema,
-    variantIds: z.array(z.uuid()).max(3).default([]), // ← เดิม optionValueIds
+    optionIds: z.array(z.uuid()).max(3).default([]),
   })
   .refine((s) => !s.compareAtPrice || Number(s.compareAtPrice) > Number(s.price), {
     path: ["compareAtPrice"],
@@ -80,7 +80,7 @@ export const productBodySchema = z
       .max(50)
       .default([])
       .transform((ids) => [...new Set(ids)]),
-    options: z.array(optionSchema).max(3, "ตัวเลือกได้ไม่เกิน 3 ตัว").default([]),
+    attributes: z.array(attributeSchema).max(3, "ตัวเลือกได้ไม่เกิน 3 ตัว").default([]),
     skus: z.array(skuSchema).min(1, "ต้องมีอย่างน้อย 1 SKU").max(200),
     images: imageList(1),
     imageGroups: z.array(imageGroupSchema).default([]),
@@ -90,20 +90,21 @@ export const productBodySchema = z
       ctx.addIssue({ code: "custom", path, message })
 
     // ── ตัวเลือก ──
-    const typeIds = v.options.map((o) => o.productVariantId)
-    if (new Set(typeIds).size !== typeIds.length) issue(["options"], "ใส่ตัวเลือกเดียวกันซ้ำไม่ได้")
+    const attributeIds = v.attributes.map((o) => o.attributeId)
+    if (new Set(attributeIds).size !== attributeIds.length)
+      issue(["attributes"], "ใส่ตัวเลือกเดียวกันซ้ำไม่ได้")
 
     // ค่า → index ของตัวเลือกที่ค่านั้นอยู่ เช่น "ดำ" → 0 (สี), "M" → 1 (ไซส์)
-    const optionOf = new Map<string, number>()
-    v.options.forEach((o, oi) =>
-      o.variantIds.forEach((id) => {
-        if (optionOf.has(id)) issue(["options", oi, "variantIds"], "ค่าเดียวกันอยู่ในหลายตัวเลือก")
-        optionOf.set(id, oi)
+    const attributeOf = new Map<string, number>()
+    v.attributes.forEach((o, oi) =>
+      o.optionIds.forEach((id) => {
+        if (attributeOf.has(id)) issue(["attributes", oi, "optionIds"], "ค่าเดียวกันอยู่ในหลายตัวเลือก")
+        attributeOf.set(id, oi)
       }),
     )
 
     // ── SKU ──
-    if (v.options.length === 0 && v.skus.length !== 1) {
+    if (v.attributes.length === 0 && v.skus.length !== 1) {
       issue(["skus"], "สินค้าที่ไม่มีตัวเลือกต้องมี SKU เดียว")
     }
 
@@ -114,44 +115,44 @@ export const productBodySchema = z
       if (codes.has(code)) issue(["skus", i, "sku"], "รหัส SKU ซ้ำ")
       codes.add(code)
 
-      const opts = s.variantIds.map((id) => optionOf.get(id))
-      if (opts.some((o) => o === undefined)) {
-        issue(["skus", i, "variantIds"], "มีค่าที่ไม่ได้เลือกไว้ในตัวเลือก")
+      const owners = s.optionIds.map((id) => attributeOf.get(id))
+      if (owners.some((o) => o === undefined)) {
+        issue(["skus", i, "optionIds"], "มีค่าที่ไม่ได้เลือกไว้ในตัวเลือก")
       } else if (
-        s.variantIds.length !== v.options.length ||
-        new Set(opts).size !== v.options.length
+        s.optionIds.length !== v.attributes.length ||
+        new Set(owners).size !== v.attributes.length
       ) {
-        issue(["skus", i, "variantIds"], "ต้องเลือกตัวเลือกละ 1 ค่า")
+        issue(["skus", i, "optionIds"], "ต้องเลือกตัวเลือกละ 1 ค่า")
       }
 
-      const combo = [...s.variantIds].sort().join("|")
-      if (combos.has(combo)) issue(["skus", i, "variantIds"], "ชุดตัวเลือกซ้ำกับ SKU อื่น")
+      const combo = [...s.optionIds].sort().join("|")
+      if (combos.has(combo)) issue(["skus", i, "optionIds"], "ชุดตัวเลือกซ้ำกับ SKU อื่น")
       combos.add(combo)
     })
 
     // ── กลุ่มรูป ──
-    const imageOptions = v.options.flatMap((o, i) => (o.showImage ? [i] : []))
-    if (v.imageGroups.length > 0 && imageOptions.length === 0) {
+    const imageAttributes = v.attributes.flatMap((o, i) => (o.showImage ? [i] : []))
+    if (v.imageGroups.length > 0 && imageAttributes.length === 0) {
       issue(["imageGroups"], 'ต้องติ๊ก "ใช้รูปตามตัวเลือกนี้" อย่างน้อย 1 ตัวเลือก')
     }
 
     const groupCombos = new Set<string>()
     v.imageGroups.forEach((g, gi) => {
-      const opts = g.variantIds.map((id) => optionOf.get(id))
+      const owners = g.optionIds.map((id) => attributeOf.get(id))
       const valid =
-        g.variantIds.length === imageOptions.length &&
-        opts.every((o) => o !== undefined && v.options[o].showImage) &&
-        new Set(opts).size === imageOptions.length
+        g.optionIds.length === imageAttributes.length &&
+        owners.every((o) => o !== undefined && v.attributes[o].showImage) &&
+        new Set(owners).size === imageAttributes.length
       if (!valid) {
-        issue(["imageGroups", gi, "variantIds"], "กลุ่มรูปต้องมีค่าจากตัวเลือกที่ใช้รูป ตัวเลือกละ 1 ค่า")
+        issue(["imageGroups", gi, "optionIds"], "กลุ่มรูปต้องมีค่าจากตัวเลือกที่ใช้รูป ตัวเลือกละ 1 ค่า")
       }
 
-      const combo = [...g.variantIds].sort().join("|")
-      if (groupCombos.has(combo)) issue(["imageGroups", gi, "variantIds"], "กลุ่มรูปซ้ำกัน")
+      const combo = [...g.optionIds].sort().join("|")
+      if (groupCombos.has(combo)) issue(["imageGroups", gi, "optionIds"], "กลุ่มรูปซ้ำกัน")
       groupCombos.add(combo)
 
-      if (!v.skus.some((s) => g.variantIds.every((id) => s.variantIds.includes(id)))) {
-        issue(["imageGroups", gi, "variantIds"], "ไม่มี SKU ของชุดตัวเลือกนี้")
+      if (!v.skus.some((s) => g.optionIds.every((id) => s.optionIds.includes(id)))) {
+        issue(["imageGroups", gi, "optionIds"], "ไม่มี SKU ของชุดตัวเลือกนี้")
       }
     })
 

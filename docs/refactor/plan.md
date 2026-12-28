@@ -124,12 +124,17 @@
 | `ProductOption` | `ProductAttribute` |
 | `variantId`, `variantIds` | `optionId`, `optionIds` |
 | `shard` | `shared` |
+| `productVariantId` | `attributeId` |
+| `ProductVariantType` (enum) | `VariantAttributeType` |
+| `Product.options`, `options` ใน `/products` | `attributes` |
+| `ProductVariant.variants` | `VariantAttribute.options` |
+| `/product-variants` (API) | `/variant-attributes` |
 
-- คง `ProductSku` ไว้
-- ใน Prisma ใช้ `@@map` และ `@map` ชี้ชื่อเดิม ตารางและคอลัมน์ในฐานข้อมูลต้องไม่เปลี่ยน
-- ห้ามแก้ prop `variant` ของปุ่มและ component ใน `ui/`
-- SQL ที่เขียนเองใน `inventory.service.ts` ยังใช้ชื่อตารางเดิม
-- path ของ API และ field ต้องเปลี่ยนพร้อมกันทั้งสองแอป URL ของหน้าเว็บยังไม่เปลี่ยน
+- [x] คง `ProductSku` ไว้
+- [x] ใน Prisma ใช้ `@@map` และ `@map` ชี้ชื่อเดิม ตารางและคอลัมน์ในฐานข้อมูลต้องไม่เปลี่ยน
+- [x] ห้ามแก้ prop `variant` ของปุ่มและ component ใน `ui/`
+- [x] SQL ที่เขียนเอง (ย้ายไปอยู่ใน `inventory/stock.ts` แล้ว) ยังใช้ชื่อตารางเดิม
+- [x] path ของ API และ field ต้องเปลี่ยนพร้อมกันทั้งสองแอป URL ของหน้าเว็บยังไม่เปลี่ยน
 
 เสร็จเมื่อ: เทียบ schema ใหม่กับ migration เดิมแล้วไม่มีคำสั่งลบหรือสร้างตาราง คอลัมน์ใหม่
 

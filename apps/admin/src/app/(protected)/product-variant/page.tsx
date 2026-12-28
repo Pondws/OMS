@@ -1,5 +1,5 @@
-import { ProductVariantTable } from "components"
+import { VariantAttributeTable } from "components"
 
-export default function ProductVariantTablePage() {
-  return <ProductVariantTable />
+export default function VariantAttributeTablePage() {
+  return <VariantAttributeTable />
 }

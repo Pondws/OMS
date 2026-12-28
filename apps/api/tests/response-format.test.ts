@@ -12,7 +12,7 @@ beforeEach(resetShop)
 const createBody = {
   "/product-categories": { name: "ก" },
   "/product-tags": { name: "ก" },
-  "/product-variants": { name: "ก", options: [{ name: "เล็ก", colorHex: null }] },
+  "/variant-attributes": { name: "ก", options: [{ name: "เล็ก", colorHex: null }] },
 }
 
 describe.each(Object.entries(createBody))("%s", (path, body) => {

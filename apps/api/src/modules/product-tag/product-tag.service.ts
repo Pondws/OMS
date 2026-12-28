@@ -1,6 +1,6 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
-import { GetSearchOptions } from "../../shard/schemas/get-search-options"
+import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { CreateProductTag, GetProductTag, UpdateProductTag } from "./product-tag.schema"
 

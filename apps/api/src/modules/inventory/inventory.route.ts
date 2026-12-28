@@ -1,6 +1,6 @@
 import { Router } from "express"
 import { validate } from "../../middlewares/validate"
-import { idParamsSchema } from "../../shard/schemas/params.schema"
+import { idParamsSchema } from "../../shared/schemas/params.schema"
 import { inventoryController } from "./inventory.controller"
 import { adjustmentStock, getInventoryQuerySchema } from "./inventory.schema"
 
