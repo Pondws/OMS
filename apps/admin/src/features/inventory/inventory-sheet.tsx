@@ -77,7 +77,7 @@ export function InventorySheet({ skuId, onClose }: Props) {
       {!detail && isFetching && <FormSkeleton fields={3} />}
 
       {detail && (
-        <div className="space-y-6">
+        <div className="flex min-h-full flex-col gap-6">
           <div className="flex items-baseline justify-between rounded-md bg-muted px-4 py-3">
             <span className="text-sm text-muted-foreground-strong">สต็อกคงเหลือ</span>
             <span className="text-2xl font-bold tabular-nums">

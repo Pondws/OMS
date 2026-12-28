@@ -15,8 +15,8 @@ import {
 } from "react-hook-form"
 import { toast } from "sonner"
 
-import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
+import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,6 +24,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { handleError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
+import { cn } from "@/lib/utils"
 
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import { useSaveVariantAttribute, variantAttributeQueries } from "./variant-attribute.queries"
@@ -146,7 +147,7 @@ function OptionRow({
   const nameError = errors.options?.[index]?.name
 
   return (
-    <li className="flex items-start gap-2">
+    <li className={cn("flex items-start gap-2", isCircle && "max-md:flex-wrap")}>
       <span className="w-6 shrink-0 pt-2 pointer-coarse:pt-3 text-right text-sm tabular-nums text-muted-foreground">
         {no}
       </span>
@@ -179,48 +180,50 @@ function OptionRow({
         />
       )}
 
-      <div className="min-w-0 flex-1">
-        <Input
-          {...register(`options.${index}.name`)}
-          aria-label={`ชื่อตัวเลือกที่ ${no}`}
-          placeholder={isCircle ? "เช่น แดง" : "เช่น S, M, L"}
-          helperText={nameError?.message}
-          error={!!nameError}
-        />
-      </div>
+      <div className={cn("flex min-w-0 flex-1 gap-2", isCircle && "max-md:basis-full")}>
+        <div className="min-w-0 flex-1">
+          <Input
+            {...register(`options.${index}.name`)}
+            aria-label={`ชื่อตัวเลือกที่ ${no}`}
+            placeholder={isCircle ? "เช่น แดง" : "เช่น S, M, L"}
+            helperText={nameError?.message}
+            error={!!nameError}
+          />
+        </div>
 
-      <div className="flex shrink-0">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`}
-          disabled={isFirst}
-          onClick={onMoveUp}
-        >
-          <ArrowUp />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`}
-          disabled={isLast}
-          onClick={onMoveDown}
-        >
-          <ArrowDown />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="text-destructive hover:text-destructive"
-          aria-label={`ลบตัวเลือกที่ ${no}`}
-          disabled={!canRemove}
-          onClick={onRemove}
-        >
-          <Trash />
-        </Button>
+        <div className="flex shrink-0">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`}
+            disabled={isFirst}
+            onClick={onMoveUp}
+          >
+            <ArrowUp />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`}
+            disabled={isLast}
+            onClick={onMoveDown}
+          >
+            <ArrowDown />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive"
+            aria-label={`ลบตัวเลือกที่ ${no}`}
+            disabled={!canRemove}
+            onClick={onRemove}
+          >
+            <Trash />
+          </Button>
+        </div>
       </div>
     </li>
   )
@@ -267,23 +270,21 @@ export function VariantAttributeForm({ id }: { id?: string }) {
 
   return (
     <FormProvider {...form}>
-      <div className="p-4">
-        <Header
-          title={VARIANT_ATTRIBUTE.name}
-          actionButton={
-            <>
-              <Button type="button" variant="outline" onClick={backToList}>
-                <ArrowLeft />
-                กลับ
-              </Button>
-              <Button type="submit" form={formId} disabled={isPending || (isEdit && !isDirty)}>
-                <Save />
-                {isPending ? "กำลังบันทึก..." : "บันทึก"}
-              </Button>
-            </>
-          }
-        />
-
+      <FormPage
+        title={VARIANT_ATTRIBUTE.name}
+        actions={
+          <>
+            <Button type="button" variant="outline" onClick={backToList}>
+              <ArrowLeft />
+              กลับ
+            </Button>
+            <Button type="submit" form={formId} disabled={isPending || (isEdit && !isDirty)}>
+              <Save />
+              {isPending ? "กำลังบันทึก..." : "บันทึก"}
+            </Button>
+          </>
+        }
+      >
         <form
           id={formId}
           onSubmit={handleSubmit(onSubmit)}
@@ -358,7 +359,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
             </Button>
           </CardBody>
         </form>
-      </div>
+      </FormPage>
     </FormProvider>
   )
 }

@@ -7,9 +7,9 @@ import { ArrowLeft, Save } from "lucide-react"
 import { Controller, type FieldValues, type Path, type UseFormReturn } from "react-hook-form"
 import { toast } from "sonner"
 
-import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
 import { ErrorState } from "@/components/shared/error-state"
+import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { StatusSelect } from "@/components/shared/status-select"
 import { Button } from "@/components/ui/button"
@@ -68,28 +68,26 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     })
 
   return (
-    <div className="p-4">
-      <Header
-        title={actionText}
-        actionButton={
-          <>
-            <Button onClick={backToList} className="px-8" variant="outline">
-              <ArrowLeft />
-              กลับ
-            </Button>
-            <Button
-              type="submit"
-              className="px-8"
-              disabled={!isReady || !isDirty || isPending}
-              onClick={handleSubmit(onSubmit)}
-            >
-              <Save />
-              บันทึก
-            </Button>
-          </>
-        }
-      />
-
+    <FormPage
+      title={actionText}
+      actions={
+        <>
+          <Button onClick={backToList} className="px-8" variant="outline">
+            <ArrowLeft />
+            กลับ
+          </Button>
+          <Button
+            type="submit"
+            className="px-8"
+            disabled={!isReady || !isDirty || isPending}
+            onClick={handleSubmit(onSubmit)}
+          >
+            <Save />
+            บันทึก
+          </Button>
+        </>
+      }
+    >
       <CardBody
         title={title}
         action={
@@ -104,6 +102,6 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       >
         {isReady ? children : isFetching ? <FormSkeleton /> : <ErrorState onRetry={refetch} />}
       </CardBody>
-    </div>
+    </FormPage>
   )
 }

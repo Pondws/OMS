@@ -23,14 +23,25 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  bottomSheetOnMobile = false,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &
-  Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset"> & {
+    bottomSheetOnMobile?: boolean
+  }) {
   return (
     <MenuPrimitive.Portal>
+      {bottomSheetOnMobile && (
+        <MenuPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 md:hidden" />
+      )}
       <MenuPrimitive.Positioner
-        className="isolate z-50 outline-none"
+        className={cn(
+          "isolate z-50 outline-none",
+          // ต้องใช้ ! เพราะ Base UI กำหนดตำแหน่งใน style ของ element
+          bottomSheetOnMobile &&
+            "max-md:fixed! max-md:inset-x-0! max-md:top-auto! max-md:bottom-0! max-md:w-full! max-md:transform-none!",
+        )}
         align={align}
         alignOffset={alignOffset}
         side={side}
@@ -40,6 +51,8 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             "z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-sm bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95",
+            bottomSheetOnMobile &&
+              "max-md:max-h-[80svh] max-md:w-full max-md:rounded-t-xl max-md:rounded-b-none max-md:p-2 max-md:duration-200 max-md:**:data-[slot=dropdown-menu-item]:min-h-12 max-md:**:data-[slot=dropdown-menu-item]:gap-3 max-md:**:data-[slot=dropdown-menu-item]:px-3 max-md:**:data-[slot=dropdown-menu-label]:px-3 max-md:**:data-[slot=dropdown-menu-label]:py-2 max-md:data-open:slide-in-from-bottom-10! max-md:data-open:zoom-in-100! max-md:data-closed:slide-out-to-bottom-10! max-md:data-closed:zoom-out-100!",
             className,
           )}
           {...props}

@@ -8,9 +8,9 @@ import { ArrowLeft, Save, X } from "lucide-react"
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { Header } from "@/components/layout/header"
 import { Autocomplete } from "@/components/shared/autocomplete"
 import { CardBody } from "@/components/shared/card-body"
+import { FormPage } from "@/components/shared/form-page"
 import { FormTable } from "@/components/shared/form-table"
 import { ImageUpload } from "@/components/shared/image-upload"
 import { StatusSelect } from "@/components/shared/status-select"
@@ -102,28 +102,26 @@ export function ProductForm({ id }: { id?: string }) {
     useProductAttributes({ getValues, setValue })
 
   return (
-    <div className="p-4">
-      <Header
-        title={PRODUCT.text(isEdit ? "update" : "create")}
-        actionButton={
-          <>
-            <Button type="button" onClick={backToList} className="px-8" variant="outline">
-              <ArrowLeft />
-              กลับ
-            </Button>
-            <Button
-              type="submit"
-              form={formId}
-              className="px-8"
-              disabled={isPending || isUploading || (isEdit && !isDirty)}
-            >
-              <Save />
-              {isUploading ? "กำลังอัปโหลดรูป..." : isPending ? "กำลังบันทึก..." : "บันทึก"}
-            </Button>
-          </>
-        }
-      />
-
+    <FormPage
+      title={PRODUCT.text(isEdit ? "update" : "create")}
+      actions={
+        <>
+          <Button type="button" onClick={backToList} className="px-8" variant="outline">
+            <ArrowLeft />
+            กลับ
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            className="px-8"
+            disabled={isPending || isUploading || (isEdit && !isDirty)}
+          >
+            <Save />
+            {isUploading ? "กำลังอัปโหลดรูป..." : isPending ? "กำลังบันทึก..." : "บันทึก"}
+          </Button>
+        </>
+      }
+    >
       <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <CardBody
           title="ข้อมูลสินค้า"
@@ -405,6 +403,6 @@ export function ProductForm({ id }: { id?: string }) {
           </div>
         </CardBody>
       </form>
-    </div>
+    </FormPage>
   )
 }

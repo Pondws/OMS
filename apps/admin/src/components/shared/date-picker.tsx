@@ -64,9 +64,9 @@ export function DatePicker({
   }
 
   return (
-    <div className="flex">
+    <div className="flex max-[22rem]:flex-col max-[22rem]:gap-2">
       <FormSelect
-        className="w-36 justify-between font-normal border-r-0 rounded-r-none"
+        className="w-36 shrink-0 justify-between rounded-r-none border-r-0 font-normal max-md:w-32 max-[22rem]:w-full max-[22rem]:rounded-r-sm max-[22rem]:border-r"
         options={DATETYPE_OPTION}
         value={dateTypeValue}
         onChange={(value) => {
@@ -82,7 +82,7 @@ export function DatePicker({
             <Button
               variant="outline"
               id="date"
-              className="w-56 justify-between rounded-l-none font-normal"
+              className="w-56 justify-between rounded-l-none font-normal max-md:w-auto max-md:min-w-0 max-md:flex-1 max-[22rem]:flex-none max-[22rem]:rounded-l-sm"
             />
           }
         >

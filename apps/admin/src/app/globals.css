@@ -193,4 +193,11 @@
     /* topbar ติดด้านบน สิ่งที่เลื่อนมาโฟกัสต้องไม่ถูกบัง */
     scroll-padding-top: 3.5rem;
   }
+
+  /* ปุ่มของฟอร์มติดด้านล่างบนมือถือ */
+  @media (width < 48rem) {
+    html:has([data-slot="form-actions"]) {
+      scroll-padding-bottom: 5.5rem;
+    }
+  }
 }

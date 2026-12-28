@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 
 const SIZES = {
@@ -37,7 +38,7 @@ type Props = {
 
   side?: "right" | "left"
   size?: keyof typeof SIZES
-  /** false = กดส่วนอื่นของหน้าได้ระหว่างที่แผงเปิดอยู่ และไม่มีพื้นหลังสีเทา */
+  /** false = กดส่วนอื่นของหน้าได้ระหว่างที่แผงเปิดอยู่ และไม่มีพื้นหลังสีเทา (ไม่มีผลบนมือถือ) */
   modal?: boolean
   /** false = กดนอกแผงแล้วไม่ปิด (ใช้คู่กับ modal={false} เวลากดแถวอื่นในตารางแล้วอยากให้แผงเปลี่ยนตาม) */
   closeOnOutsideClick?: boolean
@@ -59,18 +60,25 @@ export function SideSheet({
   closeOnOutsideClick = true,
   className,
 }: Props) {
+  // บนมือถือแผงคลุมทั้งจอ โฟกัสต้องไม่หลุดไปหน้าที่มองไม่เห็น
+  const isModal = useIsMobile() || modal
+
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      modal={modal}
+      modal={isModal}
       disablePointerDismissal={!closeOnOutsideClick}
     >
       <SheetContent
         side={side}
-        className={cn("flex w-full flex-col gap-0 p-0", SIZES[size], className)}
+        className={cn(
+          "flex w-full flex-col gap-0 p-0 max-md:w-full! max-md:max-w-none! max-md:border-0!",
+          SIZES[size],
+          className,
+        )}
         // พื้นหลังคลุมทั้งจอ ถ้าไม่ซ่อนจะกดส่วนอื่นของหน้าไม่ได้
-        showOverlay={modal}
+        showOverlay={isModal}
       >
         <SheetHeader className="flex-row items-start gap-3 space-y-0 border-b p-5 pr-12 text-left">
           {media && <div className="shrink-0">{media}</div>}
