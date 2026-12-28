@@ -134,7 +134,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex gap-2">
           <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md" />
-          <div className="grid flex-1 text-left text-sm leading-tight">
+          <div className="grid flex-1 text-left text-sm">
             <span className="truncate font-semibold text-lg">ระบบจัดการออเดอร์</span>
           </div>
         </div>
@@ -247,7 +247,7 @@ export function AppSidebar() {
                   <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                 </Avatar>
 
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-left text-sm">
                   <span className="truncate font-medium">{data?.user?.name ?? null}</span>
                   <span className="truncate">{data?.user?.email ?? null}</span>
                 </div>
@@ -267,7 +267,7 @@ export function AppSidebar() {
                         <AvatarFallback className="rounded-lg">CN</AvatarFallback>
                       </Avatar>
 
-                      <div className="grid flex-1 text-left text-sm leading-tight">
+                      <div className="grid flex-1 text-left text-sm">
                         <span className="truncate font-medium">{data?.user?.name ?? null}</span>
                       </div>
                     </div>

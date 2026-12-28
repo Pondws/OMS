@@ -13,13 +13,7 @@ export const Helper = {
         return ["border-muted-foreground", "text-muted-foreground", "font-semibold"].join(" ")
 
       default:
-        return [
-          "border-input",
-          "bg-background",
-          "text-foreground",
-          "hover:bg-accent",
-          "focus:ring-ring/30",
-        ].join(" ")
+        return ["border-input", "bg-background", "text-foreground", "hover:bg-accent"].join(" ")
     }
   },
   createQueryString: (values: Record<string, unknown>) => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { Noto_Sans_Thai } from "next/font/google"
+import { IBM_Plex_Sans_Thai, Inter } from "next/font/google"
 import { useState } from "react"
 
 import "./globals.css"
@@ -11,9 +11,15 @@ import { Toaster } from "sonner"
 
 import { shouldRetry } from "@/lib/should-retry"
 
-const noto_sans = Noto_Sans_Thai({
-  variable: "--font-noto-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+})
+
+const ibmPlexSansThai = IBM_Plex_Sans_Thai({
+  variable: "--font-ibm-plex-sans-thai",
+  subsets: ["thai"],
+  weight: ["400", "500", "600", "700"],
 })
 
 export default function RootLayout({
@@ -26,8 +32,8 @@ export default function RootLayout({
   )
 
   return (
-    <html lang="en">
-      <body className={`${noto_sans.className}`}>
+    <html lang="th" className={`${inter.variable} ${ibmPlexSansThai.variable}`}>
+      <body>
         <QueryClientProvider client={queryClient}>
           {children}
           <ReactQueryDevtools initialIsOpen={false} />

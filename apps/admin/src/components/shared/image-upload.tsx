@@ -315,7 +315,7 @@ export function ImageUpload({
 
   const singleImage = !multiple ? value[0] : undefined
   const showDropZone = !multiple || maxFiles === undefined || maxFiles > 0
-  const labelClass = cn("text-sm font-medium leading-none", error && "text-destructive")
+  const labelClass = cn("text-sm font-medium", error && "text-destructive")
 
   return (
     <div data-slot="image-upload" className={cn("flex flex-col gap-2", className)}>
@@ -368,7 +368,7 @@ export function ImageUpload({
                       {index === 0 && primaryBadge && (
                         <span
                           className={cn(
-                            "pointer-events-none absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
+                            "pointer-events-none absolute left-1 top-1 rounded px-1.5 py-0.5 text-xs font-medium",
                             tone.badge,
                           )}
                         >
@@ -477,14 +477,12 @@ export function ImageUpload({
                     )}
                   </span>
                 </span>
-                <span className="font-medium leading-tight">
+                <span className="font-medium">
                   {uploading
                     ? uploadingLabel
                     : (placeholder ?? (multiple ? "Upload images" : "Upload an image"))}
                 </span>
-                {hint && (
-                  <span className="text-xs leading-tight text-muted-foreground">{hint}</span>
-                )}
+                {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
               </label>
             )}
 
