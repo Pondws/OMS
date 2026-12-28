@@ -1,6 +1,6 @@
 "use client"
 
-import { ProductTagForm } from "components"
+import { ProductTagForm } from "@/features/product-tag"
 import { useParams } from "next/navigation"
 
 export default function ProductTagEditPage() {

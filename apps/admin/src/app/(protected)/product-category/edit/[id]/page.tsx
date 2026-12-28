@@ -1,6 +1,6 @@
 "use client"
 
-import { ProductCategoryForm } from "components"
+import { ProductCategoryForm } from "@/features/product-category"
 import { useParams } from "next/navigation"
 
 export default function ProductCategoryEditPage() {
