@@ -19,7 +19,8 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
             alt=""
             width={36}
             height={36}
-            className="size-9 rounded-md object-cover"
+            // max-width: 100% ของ Tailwind ทำให้ตารางไม่นับความกว้างรูป ชื่อจึงล้นไปทับคอลัมน์ถัดไป
+            className="size-9 max-w-none rounded-md object-cover"
           />
         ) : (
           <div className="size-9 rounded-md bg-muted" />
