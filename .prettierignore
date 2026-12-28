@@ -1,0 +1,21 @@
+# เอกสารและไฟล์ที่เครื่องมืออื่นดูแล
+*.md
+package-lock.json
+skills-lock.json
+.agents
+.claude
+.windsurf
+
+# ไฟล์ที่ build หรือ generate
+node_modules
+.next
+out
+build
+dist
+coverage
+next-env.d.ts
+apps/api/generated
+apps/api/src/generated
+
+# migration ห้ามแก้
+apps/api/prisma/migrations
