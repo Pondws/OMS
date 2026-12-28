@@ -35,7 +35,7 @@ function ProductCategoryTableComp() {
       <Header
         title={PRODUCT_CATEGORY.name}
         actionButton={
-          <Button onClick={() => router.push(PRODUCT_CATEGORY.path("create"))} size="lg">
+          <Button onClick={() => router.push(PRODUCT_CATEGORY.path.create)} size="lg">
             <Plus />
             {PRODUCT_CATEGORY.text("create")}
           </Button>
@@ -53,7 +53,11 @@ function ProductCategoryTableComp() {
         }
       />
 
-      <DataTable columns={PRODUCT_CATEGORY.columns} {...tableProps} />
+      <DataTable
+        columns={PRODUCT_CATEGORY.columns}
+        {...tableProps}
+        onRowClick={(row) => router.push(PRODUCT_CATEGORY.path.edit(row.id))}
+      />
     </div>
   )
 }

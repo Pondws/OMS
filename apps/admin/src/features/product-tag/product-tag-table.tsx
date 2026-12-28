@@ -27,14 +27,18 @@ function ProductTagTableComp() {
       <Header
         title={PRODUCT_TAG.name}
         actionButton={
-          <Button onClick={() => router.push(PRODUCT_TAG.path("create"))} size="lg">
+          <Button onClick={() => router.push(PRODUCT_TAG.path.create)} size="lg">
             <Plus />
             {PRODUCT_TAG.text("create")}
           </Button>
         }
       />
 
-      <DataTable columns={PRODUCT_TAG.columns} {...tableProps} />
+      <DataTable
+        columns={PRODUCT_TAG.columns}
+        {...tableProps}
+        onRowClick={(row) => router.push(PRODUCT_TAG.path.edit(row.id))}
+      />
     </div>
   )
 }
