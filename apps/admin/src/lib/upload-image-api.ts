@@ -7,6 +7,8 @@ export const uploadImageApi = async (folder: string, files: File[]) => {
 
   const res = await apiClient.post("/upload-image", form, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60_000,
+    timeoutErrorMessage: "อัปโหลดนานเกินไป กรุณาลองใหม่",
   })
   return res.data.data
 }

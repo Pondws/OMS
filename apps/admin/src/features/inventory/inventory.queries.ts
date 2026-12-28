@@ -24,5 +24,9 @@ export function useAdjustInventory() {
   return useMutation({
     mutationFn: inventoryApi.adjust,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all }),
+    // API อาจปรับสต็อกไปแล้วแม้จะหมดเวลา ไม่รอโหลดเสร็จ เพื่อให้ข้อความ error ขึ้นทันที
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all })
+    },
   })
 }

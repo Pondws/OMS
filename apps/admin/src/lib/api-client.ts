@@ -3,6 +3,11 @@ import axios from "axios"
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BACKEND_URL,
   withCredentials: true,
+  timeout: 15_000,
+  // API อาจบันทึกไปแล้วแม้หน้าเว็บจะเลิกรอ
+  timeoutErrorMessage: "หมดเวลารอ ข้อมูลอาจถูกบันทึกแล้ว กรุณาตรวจสอบก่อนลองใหม่",
+  // ถ้าไม่เปิด axios จะใช้ ECONNABORTED ซึ่งซ้ำกับ request ที่ถูกยกเลิก
+  transitional: { ...axios.defaults.transitional, clarifyTimeoutError: true },
 })
 
 // session หมดอายุ: โหลดหน้าใหม่ทั้งหน้าเพื่อล้างข้อมูลที่ cache ไว้ด้วย
