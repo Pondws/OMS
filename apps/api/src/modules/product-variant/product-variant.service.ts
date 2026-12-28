@@ -1,3 +1,4 @@
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
@@ -97,6 +98,7 @@ const productVariantService = {
         },
       },
     })
+    if (!result) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
 
     return result
   },

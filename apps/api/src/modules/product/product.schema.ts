@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
 
 const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
 const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
@@ -43,7 +44,11 @@ const skuSchema = z
     sku: z.string().trim().min(1, "กรอกรหัส SKU").max(64),
     price: moneySchema,
     compareAtPrice: moneySchema.nullable().optional(),
-    initialStock: z.number().int().min(0, "สต็อกต้องไม่ติดลบ"),
+    initialStock: z
+      .number()
+      .int()
+      .min(0, "สต็อกต้องไม่ติดลบ")
+      .max(MAX_STOCK_QUANTITY, "สต็อกต้องไม่เกิน 1,000,000"),
     status: statusSchema.default("ACTIVE"),
     weightGrams: z.number().int().positive().max(50_000).nullable().optional(),
     lengthCm: cmSchema,

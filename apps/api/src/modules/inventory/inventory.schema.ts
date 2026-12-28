@@ -2,6 +2,7 @@ import { z } from "zod"
 import { listQuerySchema } from "../../shard/schemas/list-query"
 
 export const LOW_STOCK_THRESHOLD = 5
+export const MAX_STOCK_QUANTITY = 1_000_000
 export const STOCK_STATUSES = ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"] as const
 
 export const getInventoryQuerySchema = listQuerySchema.extend({
@@ -13,7 +14,7 @@ export const adjustmentStock = z
   .object({
     skuId: z.uuid(),
     type: z.enum(["RESTOCK", "DAMAGED", "COUNT"]),
-    quantity: z.number().int().min(0).max(1_000_000),
+    quantity: z.number().int().min(0).max(MAX_STOCK_QUANTITY),
     note: z.string().trim().max(500).optional(),
   })
   .refine((v) => v.type === "COUNT" || v.quantity > 0, {

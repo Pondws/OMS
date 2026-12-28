@@ -1,0 +1,48 @@
+import { Prisma, StockMovementReason } from "../../../generated/prisma/client"
+import { AppError } from "../../errors/app-error"
+import { movementSelect } from "./inventory.select"
+
+export type StockChange = {
+  skuId: string
+  reason: StockMovementReason
+  /** จำนวนที่เปลี่ยน หรือฟังก์ชันที่คำนวณจากสต็อกจริงหลังล็อกแถวแล้ว */
+  delta: number | ((currentStock: number) => number)
+  note?: string | null
+  userId?: string | null
+}
+
+/** ปรับสต็อกพร้อมบันทึกประวัติ ต้องเรียกใน transaction */
+export const changeStock = async (tx: Prisma.TransactionClient, change: StockChange) => {
+  const [sku] = await tx.$queryRaw<{ stock: number; deletedAt: Date | null }[]>`
+    SELECT s."stock", p."deletedAt"
+    FROM "ProductSku" s
+    JOIN "Product" p ON p."id" = s."productId"
+    WHERE s."id" = ${change.skuId}::uuid
+    FOR UPDATE OF s
+  `
+  if (!sku || sku.deletedAt) throw new AppError(404, "ไม่พบ SKU นี้")
+
+  const delta = typeof change.delta === "function" ? change.delta(sku.stock) : change.delta
+  const stockAfter = sku.stock + delta
+
+  if (delta === 0) throw new AppError(409, "จำนวนที่นับได้ตรงกับระบบอยู่แล้ว ไม่ต้องปรับ")
+  if (stockAfter < 0) throw new AppError(409, `สต็อกมีแค่ ${sku.stock} ชิ้น ลดได้ไม่เกินนี้`)
+
+  await tx.productSku.update({
+    where: { id: change.skuId },
+    data: { stock: stockAfter },
+  })
+  const movement = await tx.stockMovement.create({
+    data: {
+      skuId: change.skuId,
+      delta,
+      stockAfter,
+      reason: change.reason,
+      note: change.note || null,
+      createdById: change.userId ?? null,
+    },
+    select: movementSelect,
+  })
+
+  return { stock: stockAfter, movement }
+}

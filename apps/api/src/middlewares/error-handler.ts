@@ -1,6 +1,7 @@
 import { ErrorRequestHandler } from "express"
 import { ZodError } from "zod"
 import { AppError } from "../errors/app-error"
+import { toAppError } from "../errors/prisma-error"
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof ZodError) {
@@ -13,8 +14,14 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     })
   }
 
-  if (err instanceof AppError) {
-    return res.status(err.statusCode).json({ message: err.message })
+  // จาก express.json()
+  if (err?.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "รูปแบบ JSON ไม่ถูกต้อง" })
+  }
+
+  const appError = err instanceof AppError ? err : toAppError(err)
+  if (appError) {
+    return res.status(appError.statusCode).json({ message: appError.message })
   }
 
   console.error(err)

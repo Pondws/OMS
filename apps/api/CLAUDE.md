@@ -9,3 +9,4 @@
 - แก้สต็อกต้องอยู่ใน transaction ล็อกแถว และบันทึก `StockMovement` เสมอ
 - ราคาเป็น `Decimal` ห้ามคำนวณด้วย number
 - หลังแก้ `schema.prisma` ให้รัน `npx prisma generate`
+- เทสต์ใช้ฐานข้อมูล `oms_test` แยกจากของจริง ครั้งแรกหรือหลังมี migration ใหม่ ให้ผู้ใช้รัน `npm run test:db` ก่อน `npm test`

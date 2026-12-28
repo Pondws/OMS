@@ -1,3 +1,4 @@
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shard/schemas/get-search-options"
 import productTagSchema from "./product-tag.schema"
@@ -62,12 +63,15 @@ const productTagService = {
       },
     }
   },
-  getById: (id: string) => {
-    return prisma.productTag.findUnique({
+  getById: async (id: string) => {
+    const result = await prisma.productTag.findUnique({
       where: {
         id,
       },
     })
+    if (!result) throw new AppError(404, "ไม่พบแท็กนี้")
+
+    return result
   },
   getOptions: async (query: GetSearchOptions) => {
     const { search, limit = 10 } = query
