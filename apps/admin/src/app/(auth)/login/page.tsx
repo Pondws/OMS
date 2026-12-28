@@ -3,7 +3,7 @@
 import { Input, Button } from "components"
 import Image from "next/image"
 
-import image from "../../../../public/images/login-image.jpg"
+import image from "../../../../public/images/login-image.webp"
 import { useRouter } from "next/navigation"
 
 import { useForm } from "react-hook-form"
