@@ -4,7 +4,7 @@ import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
-import { MenuIcon, PanelLeftIcon, XIcon } from "lucide-react"
+import { PanelLeftIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -48,7 +48,7 @@ function SidebarProvider({ className, style, children, ...props }: React.Compone
   const isMobile = useIsMobile()
   const isTablet = useIsTablet()
   const [openMobile, setOpenMobile] = React.useState(false)
-  // ขยายจอพ้นขนาดมือถือแล้ว ต้องไม่เปิดเมนูเต็มจอค้างไว้ตอนย่อกลับ
+  // ขยายจอพ้นขนาดมือถือแล้ว ต้องไม่เปิดเมนูมือถือค้างไว้ตอนย่อกลับ
   if (openMobile && !isMobile) setOpenMobile(false)
 
   const savedOpen = React.useSyncExternalStore(
@@ -167,7 +167,7 @@ function SidebarBase({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="bg-sidebar p-0 text-sidebar-foreground data-[side=left]:w-full data-[side=left]:border-r-0 data-[side=left]:sm:max-w-none"
+          className="bg-sidebar p-0 text-sidebar-foreground data-[side=left]:w-72 data-[side=left]:max-w-[85vw]"
           showCloseButton={false}
           side={side}
         >
@@ -257,7 +257,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      {isMobile ? <MenuIcon /> : <PanelLeftIcon />}
+      <PanelLeftIcon />
       <span className="sr-only">เมนูหลัก</span>
     </Button>
   )
