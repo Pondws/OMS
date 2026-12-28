@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { Status } from "@/types/status-type"
@@ -34,7 +36,10 @@ export function RowMenu({ name, status, onEdit, onToggleStatus, onDelete }: Prop
         >
           <Ellipsis />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" bottomSheetOnMobile>
+          <DropdownMenuGroup className="md:hidden">
+            <DropdownMenuLabel className="wrap-anywhere">{name}</DropdownMenuLabel>
+          </DropdownMenuGroup>
           <DropdownMenuItem onClick={onEdit}>
             <Pencil />
             แก้ไข

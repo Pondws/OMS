@@ -97,7 +97,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
   })
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-1 flex-col gap-4" noValidate>
       <fieldset className="grid gap-2 sm:grid-cols-3" disabled={isPending}>
         <legend className="mb-2 text-sm font-medium">ประเภทการปรับ</legend>
         {TYPES.map((t) => (
@@ -160,7 +160,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
         </span>
       </div>
 
-      <div className="flex justify-end">
+      <div className="max-md:sticky max-md:-bottom-5 max-md:-mx-5 max-md:mt-auto max-md:-mb-5 max-md:border-t max-md:bg-popover max-md:p-4">
         <Button type="submit" className="w-full" disabled={delta === null || isPending}>
           {isPending ? "กำลังบันทึก..." : "บันทึก"}
         </Button>

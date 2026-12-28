@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
@@ -104,6 +105,7 @@ export function DataTable<TData extends RowData>({
   emptyAction,
   onRowClick,
 }: DataTableProps<TData>) {
+  const isMobile = useIsMobile()
   const table = useTable({ features, data, columns })
 
   const rows = table.getRowModel().rows
@@ -272,23 +274,29 @@ export function DataTable<TData extends RowData>({
                   />
                 </PaginationItem>
 
-                {getPageItems(page, totalPages).map((item) =>
-                  typeof item === "number" ? (
-                    <PaginationItem key={item}>
-                      <PaginationLink
-                        href="#"
-                        isActive={item === page}
-                        aria-label={`หน้า ${item}`}
-                        onClick={goTo(item)}
-                      >
-                        {item}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ) : (
-                    <PaginationItem key={item}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  ),
+                {isMobile ? (
+                  <PaginationItem className="px-2 text-sm tabular-nums">
+                    หน้า {page} / {totalPages}
+                  </PaginationItem>
+                ) : (
+                  getPageItems(page, totalPages).map((item) =>
+                    typeof item === "number" ? (
+                      <PaginationItem key={item}>
+                        <PaginationLink
+                          href="#"
+                          isActive={item === page}
+                          aria-label={`หน้า ${item}`}
+                          onClick={goTo(item)}
+                        >
+                          {item}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={item}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ),
+                  )
                 )}
 
                 <PaginationItem>
