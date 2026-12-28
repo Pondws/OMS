@@ -52,7 +52,11 @@ const skuSchema = z
     sku: z.string().trim().min(1, "กรอกรหัส SKU").max(64),
     price: z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"),
     compareAtPrice: z.union([z.string().trim().regex(MONEY, "รูปแบบราคาไม่ถูกต้อง"), z.literal("")]),
-    stock: z.number({ error: "กรอกจำนวน" }).int().min(0, "ต้องไม่ติดลบ"),
+    stock: z
+      .number({ error: "กรอกจำนวน" })
+      .int()
+      .min(0, "ต้องไม่ติดลบ")
+      .max(1_000_000, "ต้องไม่เกิน 1,000,000"),
     weightGrams: z.number().int().positive("ต้องมากกว่า 0").max(50_000).nullable(),
     status: z.enum(["ACTIVE", "INACTIVE"]),
   })

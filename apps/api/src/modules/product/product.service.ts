@@ -1,4 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client"
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { ProductBody } from "./product.schema"
 
@@ -40,17 +41,17 @@ const toProductResponse = (p: ProductWithRelations) => ({
 })
 
 export const assertReferences = async (body: ProductBody) => {
-  const categoryId = prisma.productCategory.findUnique({
+  const category = await prisma.productCategory.findUnique({
     where: { id: body.categoryId },
     select: { id: true },
   })
-  if (!categoryId) throw new Error("ไม่พบหมวดหมู่นี้")
+  if (!category) throw new AppError(400, "ไม่พบหมวดหมู่นี้")
 
   if (body.tagIds.length) {
     const found = await prisma.productTag.count({
       where: { id: { in: body.tagIds } },
     })
-    if (found !== body.tagIds.length) throw new Error("มีแท็กที่ไม่มีอยู่จริง")
+    if (found !== body.tagIds.length) throw new AppError(400, "มีแท็กที่ไม่มีอยู่จริง")
   }
 
   if (body.options.length) {
@@ -65,23 +66,23 @@ export const assertReferences = async (body: ProductBody) => {
 
     for (const o of body.options) {
       const allowed = valuesOf.get(o.productVariantId)
-      if (!allowed) throw new Error("มีตัวเลือกสินค้าที่ไม่มีอยู่จริง หรือถูกปิดใช้งาน")
+      if (!allowed) throw new AppError(400, "มีตัวเลือกสินค้าที่ไม่มีอยู่จริง หรือถูกปิดใช้งาน")
       if (!o.variantIds.every((id) => allowed.has(id))) {
-        throw new Error("มีค่าที่ไม่ได้อยู่ในตัวเลือกนี้")
+        throw new AppError(400, "มีค่าที่ไม่ได้อยู่ในตัวเลือกนี้")
       }
     }
   }
 }
 
 const productService = {
-  create: async (body: ProductBody) => {
+  create: async (userId: string, body: ProductBody) => {
     await assertReferences(body)
 
     const groups = body.imageGroups.filter((g) => g.images.length > 0)
 
     const urls = [...body.images, ...groups.flatMap((g) => g.images)].map((i) => i.url)
     const taken = await prisma.productImage.count({ where: { url: { in: urls } } })
-    if (taken > 0) throw new Error("มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่")
+    if (taken > 0) throw new AppError(409, "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่")
 
     const product = await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
@@ -121,7 +122,19 @@ const productService = {
             })),
           },
         },
-        select: { id: true },
+        select: { id: true, skus: { select: { id: true, stock: true } } },
+      })
+
+      await tx.stockMovement.createMany({
+        data: created.skus
+          .filter((s) => s.stock > 0)
+          .map((s) => ({
+            skuId: s.id,
+            delta: s.stock,
+            stockAfter: s.stock,
+            reason: "INITIAL" as const,
+            createdById: userId,
+          })),
       })
 
       for (const g of groups) {

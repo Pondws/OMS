@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto"
+import request from "supertest"
+import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import app from "../src/app"
+import { createCategory, createSku, login, prisma, resetShop } from "./helpers/db"
+
+let agent: Awaited<ReturnType<typeof login>>["agent"]
+
+beforeAll(async () => {
+  ;({ agent } = await login())
+})
+beforeEach(resetShop)
+
+describe("ไม่ได้ล็อกอิน", () => {
+  it.each([
+    ["get", "/inventory"],
+    ["post", "/inventory/adjustments"],
+    ["post", "/products"],
+    ["get", "/product-categories"],
+    ["get", "/product-tags"],
+    ["get", "/product-variants"],
+    ["post", "/upload-image"],
+  ] as const)("%s %s ตอบ 401", async (method, path) => {
+    await request(app)[method](path).expect(401)
+  })
+})
+
+describe.each(["/product-categories", "/product-tags"])("%s", (path) => {
+  it("ชื่อซ้ำตอบ 409 ทั้งตอนสร้างและแก้ไข", async () => {
+    await agent.post(path).send({ name: "ก" }).expect(201)
+    const other = await agent.post(path).send({ name: "ข" }).expect(201)
+
+    const created = await agent.post(path).send({ name: "ก" })
+    expect(created.status).toBe(409)
+    expect(created.body.message).toBe("ชื่อนี้ถูกใช้แล้ว")
+
+    await agent.put(`${path}/${other.body.data.id}`).send({ name: "ก" }).expect(409)
+  })
+
+  it("ไม่พบรายการตอบ 404 ทั้งดู แก้ไข และลบ", async () => {
+    const url = `${path}/${randomUUID()}`
+    await agent.get(url).expect(404)
+    await agent.put(url).send({ name: "ก" }).expect(404)
+    await agent.delete(url).expect(404)
+  })
+
+  it("ข้อมูลไม่ครบตอบ 400", async () => {
+    await agent.post(path).send({}).expect(400)
+  })
+})
+
+describe("/product-variants", () => {
+  it("ชื่อซ้ำตอบ 409 และไม่พบรายการตอบ 404", async () => {
+    const body = { name: "ขนาด", options: [{ name: "1 ปอนด์", colorHex: null }] }
+    await agent.post("/product-variants").send(body).expect(201)
+    await agent.post("/product-variants").send(body).expect(409)
+    await agent.get(`/product-variants/${randomUUID()}`).expect(404)
+  })
+})
+
+describe("DELETE /product-categories/:id", () => {
+  it("ยังมีสินค้าอยู่ตอบ 409 และไม่ลบ", async () => {
+    await createSku(1)
+    const category = await prisma.productCategory.findFirstOrThrow()
+
+    const res = await agent.delete(`/product-categories/${category.id}`)
+
+    expect(res.status).toBe(409)
+    expect(res.body.message).toBe("ยังมีสินค้าใช้หมวดหมู่นี้อยู่")
+    expect(await prisma.productCategory.count()).toBe(1)
+  })
+
+  it("ไม่มีสินค้าแล้วลบได้", async () => {
+    const category = await createCategory()
+    await agent.delete(`/product-categories/${category.id}`).expect(200)
+    expect(await prisma.productCategory.count()).toBe(0)
+  })
+})
+
+it("JSON ผิดรูปแบบตอบ 400", async () => {
+  const res = await agent
+    .post("/product-tags")
+    .set("Content-Type", "application/json")
+    .send('{"name":')
+  expect(res.status).toBe(400)
+  expect(res.body.message).toBe("รูปแบบ JSON ไม่ถูกต้อง")
+})

@@ -1,0 +1,79 @@
+import { randomUUID } from "node:crypto"
+import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { createSku, login, prisma, resetShop } from "./helpers/db"
+
+let agent: Awaited<ReturnType<typeof login>>["agent"]
+let userId: string
+
+beforeAll(async () => {
+  ;({ agent, userId } = await login())
+})
+beforeEach(resetShop)
+
+const adjust = (body: Record<string, unknown>) => agent.post("/inventory/adjustments").send(body)
+
+describe("POST /inventory/adjustments", () => {
+  it.each([
+    ["RESTOCK", 5, 15, 5, "RESTOCK"],
+    ["DAMAGED", 4, 6, -4, "DAMAGED"],
+    ["COUNT", 7, 7, -3, "COUNT_CORRECTION"],
+  ])("%s ปรับสต็อกและบันทึกประวัติ", async (type, quantity, stock, delta, reason) => {
+    const sku = await createSku(10)
+
+    const res = await adjust({ skuId: sku.id, type, quantity, note: "ทดสอบ" })
+
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ skuId: sku.id, stock, stockStatus: "IN_STOCK" })
+    expect(await prisma.productSku.findUnique({ where: { id: sku.id } })).toMatchObject({ stock })
+    expect(await prisma.stockMovement.findMany()).toMatchObject([
+      { skuId: sku.id, delta, stockAfter: stock, reason, note: "ทดสอบ", createdById: userId },
+    ])
+  })
+
+  it.each([
+    ["ลดเกินที่มี", "DAMAGED", 11],
+    ["นับได้เท่าเดิม", "COUNT", 10],
+  ])("%sตอบ 409 และสต็อกไม่เปลี่ยน", async (_label, type, quantity) => {
+    const sku = await createSku(10)
+
+    const res = await adjust({ skuId: sku.id, type, quantity })
+
+    expect(res.status).toBe(409)
+    expect(res.body.message).toContain(type === "COUNT" ? "ตรงกับระบบอยู่แล้ว" : "สต็อกมีแค่ 10")
+    expect((await prisma.productSku.findUnique({ where: { id: sku.id } }))?.stock).toBe(10)
+    expect(await prisma.stockMovement.count()).toBe(0)
+  })
+
+  it("ปรับพร้อมกันหลายครั้งแล้วยอดไม่หาย", async () => {
+    const sku = await createSku(0)
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => adjust({ skuId: sku.id, type: "RESTOCK", quantity: 1 })),
+    )
+    expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201, 201])
+    expect((await prisma.productSku.findUnique({ where: { id: sku.id } }))?.stock).toBe(5)
+  })
+
+  it("ไม่พบ SKU ตอบ 404", async () => {
+    const res = await adjust({ skuId: randomUUID(), type: "RESTOCK", quantity: 1 })
+    expect(res.status).toBe(404)
+  })
+})
+
+describe("GET /inventory", () => {
+  it("เรียงสินค้าใหม่สุดก่อน แล้วตามรหัส SKU", async () => {
+    const old = new Date("2026-01-01")
+    const recent = new Date("2026-02-01")
+    await createSku(1, "B", old)
+    await createSku(1, "C", recent)
+    await createSku(1, "A", old)
+
+    const pages = await Promise.all(
+      [1, 2, 3].map((page) => agent.get("/inventory").query({ page, limit: 1 })),
+    )
+    expect(pages.map((p) => p.body.data[0].sku)).toEqual(["C", "A", "B"])
+  })
+
+  it("ไม่พบ SKU ตอบ 404", async () => {
+    await agent.get(`/inventory/${randomUUID()}`).expect(404)
+  })
+})

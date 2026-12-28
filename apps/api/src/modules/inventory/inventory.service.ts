@@ -1,13 +1,9 @@
-import { StockMovementReason } from "../../../generated/prisma/client"
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { AdjustStock, GetInventory, LOW_STOCK_THRESHOLD } from "./inventory.schema"
-import {
-  inventoryDetailSelect,
-  InventoryRow,
-  inventorySelect,
-  movementSelect,
-} from "./inventory.select"
+import { inventoryDetailSelect, InventoryRow, inventorySelect } from "./inventory.select"
+import { changeStock, StockChange } from "./stock"
 
 const stockStatusOf = (stock: number) =>
   stock === 0 ? "OUT_OF_STOCK" : stock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK"
@@ -69,6 +65,8 @@ export const inventoryService = {
       prisma.productSku.findMany({
         where,
         select: inventorySelect,
+        // sku ไม่ซ้ำกัน ลำดับจึงแน่นอนทุกหน้า
+        orderBy: [{ product: { createdAt: "desc" } }, { sku: "asc" }],
         skip,
         take,
       }),
@@ -90,7 +88,7 @@ export const inventoryService = {
       select: inventoryDetailSelect,
     })
 
-    if (!data) throw new Error("ไม่พบ SKU นี้")
+    if (!data) throw new AppError(404, "ไม่พบ SKU นี้")
 
     return {
       ...toInventoryItem(data),
@@ -99,51 +97,17 @@ export const inventoryService = {
     }
   },
   adjust: async (userId: string, body: AdjustStock) => {
-    return prisma.$transaction(async (tx) => {
-      const [sku] = await tx.$queryRaw<{ stock: number; deletedAt: Date | null }[]>`
-        SELECT s."stock", p."deletedAt"
-        FROM "ProductSku" s
-        JOIN "Product" p ON p."id" = s."productId"
-        WHERE s."id" = ${body.skuId}::uuid
-        FOR UPDATE OF s
-      `
-      if (!sku || sku.deletedAt) throw new Error("ไม่พบ SKU นี้")
+    const changes = {
+      RESTOCK: { delta: body.quantity, reason: "RESTOCK" },
+      DAMAGED: { delta: -body.quantity, reason: "DAMAGED" },
+      // นับได้: ส่วนต่างจากสต็อกในฐานข้อมูล ไม่ใช้ตัวเลขที่หน้าจอเห็น (อาจเก่าแล้ว)
+      COUNT: { delta: (stock) => body.quantity - stock, reason: "COUNT_CORRECTION" },
+    } satisfies Record<AdjustStock["type"], Pick<StockChange, "delta" | "reason">>
 
-      const changes = {
-        RESTOCK: { delta: body.quantity, reason: "RESTOCK" },
-        DAMAGED: { delta: -body.quantity, reason: "DAMAGED" },
-        // นับได้: ส่วนต่างจากสต็อกในฐานข้อมูล ไม่ใช้ตัวเลขที่หน้าจอเห็น (อาจเก่าแล้ว)
-        COUNT: { delta: body.quantity - sku.stock, reason: "COUNT_CORRECTION" },
-      } satisfies Record<AdjustStock["type"], { delta: number; reason: StockMovementReason }>
+    const { stock, movement } = await prisma.$transaction((tx) =>
+      changeStock(tx, { skuId: body.skuId, note: body.note, userId, ...changes[body.type] }),
+    )
 
-      const { delta, reason } = changes[body.type]
-      const stockAfter = sku.stock + delta
-
-      if (delta === 0) throw new Error("จำนวนที่นับได้ตรงกับระบบอยู่แล้ว ไม่ต้องปรับ")
-      if (stockAfter < 0) throw new Error(`สต็อกมีแค่ ${sku.stock} ชิ้น ลดได้ไม่เกินนี้`)
-
-      await tx.productSku.update({
-        where: { id: body.skuId },
-        data: { stock: stockAfter },
-      })
-      const movement = await tx.stockMovement.create({
-        data: {
-          skuId: body.skuId,
-          delta,
-          stockAfter,
-          reason,
-          note: body.note || null,
-          createdById: userId,
-        },
-        select: movementSelect,
-      })
-
-      return {
-        skuId: body.skuId,
-        stock: stockAfter,
-        stockStatus: stockStatusOf(stockAfter),
-        movement,
-      }
-    })
+    return { skuId: body.skuId, stock, stockStatus: stockStatusOf(stock), movement }
   },
 }

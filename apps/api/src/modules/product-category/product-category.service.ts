@@ -1,3 +1,4 @@
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shard/schemas/get-search-options"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
@@ -66,6 +67,7 @@ const productCategoryService = {
         id,
       },
     })
+    if (!result) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
 
     return result
   },
@@ -110,6 +112,9 @@ const productCategoryService = {
     })
   },
   delete: async (id: string) => {
+    const products = await prisma.product.count({ where: { categoryId: id } })
+    if (products > 0) throw new AppError(409, "ยังมีสินค้าใช้หมวดหมู่นี้อยู่")
+
     const result = await prisma.productCategory.delete({
       where: {
         id,

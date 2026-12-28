@@ -5,7 +5,7 @@ import productService from "./product.service"
 
 const productController = {
   create: async (req: Request, res: Response) => {
-    const data = await productService.create(req.body)
+    const data = await productService.create(req.user!.id, req.body)
     res.status(201).json(data)
   },
   // getAll: async (req: Request, res: Response) => {
