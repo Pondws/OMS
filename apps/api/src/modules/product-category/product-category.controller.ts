@@ -23,6 +23,10 @@ export const productCategoryController = {
     const data = await productCategoryService.update(res.locals.params.id, req.body)
     res.json({ data })
   },
+  updateStatus: async (req: Request, res: Response) => {
+    const data = await productCategoryService.updateStatus(res.locals.params.id, req.body)
+    res.json({ data })
+  },
   delete: async (_req: Request, res: Response) => {
     await productCategoryService.delete(res.locals.params.id)
     res.status(204).end()

@@ -1,6 +1,7 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
+import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
@@ -126,9 +127,22 @@ export const productCategoryService = {
       data: payload,
     })
   },
+  updateStatus: (id: string, payload: UpdateStatus) => {
+    return prisma.productCategory.update({ where: { id }, data: payload })
+  },
   delete: async (id: string) => {
-    const products = await prisma.product.count({ where: { categoryId: id } })
-    if (products > 0) throw new AppError(409, "ยังมีสินค้าใช้หมวดหมู่นี้อยู่")
+    // สินค้าที่ลบแล้วยังอ้างถึงหมวดหมู่ในฐานข้อมูล จึงลบหมวดหมู่ไม่ได้เช่นกัน
+    const product = await prisma.product.findFirst({
+      where: { categoryId: id },
+      orderBy: { deletedAt: { sort: "asc", nulls: "first" } },
+      select: { deletedAt: true },
+    })
+    if (product) {
+      throw new AppError(
+        409,
+        product.deletedAt ? "ลบไม่ได้ เพราะยังมีสินค้าที่ลบไปแล้วผูกกับหมวดหมู่นี้" : "ยังมีสินค้าใช้หมวดหมู่นี้อยู่",
+      )
+    }
 
     const result = await prisma.productCategory.delete({
       where: {

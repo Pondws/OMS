@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest"
+
+import { defineModule } from "./define-module"
+import { getDeleteDialogText } from "./delete-dialog-text"
+
+const config = defineModule("แท็กสินค้า", "product-tag")
+const item = { name: "ขายดี", status: "ACTIVE" as const, productCount: 9 }
+
+describe("getDeleteDialogText", () => {
+  it.each([true, false])("ไม่มีสินค้าใช้ ลบได้ปกติ (canDetach=%s)", (canDetach) => {
+    const text = getDeleteDialogText(config, { ...item, productCount: 0 }, canDetach)
+    expect(text.title).toContain("ขายดี")
+    expect(text.deleteText).toBe("ลบแท็กสินค้า")
+  })
+
+  it("มีสินค้าใช้และหลุดได้ ปุ่มลบบอกจำนวน", () => {
+    const text = getDeleteDialogText(config, item, true)
+    expect(text.description).toContain("หลุดจากสินค้า 9 ชิ้น")
+    expect(text.deleteText).toBe("ลบจาก 9 สินค้า")
+  })
+
+  it("มีสินค้าใช้และหลุดไม่ได้ ไม่มีปุ่มลบ", () => {
+    const text = getDeleteDialogText(config, item, false)
+    expect(text.title).toBe('ลบ "ขายดี" ไม่ได้')
+    expect(text.deleteText).toBeUndefined()
+  })
+
+  it("ปิดใช้งานอยู่แล้ว ไม่แนะนำให้ปิดใช้งาน", () => {
+    const text = getDeleteDialogText(config, { ...item, status: "INACTIVE" }, true)
+    expect(text.description).not.toContain("ปิดใช้งาน")
+  })
+})

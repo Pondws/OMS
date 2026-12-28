@@ -1,9 +1,15 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
+import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
-import { CreateProductTag, GetProductTag, UpdateProductTag } from "./product-tag.schema"
+import {
+  CreateProductTag,
+  DeleteProductTag,
+  GetProductTag,
+  UpdateProductTag,
+} from "./product-tag.schema"
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
@@ -94,7 +100,17 @@ export const productTagService = {
       data: payload,
     })
   },
-  delete: (id: string) => {
+  updateStatus: (id: string, payload: UpdateStatus) => {
+    return prisma.productTag.update({ where: { id }, data: payload })
+  },
+  delete: async (id: string, { detach }: DeleteProductTag) => {
+    if (!detach) {
+      const products = await prisma.product.count({
+        where: { deletedAt: null, tags: { some: { id } } },
+      })
+      if (products > 0) throw new AppError(409, `มีสินค้า ${products} ชิ้นใช้แท็กนี้อยู่`)
+    }
+
     return prisma.productTag.delete({
       where: {
         id,

@@ -23,8 +23,12 @@ export const productTagController = {
     const data = await productTagService.update(res.locals.params.id, req.body)
     res.json({ data })
   },
+  updateStatus: async (req: Request, res: Response) => {
+    const data = await productTagService.updateStatus(res.locals.params.id, req.body)
+    res.json({ data })
+  },
   delete: async (_req: Request, res: Response) => {
-    await productTagService.delete(res.locals.params.id)
+    await productTagService.delete(res.locals.params.id, res.locals.query)
     res.status(204).end()
   },
 }

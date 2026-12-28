@@ -2,6 +2,7 @@ import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import type { PaginationType } from "@/types/pagination-type"
+import type { Status } from "@/types/status-type"
 
 import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
@@ -30,6 +31,35 @@ export function useSaveProductCategory(id?: string) {
       id ? productCategoryApi.update(id, data) : productCategoryApi.create(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.all }),
     // API อาจบันทึกไปแล้วแม้จะหมดเวลา ไม่ล้าง detail เพราะจะไปทับฟอร์มที่กำลังกรอก
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+    },
+  })
+}
+
+export function useSetProductCategoryStatus() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: Status }) =>
+      productCategoryApi.updateStatus(id, status),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.all }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+    },
+  })
+}
+
+export function useDeleteProductCategory() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id }: { id: string; detach: boolean }) => productCategoryApi.deleteById(id),
+    onSuccess: (_data, { id }) => {
+      queryClient.removeQueries({ queryKey: PRODUCT_CATEGORY.queryKey.detail(id) })
+      return queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+    },
+    // จำนวนสินค้าในตารางอาจเก่า หรือ API อาจลบไปแล้วแม้จะหมดเวลา
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
     },
