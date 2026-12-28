@@ -5,13 +5,13 @@ export namespace InventoryType {
   export type AdjustType = "RESTOCK" | "DAMAGED" | "COUNT"
 
   export interface Item {
-    id: string                 // skuId
+    id: string // skuId
     sku: string
     stock: number
     stockStatus: StockStatus
     status: Status
     product: { id: string; name: string; coverUrl: string | null }
-    variantLabel: string       // เช่น "ดำ / M" ถ้าไม่มีตัวเลือกเป็น ""
+    variantLabel: string // เช่น "ดำ / M" ถ้าไม่มีตัวเลือกเป็น ""
     lastMovedAt: string | null
   }
 

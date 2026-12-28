@@ -16,7 +16,11 @@ type Props = {
 }
 
 export function InventorySheet({ skuId, onClose }: Props) {
-  const { data: detail, isPending, isError } = useQuery({
+  const {
+    data: detail,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: INVENTORY.queryKey.detail(skuId ?? ""),
     queryFn: () => inventoryApi.getById(skuId!),
     enabled: !!skuId,
@@ -54,7 +58,9 @@ export function InventorySheet({ skuId, onClose }: Props) {
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-xs font-medium",
-              detail.status === "ACTIVE" ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground",
+              detail.status === "ACTIVE"
+                ? "bg-green-100 text-green-700"
+                : "bg-muted text-muted-foreground",
             )}
           >
             {detail.status === "ACTIVE" ? "เปิดขาย" : "ปิดขาย"}
@@ -63,7 +69,9 @@ export function InventorySheet({ skuId, onClose }: Props) {
       }
     >
       {isError && (
-        <p className="text-sm text-muted-foreground">SKU นี้อาจถูกลบไปแล้ว ลองปิดแผงแล้วเลือกใหม่จากตาราง</p>
+        <p className="text-sm text-muted-foreground">
+          SKU นี้อาจถูกลบไปแล้ว ลองปิดแผงแล้วเลือกใหม่จากตาราง
+        </p>
       )}
 
       {isPending && !isError && <p className="text-sm text-muted-foreground">กำลังโหลด...</p>}
@@ -79,7 +87,6 @@ export function InventorySheet({ skuId, onClose }: Props) {
           </div>
 
           <InventoryAdjustForm key={detail.id} skuId={detail.id} stock={detail.stock} />
-
 
           {/* <section className="border-t pt-4">
             <h3 className="mb-1 text-sm font-semibold">ล่าสุด</h3>

@@ -7,7 +7,7 @@ import { getSearchOptionsSchema } from "../../shard/schemas/get-search-options"
 const productCategoryController = {
   create: asyncHandler(async (req: Request, res: Response) => {
     const payload = productCategorySchema.create.parse(req.body)
-    
+
     const productCategory = await productCategoryService.create(payload)
 
     res.status(201).json({ data: productCategory })
@@ -37,21 +37,21 @@ const productCategoryController = {
     const { id } = productCategorySchema.params.parse(req.params)
 
     const payload = productCategorySchema.update.parse(req.body)
-    
+
     const result = await productCategoryService.update(id, payload)
 
     res.json({
       data: result,
-      message: "อัปเดตหมวดหมู่สินค้าเรียบร้อย"
+      message: "อัปเดตหมวดหมู่สินค้าเรียบร้อย",
     })
   }),
   delete: asyncHandler(async (req, res) => {
     const { id } = productCategorySchema.params.parse(req.params)
-    
+
     await productCategoryService.delete(id)
     res.json({
-      message: "ลบหมวดหมู่สินค้าเรียบร้อย"
-    }) 
+      message: "ลบหมวดหมู่สินค้าเรียบร้อย",
+    })
   }),
 }
 

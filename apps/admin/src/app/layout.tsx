@@ -2,9 +2,9 @@
 
 import { Noto_Sans_Thai } from "next/font/google"
 import "./globals.css"
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
-import { Toaster } from 'sonner'
+import { Toaster } from "sonner"
 
 const noto_sans = Noto_Sans_Thai({
   variable: "--font-noto-sans",
@@ -24,12 +24,9 @@ export default function RootLayout({
         <QueryClientProvider client={queryClient}>
           {children}
           <ReactQueryDevtools initialIsOpen={false} />
-          <Toaster
-            position="bottom-center"
-            richColors={true}
-          />
+          <Toaster position="bottom-center" richColors={true} />
         </QueryClientProvider>
       </body>
-    </html >
+    </html>
   )
 }

@@ -1,12 +1,12 @@
 import { GetSearchOptions, PaginationType, ProductVariantType } from "types"
-import { axios } from 'utils'
+import { axios } from "utils"
 
-const PREFIX_PRODUCT_VARIANT = '/product-variants'
+const PREFIX_PRODUCT_VARIANT = "/product-variants"
 
 export const productVariantApi = {
   getAll: async (params?: PaginationType) => {
     const res = await axios.get(PREFIX_PRODUCT_VARIANT, {
-      params
+      params,
     })
     return res?.data
   },

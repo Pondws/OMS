@@ -19,7 +19,7 @@ import { Plus } from "lucide-react"
 import {
   useForm,
   //  Controller,
-  useWatch
+  useWatch,
 } from "react-hook-form"
 // import { Helper } from "utils"
 // import { omitBy } from "lodash"
@@ -30,21 +30,15 @@ const defaultValues = {
   page: 1,
   limit: 10,
   dateType: "createdAt",
-  startDate: '',
-  endDate: '',
+  startDate: "",
+  endDate: "",
 }
 
 function ProductTableComp() {
   const router = useRouter()
-  const {
-    queryValues,
-    updateQuery
-  } = useTableQuery()
+  const { queryValues, updateQuery } = useTableQuery()
 
-  const {
-    control,
-    setValue,
-  } = useForm({
+  const { control, setValue } = useForm({
     defaultValues: {
       ...defaultValues,
       ...queryValues,
@@ -94,12 +88,9 @@ function ProductTableComp() {
       <Header
         title={PRODUCT.name}
         actionButton={
-          <Button
-            onClick={() => router.push(PRODUCT.path('create'))}
-            size='lg'
-          >
+          <Button onClick={() => router.push(PRODUCT.path("create"))} size="lg">
             <Plus />
-            {PRODUCT.text('create')}
+            {PRODUCT.text("create")}
           </Button>
         }
         filterBox={

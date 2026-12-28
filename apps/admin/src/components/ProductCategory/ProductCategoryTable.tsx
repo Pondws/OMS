@@ -1,14 +1,7 @@
 "use client"
 
 import { memo } from "react"
-import {
-  Button,
-  Header,
-  DatePicker,
-  DataTable,
-  Select,
-  Input
-} from "components"
+import { Button, Header, DatePicker, DataTable, Select, Input } from "components"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { productCategoryApi } from "apis"
@@ -26,22 +19,15 @@ const defaultValues = {
   page: 1,
   limit: 10,
   dateType: "createdAt",
-  startDate: '',
-  endDate: '',
+  startDate: "",
+  endDate: "",
 }
 
 function ProductCategoryTableComp() {
   const router = useRouter()
-  const {
-    queryValues,
-    updateQuery
-  } = useTableQuery()
+  const { queryValues, updateQuery } = useTableQuery()
 
-  const {
-    control,
-    register,
-    setValue,
-  } = useForm({
+  const { control, register, setValue } = useForm({
     defaultValues: {
       ...defaultValues,
       ...queryValues,
@@ -54,12 +40,10 @@ function ProductCategoryTableComp() {
 
   const apiValue = omitBy(value, Helper.omitEmptyField)
 
-  const {
-    data
-  } = useQuery({
-    queryKey: ['product-category', apiValue],
+  const { data } = useQuery({
+    queryKey: ["product-category", apiValue],
 
-    queryFn: () => productCategoryApi.getAll(apiValue)
+    queryFn: () => productCategoryApi.getAll(apiValue),
   })
 
   const rows = data?.data ?? []
@@ -91,12 +75,9 @@ function ProductCategoryTableComp() {
       <Header
         title={PRODUCT_CATEGORY.name}
         actionButton={
-          <Button
-            onClick={() => router.push(PRODUCT_CATEGORY.path('create'))}
-            size='lg'
-          >
+          <Button onClick={() => router.push(PRODUCT_CATEGORY.path("create"))} size="lg">
             <Plus />
-            {PRODUCT_CATEGORY.text('create')}
+            {PRODUCT_CATEGORY.text("create")}
           </Button>
         }
         filterBox={
@@ -149,18 +130,17 @@ function ProductCategoryTableComp() {
       />
 
       {/* <div className="min-h-0 flex-1"> */}
-        <DataTable
-          columns={PRODUCT_CATEGORY.columns}
-          data={rows}
-          page={value?.page ?? defaultValues.page}
-          limit={value?.limit ?? defaultValues.limit}
-          total={total}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          onLimitChange={handleLimitChange}
-        />
+      <DataTable
+        columns={PRODUCT_CATEGORY.columns}
+        data={rows}
+        page={value?.page ?? defaultValues.page}
+        limit={value?.limit ?? defaultValues.limit}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        onLimitChange={handleLimitChange}
+      />
       {/* </div> */}
-
     </div>
   )
 }

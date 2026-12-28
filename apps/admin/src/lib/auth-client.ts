@@ -5,5 +5,5 @@ export const authClient = createAuthClient({
   fetchOptions: {
     throw: true,
     timeout: 5000,
-  }
+  },
 })

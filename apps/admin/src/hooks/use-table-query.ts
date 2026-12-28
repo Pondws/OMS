@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { Helper } from "utils";
+import { useRouter, useSearchParams } from "next/navigation"
+import { Helper } from "utils"
 
 export function useTableQuery() {
   const router = useRouter()
@@ -12,10 +12,8 @@ export function useTableQuery() {
     ...Object.fromEntries(
       Array.from(searchParams.entries()).map(([key, value]) => [
         key,
-        key === "page" || key === "limit"
-          ? Number(value)
-          : value,
-      ])
+        key === "page" || key === "limit" ? Number(value) : value,
+      ]),
     ),
   }
 
@@ -35,6 +33,6 @@ export function useTableQuery() {
 
   return {
     queryValues,
-    updateQuery
+    updateQuery,
   }
 }

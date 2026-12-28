@@ -3,4 +3,4 @@ export namespace AuthType {
     email: string
     password: string
   }
-} 
+}

@@ -4,16 +4,12 @@ import {
   CreateProductVariant,
   GetProductVariant,
   // UpdateProductCategory,
-  GetProductVariantOptions
+  GetProductVariantOptions,
 } from "./product-variant.type"
 
 const productVariantService = {
   create: (payload: CreateProductVariant) => {
-    const {
-      name,
-      status,
-      options
-    } = payload
+    const { name, status, options } = payload
 
     const result = prisma.productVariant.create({
       data: {
@@ -21,37 +17,27 @@ const productVariantService = {
         status,
         variants: options
           ? {
-            create: options.map((variant, index) => (
-              {
+              create: options.map((variant, index) => ({
                 name: variant.name,
                 colorHex: variant.colorHex || null,
-                sortOrder: index + 1
-              }
-            ))
-          }
-          : undefined
+                sortOrder: index + 1,
+              })),
+            }
+          : undefined,
       },
       include: {
         variants: {
           orderBy: {
-            sortOrder: "asc"
-          }
-        }
-      }
+            sortOrder: "asc",
+          },
+        },
+      },
     })
 
     return result
   },
   getAll: async (query: GetProductVariant) => {
-    const {
-      page,
-      limit,
-      dateType,
-      startDate,
-      endDate,
-      name,
-      status
-    } = query
+    const { page, limit, dateType, startDate, endDate, name, status } = query
 
     const { skip, take } = getPagination(page, limit)
 
@@ -59,23 +45,22 @@ const productVariantService = {
       ...(name && {
         name: {
           contains: name,
-          mode: "insensitive" as const
-        }
+          mode: "insensitive" as const,
+        },
       }),
 
       ...(status && {
-        status
+        status,
       }),
 
       ...(startDate && endDate
         ? {
-          [dateType]: {
-            gte: startDate,
-            lte: endDate
+            [dateType]: {
+              gte: startDate,
+              lte: endDate,
+            },
           }
-        }
-        : {}
-      )
+        : {}),
     }
 
     const [data, total] = await Promise.all([
@@ -84,18 +69,18 @@ const productVariantService = {
         skip,
         take,
         orderBy: {
-          [dateType]: "desc"
-        }
+          [dateType]: "desc",
+        },
       }),
 
       prisma.productVariant.count({
-        where
-      })
+        where,
+      }),
     ])
 
     return {
       data,
-      meta: getPaginationMeta(page, limit, total)
+      meta: getPaginationMeta(page, limit, total),
     }
   },
   getById: async (id: string) => {
@@ -106,10 +91,10 @@ const productVariantService = {
       include: {
         variants: {
           orderBy: {
-            sortOrder: "asc"
-          }
-        }
-      }
+            sortOrder: "asc",
+          },
+        },
+      },
     })
 
     return result
@@ -122,13 +107,12 @@ const productVariantService = {
         status: "ACTIVE",
         ...(search
           ? {
-            name: {
-              contains: search,
-              mode: "insensitive"
+              name: {
+                contains: search,
+                mode: "insensitive",
+              },
             }
-          }
-          : {}
-        )
+          : {}),
       },
       select: {
         id: true,
@@ -137,19 +121,19 @@ const productVariantService = {
           select: {
             id: true,
             name: true,
-            colorHex: true
+            colorHex: true,
           },
-          orderBy: { sortOrder: "asc" }
-        }
+          orderBy: { sortOrder: "asc" },
+        },
       },
-      orderBy: { name: "asc", },
-      take: 10
+      orderBy: { name: "asc" },
+      take: 10,
     })
 
     const result = options.map((item) => ({
       value: item.id,
       label: item.name,
-      data: item
+      data: item,
     }))
 
     return result

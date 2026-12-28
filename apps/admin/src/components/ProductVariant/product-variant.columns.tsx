@@ -62,8 +62,15 @@ export function OptionValuesPreview({
     <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((o) =>
         type === "CIRCLE" ? (
-          <span key={o.id} className="inline-flex items-center gap-1.5 rounded-full border py-0.5 pr-2 pl-0.5 text-xs">
-            <span className="size-4 rounded-full border border-black/15" style={{ backgroundColor: Helper.safeHex(o.colorHex) }} aria-hidden />
+          <span
+            key={o.id}
+            className="inline-flex items-center gap-1.5 rounded-full border py-0.5 pr-2 pl-0.5 text-xs"
+          >
+            <span
+              className="size-4 rounded-full border border-black/15"
+              style={{ backgroundColor: Helper.safeHex(o.colorHex) }}
+              aria-hidden
+            />
             {o.name}
           </span>
         ) : (
@@ -79,9 +86,13 @@ export function OptionValuesPreview({
 
 function StatusBadge({ status }: { status: Row["status"] }) {
   return status === "ACTIVE" ? (
-    <span className="rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">เปิดใช้งาน</span>
+    <span className="rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+      เปิดใช้งาน
+    </span>
   ) : (
-    <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">ปิดใช้งาน</span>
+    <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+      ปิดใช้งาน
+    </span>
   )
 }
 
@@ -104,7 +115,11 @@ function RowActions({ row }: { row: Row }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" className="size-8 p-0" aria-label={`จัดการ ${row.name}`} />}>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" className="size-8 p-0" aria-label={`จัดการ ${row.name}`} />
+          }
+        >
           <EllipsisVertical />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

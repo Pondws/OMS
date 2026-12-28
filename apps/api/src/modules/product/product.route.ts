@@ -5,7 +5,7 @@ import { productBodySchema } from "./product.schema"
 
 const router = Router()
 
-router.post("/",  validate({ body: productBodySchema }), productController.create)
+router.post("/", validate({ body: productBodySchema }), productController.create)
 // router.post("/", validate({ body: productBodySchema }), productController.create)
 // router.get("/", authorization, productController.getAll)
 // router.get("/options", authorization, productController.getOptions)

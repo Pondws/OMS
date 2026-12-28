@@ -1,7 +1,7 @@
-import { ALERT_TEXT } from 'consts'
-import { AlertTextType, ProductTagType } from 'types'
+import { ALERT_TEXT } from "consts"
+import { AlertTextType, ProductTagType } from "types"
 import { ColumnDef, createColumnHelper } from "@tanstack/react-table"
-import { format } from 'date-fns'
+import { format } from "date-fns"
 // import {
 //   DropdownMenu,
 //   DropdownMenuContent,
@@ -13,42 +13,37 @@ import { format } from 'date-fns'
 // import { EllipsisVertical, SquarePen, Trash } from "lucide-react"
 import { type DataTableFeatures } from "components"
 
-
-const defaultName = 'หมวดหมู่สินค้า'
-const defaultPath = 'product-category'
+const defaultName = "หมวดหมู่สินค้า"
+const defaultPath = "product-category"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const columnHelper = createColumnHelper<DataTableFeatures, any>()
 
 export const PRODUCT_CATEGORY = {
   name: defaultName,
-  text: (
-    action: AlertTextType.ActionProps,
-    status?: AlertTextType.StatusProps
-  ) =>
+  text: (action: AlertTextType.ActionProps, status?: AlertTextType.StatusProps) =>
     status
       ? `${ALERT_TEXT.action[action]}${defaultName}${ALERT_TEXT.status[status]}`
       : `${ALERT_TEXT.action[action]}${defaultName}`,
-  path: (
-    action?: AlertTextType.PathProps
-  ) => action ? `/${defaultPath}/${action}` : `/${defaultPath}`,
+  path: (action?: AlertTextType.PathProps) =>
+    action ? `/${defaultPath}/${action}` : `/${defaultPath}`,
   columns: columnHelper.columns([
     columnHelper.accessor("name", {
       header: "ชื่อหมวดหมู่สินค้า",
     }),
     columnHelper.accessor("createdAt", {
       header: "วันที่สร้าง",
-      cell: info => {
+      cell: (info) => {
         const { updatedAt } = info.row.original
-        return updatedAt ? format(updatedAt, 'dd/MM/yyyy') : '-'
+        return updatedAt ? format(updatedAt, "dd/MM/yyyy") : "-"
       },
     }),
     columnHelper.accessor("updatedAt", {
       header: "วันที่อัปเดต",
-      cell: info => {
+      cell: (info) => {
         const { updatedAt } = info.row.original
-        return updatedAt ? format(updatedAt, 'dd/MM/yyyy') : '-'
+        return updatedAt ? format(updatedAt, "dd/MM/yyyy") : "-"
       },
     }),
-  ])
-} 
+  ]),
+}

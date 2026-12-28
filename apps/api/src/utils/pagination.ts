@@ -5,11 +5,7 @@ const getPagination = (page: number, limit: number) => {
   }
 }
 
-const getPaginationMeta = (
-  page: number,
-  limit: number,
-  total: number,
-) => {
+const getPaginationMeta = (page: number, limit: number, total: number) => {
   return {
     page,
     limit,
@@ -18,7 +14,4 @@ const getPaginationMeta = (
   }
 }
 
-export {
-  getPagination,
-  getPaginationMeta,
-}
+export { getPagination, getPaginationMeta }

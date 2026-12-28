@@ -14,15 +14,7 @@ const productCategoryService = {
     })
   },
   getAll: async (query: GetProductCategory) => {
-    const {
-      page,
-      limit,
-      dateType,
-      startDate,
-      endDate,
-      name,
-      status
-    } = query
+    const { page, limit, dateType, startDate, endDate, name, status } = query
 
     const { skip, take } = getPagination(page, limit)
 
@@ -30,23 +22,22 @@ const productCategoryService = {
       ...(name && {
         name: {
           contains: name,
-          mode: "insensitive" as const
-        }
+          mode: "insensitive" as const,
+        },
       }),
 
       ...(status && {
-        status
+        status,
       }),
 
       ...(startDate && endDate
         ? {
-          [dateType]: {
-            gte: startDate,
-            lte: endDate
+            [dateType]: {
+              gte: startDate,
+              lte: endDate,
+            },
           }
-        }
-        : {}
-      )
+        : {}),
     }
 
     const [data, total] = await Promise.all([
@@ -55,50 +46,47 @@ const productCategoryService = {
         skip,
         take,
         orderBy: {
-          [dateType]: "desc"
-        }
+          [dateType]: "desc",
+        },
       }),
 
       prisma.productCategory.count({
-        where
-      })
+        where,
+      }),
     ])
 
     return {
       data,
-      meta: getPaginationMeta(page, limit, total)
+      meta: getPaginationMeta(page, limit, total),
     }
   },
   getById: async (id: string) => {
     const result = await prisma.productCategory.findUnique({
       where: {
-        id
-      }
+        id,
+      },
     })
 
     return result
   },
   getOptions: async (query: GetSearchOptions) => {
-    const {
-      search,
-      limit = 10
-    } = query
+    const { search, limit = 10 } = query
 
     const options = await prisma.productCategory.findMany({
       where: {
         status: "ACTIVE",
         ...(search
           ? {
-            name: {
-              contains: search,
-              mode: "insensitive"
+              name: {
+                contains: search,
+                mode: "insensitive",
+              },
             }
-          } : {}
-        ),
+          : {}),
       },
       select: {
         id: true,
-        name: true
+        name: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -116,16 +104,16 @@ const productCategoryService = {
   update: (id: string, payload: UpdateProductCategory) => {
     return prisma.productCategory.update({
       where: {
-        id
+        id,
       },
-      data: payload
+      data: payload,
     })
   },
   delete: async (id: string) => {
     const result = await prisma.productCategory.delete({
       where: {
-        id
-      }
+        id,
+      },
     })
 
     return result

@@ -27,9 +27,7 @@ function Input({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (numericOnly) {
-      const cleaned = e.target.value
-        .replace(/\D/g, "")
-        .replace(/^0+(?=\d)/, "")
+      const cleaned = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "")
       if (cleaned !== e.target.value) e.target.value = cleaned
     }
     onChange?.(e)
@@ -54,7 +52,7 @@ function Input({
             "focus-visible:border-destructive",
             "focus-visible:ring-destructive/30",
           ],
-          className
+          className,
         )}
         {...props}
         onChange={handleChange}

@@ -3,10 +3,7 @@ import { supabase } from "../../lib/supabase"
 
 const BUCKET = "images"
 
-export const uploadImageService = async (
-  files: Express.Multer.File[],
-  folder: string
-) => {
+export const uploadImageService = async (files: Express.Multer.File[], folder: string) => {
   const results = []
 
   for (const file of files) {

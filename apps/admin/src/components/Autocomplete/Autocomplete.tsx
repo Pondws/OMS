@@ -15,10 +15,10 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-  ComboboxTrigger
+  ComboboxTrigger,
 } from "@/components/ui/combobox"
 import { Label } from "@/components/ui/label"
-import { InputGroupButton } from '@/components/ui/input-group'
+import { InputGroupButton } from "@/components/ui/input-group"
 import { useDebounce } from "hooks"
 
 export type AutocompleteOption<TData = unknown> = {
@@ -29,7 +29,9 @@ export type AutocompleteOption<TData = unknown> = {
   description?: string
 }
 
-type OptionsLoader<TData> = (search: string) => AutocompleteOption<TData>[] | Promise<AutocompleteOption<TData>[]>
+type OptionsLoader<TData> = (
+  search: string,
+) => AutocompleteOption<TData>[] | Promise<AutocompleteOption<TData>[]>
 
 type BaseProps<TData> = {
   label?: string
@@ -66,8 +68,7 @@ type MultipleProps<TData> = BaseProps<TData> & {
 
 export type AutocompleteProps<TData = unknown> = SingleProps<TData> | MultipleProps<TData>
 
-const isSameOption = (a: AutocompleteOption, b: AutocompleteOption) =>
-  a.value === b.value
+const isSameOption = (a: AutocompleteOption, b: AutocompleteOption) => a.value === b.value
 const getLabel = (item: AutocompleteOption) => item.label
 const getValue = (item: AutocompleteOption) => item.value
 
@@ -104,7 +105,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
   })
 
   const items: AutocompleteOption<TData>[] = (isAsync ? (query.data ?? []) : options).filter(
-    (item) => !exclude.includes(item.value)
+    (item) => !exclude.includes(item.value),
   )
   const isLoading = loading || query.isFetching
 
@@ -126,7 +127,9 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
           if (props.multiple) {
             props.onChange?.(Array.isArray(next) ? (next as AutocompleteOption<TData>[]) : [])
           } else {
-            props.onChange?.(Array.isArray(next) ? null : (next as AutocompleteOption<TData> | null))
+            props.onChange?.(
+              Array.isArray(next) ? null : (next as AutocompleteOption<TData> | null),
+            )
           }
         }}
         onInputValueChange={(text, details) => {
@@ -154,9 +157,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
                       {item.label}
                     </ComboboxChip>
                   ))}
-                  <ComboboxChipsInput
-                    placeholder={selected.length ? undefined : placeholder}
-                  />
+                  <ComboboxChipsInput placeholder={selected.length ? undefined : placeholder} />
                 </>
               )}
             </ComboboxValue>
@@ -190,9 +191,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
                 <div>
                   <div>{item.label}</div>
                   {item.description && (
-                    <div className="text-xs text-muted-foreground">
-                      {item.description}
-                    </div>
+                    <div className="text-xs text-muted-foreground">{item.description}</div>
                   )}
                 </div>
               </ComboboxItem>
