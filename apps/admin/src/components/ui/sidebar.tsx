@@ -246,7 +246,6 @@ function SidebarBase({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar, isMobile, open, openMobile } = useSidebar()
-  const label = isMobile ? "เปิดเมนู" : open ? "ย่อเมนู" : "ขยายเมนู"
 
   return (
     <Button
@@ -254,7 +253,8 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      className={cn(className)}
+      // ปุ่ม ghost ลงสีค้างเมื่อ aria-expanded ซึ่งเมนูบนเดสก์ท็อปเปิดอยู่เป็นปกติ
+      className={cn("aria-expanded:bg-transparent aria-expanded:hover:bg-muted", className)}
       aria-expanded={isMobile ? openMobile : open}
       onClick={(event) => {
         onClick?.(event)
@@ -263,7 +263,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">เมนูหลัก</span>
     </Button>
   )
 }

@@ -46,7 +46,7 @@ export function CollapsedSubMenu({ menu, activeUrl }: Props) {
               return (
                 <DropdownMenuItem
                   key={item.url}
-                  render={<Link href={item.url} />}
+                  render={<Link href={item.url} aria-current={isActive ? "page" : undefined} />}
                   className={isActive ? "bg-accent font-medium" : ""}
                 >
                   <item.icon strokeWidth={isActive ? 2.5 : 2} />
