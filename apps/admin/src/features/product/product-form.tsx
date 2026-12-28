@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useEffect, useId, useMemo } from "react"
+import { memo, useEffect, useId, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -32,173 +32,15 @@ import {
   VariantAttributeOption,
   type ProductFormValues,
   type ProductAttribute,
-  type ProductImage,
-  type ImageGroup,
-  type SkuRow,
 } from "./product.schema"
 
 import { cn } from "@/lib/utils"
 import { skuColumns } from "./product.columns"
+import { slugify, toFormValues, toPayload } from "./product.mapper"
+import { buildImageGroups, buildSkus, sameIds } from "./product-sku"
 import { FormTable } from "@/components/shared/form-table"
 
-// ─── กลุ่มรูป ───────────────────────────────
-
-/** ชุดค่าสองชุดเหมือนกันไหม โดยไม่สนลำดับ */
-const sameIds = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((id) => b.includes(id))
-
-/** ทุกชุดของค่าที่เลือก เรียงตามลำดับใน options */
-const cartesian = (attributes: ProductAttribute[]) =>
-  attributes.reduce<string[][]>(
-    (acc, o) => {
-      const ids = o.options.filter((v) => o.selectedOptionIds.includes(v.id)).map((v) => v.id)
-      return acc.flatMap((combo) => ids.map((id) => [...combo, id]))
-    },
-    [[]],
-  )
-
-/** กลุ่มรูป = ทุกชุดค่าของตัวเลือกที่ติ๊ก "ใช้รูปตามตัวเลือกนี้" กลุ่มที่มีอยู่แล้วใช้รูปเดิมต่อ */
-function buildImageGroups(attributes: ProductAttribute[], current: ImageGroup[]): ImageGroup[] {
-  const imageAttributes = attributes.filter((o) => o.showImage && o.selectedOptionIds.length > 0)
-  if (imageAttributes.length === 0) return []
-
-  return cartesian(imageAttributes).map((optionIds) => {
-    const existing = current.find((g) => sameIds(g.optionIds, optionIds))
-    return existing ?? { optionIds, images: [] }
-  })
-}
-
-// ─── SKU ────────────────────────────────────
-
-/**
- * สร้าง SKU ทุกชุดจากค่าที่เลือก
- * - ชุดค่าตรงกับแถวเดิมพอดี → ใช้แถวเดิม
- * - เพิ่มหรือเอาตัวเลือกออก → คัดลอกราคาและการตั้งค่าจากแถวเดิมที่เกี่ยวข้อง
- */
-function buildSkus(attributes: ProductAttribute[], current: SkuRow[]): SkuRow[] {
-  const active = attributes.filter((o) => o.selectedOptionIds.length > 0)
-
-  const combos = active.reduce<{ id: string; name: string }[][]>(
-    (acc, o) => {
-      const values = o.options.filter((v) => o.selectedOptionIds.includes(v.id))
-      return acc.flatMap((combo) => values.map((v) => [...combo, v]))
-    },
-    [[]],
-  )
-
-  // เรียง id ก่อนต่อกัน เพื่อให้สลับลำดับตัวเลือกแล้วยังจับคู่ SKU เดิมได้
-  const toKey = (ids: string[]) => [...ids].sort().join("|")
-  const byKey = new Map(current.map((s) => [toKey(s.optionIds), s]))
-  const claimed = new Set<SkuRow>() // SKU เดิมที่ถูกส่งต่อ id ไปแล้ว
-
-  // รอบแรก: จับคู่ที่ตรงกันพอดีก่อน
-  const exact = combos.map((combo) => {
-    const found = byKey.get(toKey(combo.map((v) => v.id)))
-    if (found) claimed.add(found)
-    return found
-  })
-
-  // รอบสอง: สร้างแต่ละแถว
-  return combos.map((combo, i) => {
-    const optionIds = combo.map((v) => v.id)
-    if (exact[i]) return { ...exact[i], optionIds }
-
-    const base: SkuRow = {
-      optionIds,
-      sku: combo
-        .map((v) => v.name)
-        .join("-")
-        .replace(/\s+/g, "-")
-        .toUpperCase()
-        .slice(0, 64),
-      price: "",
-      compareAtPrice: "",
-      stock: 0,
-      weightGrams: null,
-      status: "ACTIVE",
-    }
-
-    // SKU เดิมที่เกี่ยวข้อง: ชุดใหม่ครอบชุดเดิม (เพิ่มตัวเลือก) หรือชุดเดิมครอบชุดใหม่ (ลบตัวเลือก)
-    const isRelated = (s: SkuRow) =>
-      s.optionIds.every((id) => optionIds.includes(id)) ||
-      optionIds.every((id) => s.optionIds.includes(id))
-    const related = current.find((s) => isRelated(s) && !claimed.has(s)) ?? current.find(isRelated)
-    if (!related) return base
-
-    const template = {
-      price: related.price,
-      compareAtPrice: related.compareAtPrice,
-      weightGrams: related.weightGrams,
-      status: related.status,
-    }
-
-    // SKU เดิมถูกส่งต่อไปแล้ว: คัดลอกแค่ราคาและการตั้งค่า
-    if (claimed.has(related)) return { ...base, ...template }
-
-    // ส่งต่อ id และสต็อกให้ชุดแรกที่เกี่ยวข้อง
-    claimed.add(related)
-    return { ...base, ...template, ...(related.id && { id: related.id }), stock: related.stock }
-  })
-}
-
-/** slug จากชื่อสินค้า (a-z, 0-9 และ -) */
-function slugify(name: string) {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/[\s-]+/g, "-")
-    .replace(/^-|-$/g, "")
-}
-
-// ─── API ↔ ฟอร์ม ─────────────────────────────
-
-/** ข้อมูลสินค้าจาก API → ค่าในฟอร์ม */
-// TODO: ทำตอน get by id (attributes, imageGroups, skus)
-const toFormValues = (product: ProductType.ProductDetail) => ({
-  name: product.name,
-  slug: product.slug,
-  description: product.description ?? "",
-  status: product.status,
-  category: { label: product.category.name, value: product.category.id },
-  tags: product.tags.map((t) => ({ label: t.name, value: t.id })),
-  images: product.images.map((img) => ({ url: img.url, path: img.path })),
-})
-
 const loadProduct = async (id: string) => toFormValues(await productApi.getByID(id))
-
-/** รูปในฟอร์ม → รูปที่ส่งไป API โดยใช้ลำดับใน array เป็น sortOrder (0 = รูปแรก) */
-const toImagesPayload = (images: ProductImage[]) =>
-  images.map((img, sortOrder) => ({ path: img.path, alt: null, sortOrder }))
-
-/** ค่าในฟอร์ม → body ที่ส่งไป API */
-const toPayload = (v: ProductFormValues): ProductType.ProductForm => ({
-  name: v.name,
-  slug: v.slug,
-  description: v.description || null,
-  status: v.status,
-  categoryId: v.category!.value,
-  tagIds: v.tags.map((t) => t.value),
-  images: toImagesPayload(v.images),
-  attributes: v.attributes.map((o) => ({
-    attributeId: o.attributeId,
-    showImage: o.showImage,
-    optionIds: o.selectedOptionIds,
-  })),
-  // กลุ่มที่ไม่มีรูปไม่ต้องส่ง หน้าร้านจะใช้รูปหลักแทน
-  imageGroups: v.imageGroups
-    .filter((g) => g.images.length > 0)
-    .map((g) => ({ optionIds: g.optionIds, images: toImagesPayload(g.images) })),
-  skus: v.skus.map((s) => ({
-    optionIds: s.optionIds,
-    sku: s.sku,
-    price: s.price,
-    compareAtPrice: s.compareAtPrice || null,
-    initialStock: s.stock,
-    weightGrams: s.weightGrams,
-    status: s.status,
-  })),
-})
 
 type StatusPath = "status" | `skus.${number}.status`
 type ImagePath = "images" | `imageGroups.${number}.images`
@@ -290,6 +132,10 @@ function ProductFormComp({ id }: { id?: string }) {
     return i < 0 ? null : `imageGroups.${i}.images`
   }
 
+  // นับเป็นจำนวน เพราะอัปโหลดหลายกลุ่มพร้อมกันได้
+  const [uploadingCount, setUploadingCount] = useState(0)
+  const isUploading = uploadingCount > 0
+
   const uploadImages = async (getPath: () => ImagePath | null, picked: File[]) => {
     const before = getPath()
     if (!before) return
@@ -307,6 +153,7 @@ function ProductFormComp({ id }: { id?: string }) {
     if (remaining <= 0) return toast.error(`อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`)
     if (files.length > remaining) toast.warning(`เพิ่มได้อีก ${remaining} รูป รูปที่เกินจะไม่ถูกอัปโหลด`)
 
+    setUploadingCount((n) => n + 1)
     try {
       const uploaded = await uploadImageApi("products", files.slice(0, remaining))
 
@@ -317,6 +164,8 @@ function ProductFormComp({ id }: { id?: string }) {
       setValue(path, [...getValues(path), ...uploaded].slice(0, MAX_IMAGES), dirty)
     } catch (error) {
       toast.error(handleError(error))
+    } finally {
+      setUploadingCount((n) => n - 1)
     }
   }
 
@@ -437,10 +286,10 @@ function ProductFormComp({ id }: { id?: string }) {
               form={formId}
               size="lg"
               className="px-8"
-              disabled={isPending || (isEdit && !isDirty)}
+              disabled={isPending || isUploading || (isEdit && !isDirty)}
             >
               <Save />
-              {isPending ? "กำลังบันทึก..." : "บันทึก"}
+              {isUploading ? "กำลังอัปโหลดรูป..." : isPending ? "กำลังบันทึก..." : "บันทึก"}
             </Button>
           </>
         }

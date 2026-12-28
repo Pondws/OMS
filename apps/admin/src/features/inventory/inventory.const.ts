@@ -14,7 +14,8 @@ export const INVENTORY = {
 }
 
 export const STOCK_STATUS_OPTIONS = [
-  { label: "ทุกสถานะสต็อก", value: "IN_STOCK" },
+  { label: "ทุกสถานะสต็อก", value: "" }, // ค่าว่าง = ไม่ส่งไป API
+  { label: "มีสต็อก", value: "IN_STOCK" },
   { label: `ใกล้หมด (≤ ${LOW_STOCK})`, value: "LOW_STOCK" },
   { label: "หมด", value: "OUT_OF_STOCK" },
 ]

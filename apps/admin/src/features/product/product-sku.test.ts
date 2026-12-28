@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest"
+import type { ProductAttribute, SkuRow } from "./product.schema"
+import { buildImageGroups, buildSkus } from "./product-sku"
+
+const NAMES: Record<string, string> = {
+  red: "Red",
+  blue: "Blue",
+  s: "S",
+  m: "M",
+  big: "Extra Large",
+}
+
+const attribute = (
+  attributeId: string,
+  optionIds: string[],
+  selectedOptionIds = optionIds,
+  showImage = false,
+): ProductAttribute => ({
+  attributeId,
+  name: attributeId,
+  options: optionIds.map((id) => ({ id, name: NAMES[id] ?? id, colorHex: null })),
+  selectedOptionIds,
+  showImage,
+})
+
+const sku = (optionIds: string[], rest: Partial<SkuRow> = {}): SkuRow => ({
+  optionIds,
+  sku: optionIds.join("-"),
+  price: "",
+  compareAtPrice: "",
+  stock: 0,
+  weightGrams: null,
+  status: "ACTIVE",
+  ...rest,
+})
+
+const color = attribute("color", ["red", "blue"])
+const size = attribute("size", ["s", "m"])
+
+describe("buildSkus", () => {
+  it("ไม่มีตัวเลือกได้ SKU เดียว และใช้แถวเดิม", () => {
+    const current = sku([], { sku: "CAKE", price: "100", stock: 3 })
+    expect(buildSkus([], [current])).toEqual([current])
+  })
+
+  it("สร้างทุกชุดค่าตามลำดับตัวเลือก", () => {
+    const result = buildSkus([color, size], [])
+    expect(result.map((s) => s.optionIds)).toEqual([
+      ["red", "s"],
+      ["red", "m"],
+      ["blue", "s"],
+      ["blue", "m"],
+    ])
+    expect(result[0]).toEqual(sku(["red", "s"], { sku: "RED-S" }))
+  })
+
+  it("ข้ามตัวเลือกที่ยังไม่ได้เลือกค่า และค่าที่ไม่ได้เลือก", () => {
+    const result = buildSkus(
+      [attribute("color", ["red", "blue"], ["blue"]), attribute("size", ["s", "m"], [])],
+      [],
+    )
+    expect(result.map((s) => s.optionIds)).toEqual([["blue"]])
+  })
+
+  it("รหัส SKU แทนช่องว่างด้วย - และยาวไม่เกิน 64 ตัว", () => {
+    expect(buildSkus([attribute("size", ["big"])], [])[0].sku).toBe("EXTRA-LARGE")
+    expect(buildSkus([attribute("size", ["x".repeat(80)])], [])[0].sku).toHaveLength(64)
+  })
+
+  it("สลับลำดับตัวเลือกแล้วยังได้ข้อมูลแถวเดิม", () => {
+    const current = buildSkus([color, size], []).map((s, i) => ({
+      ...s,
+      id: `id-${i}`,
+      price: `${i + 1}00`,
+      stock: i,
+    }))
+    const result = buildSkus([size, color], current)
+
+    expect(result.map((s) => s.optionIds)).toEqual([
+      ["s", "red"],
+      ["s", "blue"],
+      ["m", "red"],
+      ["m", "blue"],
+    ])
+    expect(result.map((s) => s.id)).toEqual(["id-0", "id-2", "id-1", "id-3"])
+    expect(result.map((s) => s.stock)).toEqual([0, 2, 1, 3])
+  })
+
+  it("เพิ่มตัวเลือก: คัดลอกราคาให้ทุกแถว แต่ส่งต่อ id และสต็อกให้แถวแรกแถวเดียว", () => {
+    const current = [
+      sku(["red"], {
+        id: "id-red",
+        price: "100",
+        compareAtPrice: "150",
+        weightGrams: 500,
+        status: "INACTIVE",
+        stock: 7,
+      }),
+    ]
+    const result = buildSkus([attribute("color", ["red"]), size], current)
+
+    const template = {
+      price: "100",
+      compareAtPrice: "150",
+      weightGrams: 500,
+      status: "INACTIVE" as const,
+    }
+    expect(result).toEqual([
+      sku(["red", "s"], { ...template, sku: "RED-S", id: "id-red", stock: 7 }),
+      sku(["red", "m"], { ...template, sku: "RED-M" }),
+    ])
+  })
+
+  it("เอาตัวเลือกออก: ใช้ราคา id และสต็อกจากแถวแรกที่เกี่ยวข้อง", () => {
+    const current = [
+      sku(["red", "s"], { id: "id-1", price: "100", stock: 1 }),
+      sku(["red", "m"], { id: "id-2", price: "200", stock: 2 }),
+      sku(["blue", "s"], { id: "id-3", price: "300", stock: 3 }),
+    ]
+    const result = buildSkus([color], current)
+
+    expect(result).toEqual([
+      sku(["red"], { sku: "RED", id: "id-1", price: "100", stock: 1 }),
+      sku(["blue"], { sku: "BLUE", id: "id-3", price: "300", stock: 3 }),
+    ])
+  })
+
+  it("เพิ่มค่าใหม่ในตัวเลือกเดิม: แถวเดิมไม่เปลี่ยน แถวใหม่ว่าง", () => {
+    const red = sku(["red"], { id: "id-red", sku: "MY-RED", price: "100", stock: 7 })
+    expect(buildSkus([color], [red])).toEqual([red, sku(["blue"], { sku: "BLUE" })])
+  })
+})
+
+describe("buildImageGroups", () => {
+  const image = { path: "products/a.webp", url: "https://example.com/a.webp" }
+  const withImage = (a: ProductAttribute) => ({ ...a, showImage: true })
+
+  it("ไม่มีตัวเลือกที่ใช้รูปได้ผลเป็นว่าง", () => {
+    expect(buildImageGroups([color, size], [])).toEqual([])
+    expect(buildImageGroups([withImage(attribute("color", ["red"], []))], [])).toEqual([])
+  })
+
+  it("สร้างกลุ่มเฉพาะตัวเลือกที่ใช้รูป และเก็บรูปเดิมไว้", () => {
+    const current = [{ optionIds: ["blue"], images: [image] }]
+    expect(buildImageGroups([withImage(color), size], current)).toEqual([
+      { optionIds: ["red"], images: [] },
+      { optionIds: ["blue"], images: [image] },
+    ])
+  })
+
+  it("สลับลำดับตัวเลือกแล้วรูปเดิมไม่หาย", () => {
+    const current = [{ optionIds: ["red", "s"], images: [image] }]
+    const result = buildImageGroups([withImage(size), withImage(color)], current)
+    expect(result.find((g) => g.images.length > 0)?.optionIds).toEqual(["red", "s"])
+    expect(result).toHaveLength(4)
+  })
+})
