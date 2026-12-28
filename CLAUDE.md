@@ -1,0 +1,37 @@
+# OMS ร้านเค้ก
+
+ระบบหลังร้านสำหรับร้านเค้ก ตอบและเขียนข้อความในหน้าจอเป็นภาษาไทย
+
+- `apps/admin`: Next.js 16, React 19, Tailwind 4, shadcn แบบ Base UI (ไม่ใช่ Radix)
+- `apps/api`: Express 5, Prisma 7, PostgreSQL, Better Auth, Supabase Storage
+- แต่ละแอปมี `package.json` และ `node_modules` ของตัวเอง ไม่ใช่ npm workspace
+
+## งานตอนนี้
+
+กำลัง refactor ตาม `docs/refactor/plan.md` ทำทีละ PR ตามลำดับ
+ยังไม่เริ่มทำดีไซน์ใหม่หรือโมดูลใหม่จนกว่าแผนนี้จะจบ
+
+## กติกา
+
+- แยก branch จาก `dev` ทุก PR ห้าม commit ลง `dev` ตรง ๆ
+- ทำเฉพาะสิ่งที่อยู่ใน PR นั้น เจอเรื่องอื่นให้จดไว้ในสรุป อย่าแก้ปนกัน
+- เสนอแผนก่อนแก้ และหยุดให้ฉันรีวิวเมื่อจบแต่ละ PR
+- ห้ามรัน migration เอง สร้างไฟล์ SQL แล้วให้ฉันตรวจก่อน ห้ามแก้ migration เก่า
+- เปลี่ยนรูปแบบ API ต้องแก้ `apps/admin` ใน PR เดียวกัน
+- ห้ามเดาค่าใน `.env` ดูชื่อตัวแปรได้จาก `.env.example`
+
+## การตั้งชื่อ (ไฟล์ใหม่ และไฟล์เดิมหลัง PR 6)
+
+- ไฟล์และโฟลเดอร์เป็น kebab-case, component เป็น PascalCase
+- โค้ดของโมดูลอยู่ใน `features/<module>` ใช้ร่วมกันหลายโมดูลอยู่ใน `components/shared`
+- `components/` ห้าม import จาก `features/`
+
+## ก่อนบอกว่าเสร็จ
+
+- admin: `npm --prefix apps/admin run typecheck`, `lint`, `build`
+- api: `npm --prefix apps/api run typecheck`, `test`
+- บอกผลจริงทุกคำสั่ง ถ้ามีข้อไหนไม่ผ่านหรือไม่ได้รัน ให้บอกตรง ๆ
+
+## สเปก UI
+
+เริ่มที่ `docs/ui-design/oms/00-overview.md` อ่านเฉพาะไฟล์ของโมดูลที่กำลังทำ
