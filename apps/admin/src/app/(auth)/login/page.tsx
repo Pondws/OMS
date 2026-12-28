@@ -48,7 +48,7 @@ export default function LoginPage() {
       router.replace("/dashboard")
     },
     onError: (error) => {
-      toast.error(handleError(error, ""))
+      toast.error(handleError(error))
     },
   })
 

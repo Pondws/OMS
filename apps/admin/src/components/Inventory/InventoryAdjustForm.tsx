@@ -10,7 +10,7 @@ import { inventoryApi } from "apis"
 import { InventoryType } from "types"
 import { handleError } from "utils"
 import { cn } from "@/lib/utils"
-import { INVENTORY } from "./inventory.const"
+import { INVENTORY, MAX_ADJUST_QUANTITY } from "./inventory.const"
 
 const TYPES = [
   { value: "RESTOCK", label: "รับเข้า", hint: "เพิ่มตามจำนวนที่รับ", quantityLabel: "จำนวนที่รับเข้า" },
@@ -61,6 +61,11 @@ function checkQuantity(type: InventoryType.AdjustType, text: string, stock: numb
   const quantity = Number(text)
   if (!Number.isInteger(quantity) || quantity < 0) {
     return { delta: null, message: "กรอกเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป", isError: true }
+  }
+
+  if (quantity > MAX_ADJUST_QUANTITY) {
+    const max = MAX_ADJUST_QUANTITY.toLocaleString("th-TH")
+    return { delta: null, message: `กรอกได้ไม่เกิน ${max}`, isError: true }
   }
 
   if (type === "RESTOCK") {
@@ -140,7 +145,7 @@ export function InventoryAdjustForm({ skuId, stock }: Props) {
         {...register("quantity")}
         label={quantityLabel}
         numericOnly
-        maxLength={4}
+        maxLength={String(MAX_ADJUST_QUANTITY).length}
         placeholder="0"
         disabled={isPending}
         error={isError}

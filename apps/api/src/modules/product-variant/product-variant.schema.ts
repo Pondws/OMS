@@ -5,6 +5,7 @@ const productVariantSchema = {
   create: z.object({
     name: z.string().trim().min(1).max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+    type: z.enum(["TEXT", "CIRCLE"]).default("TEXT"),
     options: z
       .array(
         z.object({

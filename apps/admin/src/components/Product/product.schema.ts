@@ -72,10 +72,11 @@ export const productSchema = z
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และ - เท่านั้น"),
     description: z.string().trim().max(5000),
     status: z.enum(["ACTIVE", "INACTIVE"]),
-    category: optionSchema.nullable(),
+    category: optionSchema.nullable().refine((c): boolean => c !== null, "กรุณาเลือกหมวดหมู่สินค้า"),
     tags: z.array(optionSchema),
     images: z
       .array(z.object({ url: z.string(), path: z.string() }))
+      .min(1, "ต้องมีรูปอย่างน้อย 1 รูป")
       .max(MAX_IMAGES, `อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`),
     options: z.array(productOptionSchema).max(5, "เลือกได้ไม่เกิน 5 ตัวเลือก"),
     imageGroups: z.array(imageGroupSchema),
