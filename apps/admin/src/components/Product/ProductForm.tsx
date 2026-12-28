@@ -30,7 +30,7 @@ import {
 import { ProductType } from "types"
 import { handleError, Helper } from "utils"
 import { STATUS } from "consts"
-import { PRODUCT, MAX_IMAGES, DEFAULT_VALUES } from "./product.const"
+import { PRODUCT, MAX_IMAGES, MAX_IMAGE_MB, DEFAULT_VALUES } from "./product.const"
 import {
   productSchema,
   ProductVariantOption,
@@ -166,14 +166,14 @@ const toFormValues = (product: ProductType.ProductDetail) => ({
   status: product.status,
   category: { label: product.category.name, value: product.category.id },
   tags: product.tags.map((t) => ({ label: t.name, value: t.id })),
-  images: product.images.map((img) => ({ url: img.url })),
+  images: product.images.map((img) => ({ url: img.url, path: img.path })),
 })
 
 const loadProduct = async (id: string) => toFormValues(await productApi.getByID(id))
 
 /** รูปในฟอร์ม → รูปที่ส่งไป API โดยใช้ลำดับใน array เป็น sortOrder (0 = รูปแรก) */
 const toImagesPayload = (images: ProductImage[]) =>
-  images.map((img, sortOrder) => ({ url: img.url, alt: null, sortOrder }))
+  images.map((img, sortOrder) => ({ path: img.path, alt: null, sortOrder }))
 
 /** ค่าในฟอร์ม → body ที่ส่งไป API */
 const toPayload = (v: ProductFormValues): ProductType.ProductForm => ({
@@ -294,9 +294,18 @@ function ProductFormComp({ id }: { id?: string }) {
     return i < 0 ? null : `imageGroups.${i}.images`
   }
 
-  const uploadImages = async (getPath: () => ImagePath | null, files: File[]) => {
+  const uploadImages = async (getPath: () => ImagePath | null, picked: File[]) => {
     const before = getPath()
     if (!before) return
+
+    const isTooLarge = (file: File) => file.size > MAX_IMAGE_MB * 1024 * 1024
+    const tooLarge = picked.filter(isTooLarge)
+    if (tooLarge.length > 0) {
+      const names = tooLarge.map((file) => file.name).join(", ")
+      toast.error(`รูปต้องมีขนาดไม่เกิน ${MAX_IMAGE_MB} MB: ${names}`)
+    }
+    const files = picked.filter((file) => !isTooLarge(file))
+    if (files.length === 0) return
 
     const remaining = MAX_IMAGES - getValues(before).length
     if (remaining <= 0) return toast.error(`อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`)

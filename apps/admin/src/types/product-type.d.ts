@@ -3,13 +3,14 @@ import { ProductVariantType } from "types"
 
 export interface Image {
   id: string
+  path: string
   url: string
   alt: string | null
   sortOrder: number
 }
 
 export interface ImageInput {
-  url: string
+  path: string
   alt: string | null
   sortOrder: number
 }

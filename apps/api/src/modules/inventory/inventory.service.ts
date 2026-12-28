@@ -1,4 +1,5 @@
 import { AppError } from "../../errors/app-error"
+import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { AdjustStock, GetInventory, LOW_STOCK_THRESHOLD } from "./inventory.schema"
@@ -19,6 +20,11 @@ function variantLabel(row: InventoryRow) {
     .join(" / ")
 }
 
+const coverUrl = (row: InventoryRow) => {
+  const cover = row.product.images[0]
+  return cover ? imageUrl(cover.path) : null
+}
+
 const toInventoryItem = (row: InventoryRow) => ({
   id: row.id,
   sku: row.sku,
@@ -28,7 +34,7 @@ const toInventoryItem = (row: InventoryRow) => ({
   product: {
     id: row.product.id,
     name: row.product.name,
-    coverUrl: row.product.images[0]?.url ?? null,
+    coverUrl: coverUrl(row),
   },
   variantLabel: variantLabel(row),
   // lastMovedAt: row.stockMovements[0]?.createdAt ?? null,

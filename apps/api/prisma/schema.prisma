@@ -217,7 +217,8 @@ model ProductSkuValue {
 
 model ProductImage {
   id        String  @id @default(uuid()) @db.Uuid
-  url       String  @unique
+  path      String  @unique // ตำแหน่งไฟล์ใน bucket images เช่น products/<uuid>.webp
+  url       String  @unique // ของเดิม ยังไม่ลบ ให้ใช้ path แทน
   alt       String?
   sortOrder Int     @default(0)
 

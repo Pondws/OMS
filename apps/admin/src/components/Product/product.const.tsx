@@ -20,6 +20,7 @@ export const PRODUCT = {
 
 // ต้องตรงกับ product.schema.ts ของ API
 export const MAX_IMAGES = 5
+export const MAX_IMAGE_MB = 5 // ตรงกับ upload-image.middleware.ts ของ API
 export const MAX_OPTIONS = 3
 export const MAX_SKUS = 200
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { createCategory, login, prisma, productBody, resetShop } from "./helpers/db"
+import { createCategory, imagePath, login, prisma, productBody, resetShop } from "./helpers/db"
 
 let agent: Awaited<ReturnType<typeof login>>["agent"]
 let userId: string
@@ -67,7 +67,7 @@ describe("POST /products", () => {
 
     const res = await agent.post("/products").send(
       productBody(category.id, {
-        images: [{ url: "https://example.com/other.webp", sortOrder: 0 }],
+        images: [{ path: imagePath(), sortOrder: 0 }],
         ...overrides,
       }),
     )
@@ -76,6 +76,36 @@ describe("POST /products", () => {
     expect(res.body.message).toBe(message)
     expect(await prisma.product.count()).toBe(1)
     expect(await prisma.stockMovement.count()).toBe(1)
+  })
+
+  it("เก็บ path และส่ง url ที่ต่อจาก path ทั้งสินค้าและสต็อก", async () => {
+    const category = await createCategory()
+    const path = imagePath()
+    const res = await agent
+      .post("/products")
+      .send(productBody(category.id, { images: [{ path, sortOrder: 0 }] }))
+      .expect(201)
+
+    const url = `http://localhost:54321/storage/v1/object/public/images/${path}`
+    expect(res.body.data.images).toEqual([
+      { id: expect.any(String), path, url, alt: null, sortOrder: 0 },
+    ])
+    const list = await agent.get("/inventory").expect(200)
+    expect(list.body.data[0].product.coverUrl).toBe(url)
+  })
+
+  it.each([
+    ["URL ภายนอก", "https://example.com/a.webp"],
+    ["โฟลเดอร์อื่น", imagePath().replace("products", "avatars")],
+    ["ย้อนโฟลเดอร์", `products/../${imagePath()}`],
+    ["ไฟล์ -sm", imagePath().replace(".webp", "-sm.webp")],
+  ])("path รูปเป็น%s ตอบ 400", async (_label, path) => {
+    const category = await createCategory()
+    const res = await agent
+      .post("/products")
+      .send(productBody(category.id, { images: [{ path, sortOrder: 0 }] }))
+    expect(res.status).toBe(400)
+    expect(res.body.errors[0].message).toBe("รูปไม่ถูกต้อง")
   })
 
   it("รูปที่ใช้กับสินค้าอื่นแล้วตอบ 409", async () => {

@@ -1,5 +1,6 @@
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
+import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { ProductBody } from "./product.schema"
 
@@ -19,9 +20,10 @@ const productInclude = {
 
 type ProductWithRelations = Prisma.ProductGetPayload<{ include: typeof productInclude }>
 
-const toImage = (img: { id: string; url: string; alt: string | null; sortOrder: number }) => ({
+const toImage = (img: { id: string; path: string; alt: string | null; sortOrder: number }) => ({
   id: img.id,
-  url: img.url,
+  path: img.path,
+  url: imageUrl(img.path),
   alt: img.alt,
   sortOrder: img.sortOrder,
 })
@@ -80,8 +82,8 @@ export const productService = {
 
     const groups = body.imageGroups.filter((g) => g.images.length > 0)
 
-    const urls = [...body.images, ...groups.flatMap((g) => g.images)].map((i) => i.url)
-    const taken = await prisma.productImage.count({ where: { url: { in: urls } } })
+    const paths = [...body.images, ...groups.flatMap((g) => g.images)].map((i) => i.path)
+    const taken = await prisma.productImage.count({ where: { path: { in: paths } } })
     if (taken > 0) throw new AppError(409, "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่")
 
     const product = await prisma.$transaction(async (tx) => {
@@ -116,7 +118,8 @@ export const productService = {
           },
           images: {
             create: body.images.map((img) => ({
-              url: img.url,
+              path: img.path,
+              url: imageUrl(img.path), // คอลัมน์เดิมยังห้ามว่าง
               alt: img.alt ?? null,
               sortOrder: img.sortOrder,
             })),
@@ -145,7 +148,8 @@ export const productService = {
             images: {
               create: g.images.map((img) => ({
                 productId: created.id,
-                url: img.url,
+                path: img.path,
+                url: imageUrl(img.path), // คอลัมน์เดิมยังห้ามว่าง
                 alt: img.alt ?? null,
                 sortOrder: img.sortOrder,
               })),

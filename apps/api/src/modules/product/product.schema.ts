@@ -5,9 +5,11 @@ const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
 const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
 const cmSchema = z.number().positive().max(99_999).nullable().optional()
 const MAX_IMAGES = 5
+// รูปที่ได้จาก POST /upload-image เท่านั้น (ไม่รับไฟล์ -sm)
+const PRODUCT_IMAGE_PATH = /^products\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/
 
 const imageSchema = z.object({
-  url: z.url().max(2048), // TODO: ตอนทำ Supabase เพิ่ม .refine(isProductImageUrl, "รูปไม่ถูกต้อง")
+  path: z.string().regex(PRODUCT_IMAGE_PATH, "รูปไม่ถูกต้อง"),
   alt: z.string().trim().max(200).nullable().optional(),
   sortOrder: z
     .number()
@@ -153,8 +155,8 @@ export const productBodySchema = z
       }
     })
 
-    const urls = [...v.images, ...v.imageGroups.flatMap((g) => g.images)].map((i) => i.url)
-    if (new Set(urls).size !== urls.length) issue(["images"], "ใช้รูปเดียวกันซ้ำ")
+    const paths = [...v.images, ...v.imageGroups.flatMap((g) => g.images)].map((i) => i.path)
+    if (new Set(paths).size !== paths.length) issue(["images"], "ใช้รูปเดียวกันซ้ำ")
   })
 
 export type ProductBody = z.infer<typeof productBodySchema>

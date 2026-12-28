@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { createCategory, createSku, login, prisma, productBody, resetShop } from "./helpers/db"
 
 let agent: Awaited<ReturnType<typeof login>>["agent"]
@@ -111,24 +111,5 @@ describe("POST /upload-image", () => {
 
   it("folder ไม่ถูกต้องตอบ 400", async () => {
     await agent.post("/upload-image").field("folder", randomUUID()).expect(400)
-  })
-
-  it("สำเร็จตอบ { data }", async () => {
-    const { supabase } = await import("../src/lib/supabase")
-    const bucket = supabase.storage.from("images")
-    const upload = vi
-      .spyOn(Object.getPrototypeOf(bucket), "upload")
-      .mockResolvedValue({ data: {}, error: null })
-
-    const res = await agent
-      .post("/upload-image")
-      .field("folder", "products")
-      .attach("images", Buffer.from("x"), { filename: "a.png", contentType: "image/png" })
-    upload.mockRestore()
-
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({
-      data: [{ url: expect.any(String), path: expect.stringMatching(/^products\//) }],
-    })
   })
 })

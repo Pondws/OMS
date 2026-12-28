@@ -40,12 +40,16 @@ export const login = async () => {
 
 export const createCategory = (name = "เค้ก") => prisma.productCategory.create({ data: { name } })
 
+export const imagePath = () => `products/${randomUUID()}.webp`
+
+const CHOCOLATE_IMAGE = imagePath()
+
 export const productBody = (categoryId: string, overrides: Record<string, unknown> = {}) => ({
   name: "เค้กช็อกโกแลต",
   slug: "chocolate-cake",
   categoryId,
   skus: [{ sku: "CHOC-1", price: "350.00", initialStock: 10 }],
-  images: [{ url: "https://example.com/chocolate.webp", sortOrder: 0 }],
+  images: [{ path: CHOCOLATE_IMAGE, sortOrder: 0 }],
   ...overrides,
 })
 
