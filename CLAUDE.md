@@ -39,7 +39,7 @@
 ## ก่อนบอกว่าเสร็จ
 
 - root: `npm run format:check`
-- admin: `npm --prefix apps/admin run typecheck`, `lint`, `build`
+- admin: `npm --prefix apps/admin run typecheck`, `lint`, `test`, `build`
 - api: `npm --prefix apps/api run typecheck`, `test`
 - บอกผลจริงทุกคำสั่ง ถ้ามีข้อไหนไม่ผ่านหรือไม่ได้รัน ให้บอกตรง ๆ
 

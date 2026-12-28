@@ -5,3 +5,8 @@ export interface PaginationType {
   startDate?: string
   endDate?: string
 }
+
+export interface ListResponse<TItem> {
+  data: TItem[]
+  meta: { total: number; totalPages: number }
+}

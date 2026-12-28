@@ -55,15 +55,21 @@ export function SideSheet({
   side = "right",
   size = "md",
   modal = true,
-  // closeOnOutsideClick = true,
+  closeOnOutsideClick = true,
   className,
 }: Props) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} modal={modal}>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      modal={modal}
+      disablePointerDismissal={!closeOnOutsideClick}
+    >
       <SheetContent
         side={side}
         className={cn("flex w-full flex-col gap-0 p-0", SIZES[size], className)}
-        // onInteractOutside={closeOnOutsideClick ? undefined : (e) => e.preventDefault()}
+        // พื้นหลังคลุมทั้งจอ ถ้าไม่ซ่อนจะกดส่วนอื่นของหน้าไม่ได้
+        showOverlay={modal}
       >
         <SheetHeader className="flex-row items-start gap-3 space-y-0 border-b p-5 pr-12 text-left">
           {media && <div className="shrink-0">{media}</div>}
