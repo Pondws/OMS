@@ -54,7 +54,7 @@ The outline is 2px of `ring` with a 2px gap, and appears for keyboard use.
 ## Size
 
 - 44px for storefront and touch controls.
-- 32px for OMS controls with a mouse, and never under 24px. The `xs` button is exactly 24px, so keep it out of touch layouts.
+- 36px for OMS controls with a mouse, and never under 24px. The `xs` button is exactly 24px, so keep it out of touch layouts.
 
 ## Messages that change
 
