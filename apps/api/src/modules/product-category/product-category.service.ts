@@ -61,6 +61,7 @@ export const productCategoryService = {
         orderBy: {
           [dateType]: "desc",
         },
+        include: { _count: { select: { products: { where: { deletedAt: null } } } } },
       }),
 
       prisma.productCategory.count({
@@ -69,7 +70,7 @@ export const productCategoryService = {
     ])
 
     return {
-      data,
+      data: data.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
       meta: getPaginationMeta(page, limit, total),
     }
   },

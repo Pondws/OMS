@@ -10,4 +10,8 @@ export namespace ProductCategoryType {
     createdAt: string
     updatedAt: string
   }
+  export interface ListItem extends ProductCategory {
+    /** ไม่นับสินค้าที่ถูกลบ */
+    productCount: number
+  }
 }

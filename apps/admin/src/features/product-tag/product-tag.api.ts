@@ -11,7 +11,7 @@ type OptionsResponse = { data: { value: string; label: string }[] }
 
 export const productTagApi = {
   getAll: async (params?: PaginationType) => {
-    const res = await apiClient.get<ListResponse<ProductTagType.ProductTag>>(PREFIX_PRODUCT_TAG, {
+    const res = await apiClient.get<ListResponse<ProductTagType.ListItem>>(PREFIX_PRODUCT_TAG, {
       params,
     })
     return res.data

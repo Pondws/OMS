@@ -11,7 +11,7 @@ type OptionsResponse = { data: { value: string; label: string }[] }
 
 export const productCategoryApi = {
   getAll: async (params?: PaginationType) => {
-    const res = await apiClient.get<ListResponse<ProductCategoryType.ProductCategory>>(
+    const res = await apiClient.get<ListResponse<ProductCategoryType.ListItem>>(
       PREFIX_PRODUCT_CATEGORY,
       { params },
     )

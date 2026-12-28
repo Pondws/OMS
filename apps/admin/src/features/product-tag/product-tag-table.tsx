@@ -8,6 +8,7 @@ import { DataTable } from "@/components/shared/data-table"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 
+import { productTagColumns } from "./product-tag.columns"
 import { PRODUCT_TAG } from "./product-tag.const"
 import { productTagQueries } from "./product-tag.queries"
 
@@ -33,7 +34,7 @@ export function ProductTagTable() {
       />
 
       <DataTable
-        columns={PRODUCT_TAG.columns}
+        columns={productTagColumns}
         {...tableProps}
         onRowClick={(row) => router.push(PRODUCT_TAG.path.edit(row.id))}
       />
