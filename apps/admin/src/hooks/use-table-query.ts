@@ -1,11 +1,10 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 
 import { Helper } from "@/lib/helper-function"
 
 export function useTableQuery() {
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   const queryValues = {
@@ -19,7 +18,8 @@ export function useTableQuery() {
   }
 
   const updateQuery = (values: Record<string, unknown>) => {
-    const current = Object.fromEntries(searchParams.entries())
+    // อ่านจาก URL ตรง ๆ เพราะ searchParams อาจยังไม่อัปเดตเมื่อเรียกติดกัน
+    const current = Object.fromEntries(new URLSearchParams(window.location.search))
 
     const final = {
       // ...defaultValues,
@@ -29,7 +29,8 @@ export function useTableQuery() {
 
     const query = Helper.createQueryString(final)
 
-    router.replace(`?${query}`)
+    // เปลี่ยนแค่ query string จึงไม่ต้องขอหน้าใหม่จาก server
+    window.history.replaceState(null, "", `?${query}`)
   }
 
   return {

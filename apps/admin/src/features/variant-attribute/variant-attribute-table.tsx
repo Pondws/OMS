@@ -1,7 +1,6 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { memo } from "react"
 import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
@@ -15,7 +14,8 @@ import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 
 const defaultValues = { page: 1, limit: 10, startDate: "", endDate: "" }
 
-function VariantAttributeTableComp() {
+// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
+export function VariantAttributeTable() {
   const router = useRouter()
   const { tableProps } = useListQuery({
     defaultValues,
@@ -40,5 +40,3 @@ function VariantAttributeTableComp() {
     </div>
   )
 }
-
-export const VariantAttributeTable = memo(VariantAttributeTableComp)
