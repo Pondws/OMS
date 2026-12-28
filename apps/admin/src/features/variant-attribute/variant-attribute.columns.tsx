@@ -25,7 +25,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, VariantAttributeType.
 
 export const variantAttributeColumns = columnHelper.columns([
   columnHelper.accessor("name", {
-    header: "ชื่อตัวเลือกสินค้า",
+    header: "ชื่อคุณลักษณะ",
     meta: NAME_COLUMN,
     cell: (info) => <span title={info.getValue()}>{info.getValue()}</span>,
   }),

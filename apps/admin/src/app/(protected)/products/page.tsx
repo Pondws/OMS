@@ -1,5 +1,8 @@
 import { ProductTable } from "@/features/product"
+import { getPageTitle } from "@/lib/breadcrumbs"
 
-export default function ProductCategoryTablePage() {
+export const metadata = { title: getPageTitle("/products") }
+
+export default function ProductTablePage() {
   return <ProductTable />
 }

@@ -1,6 +1,7 @@
 import { defineModule } from "@/lib/define-module"
+import { MODULE_PAGES } from "@/lib/module-pages"
 
-export const PRODUCT_CATEGORY = defineModule("หมวดหมู่สินค้า", {
+export const PRODUCT_CATEGORY = defineModule(MODULE_PAGES.category.name, {
   key: "product-category",
-  path: "/products/categories",
+  path: MODULE_PAGES.category.path,
 })

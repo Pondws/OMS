@@ -104,10 +104,6 @@ export function ProductForm({ id }: { id?: string }) {
   return (
     <div className="p-4">
       <Header
-        routes={[
-          { name: PRODUCT.name, path: PRODUCT.path.list },
-          { name: PRODUCT.text(isEdit ? "update" : "create"), path: "" },
-        ]}
         title={PRODUCT.text(isEdit ? "update" : "create")}
         actionButton={
           <>
@@ -229,11 +225,11 @@ export function ProductForm({ id }: { id?: string }) {
           />
         </CardBody>
 
-        <CardBody title="ตัวเลือกสินค้า">
+        <CardBody title="คุณลักษณะ">
           <div className="space-y-4">
             <Autocomplete
-              label="ตัวเลือกสินค้า"
-              placeholder="เลือกตัวเลือกสินค้า เช่น สี ไซส์ (ไม่บังคับ)"
+              label="คุณลักษณะ"
+              placeholder="เลือกคุณลักษณะ เช่น สี ไซส์ (ไม่บังคับ)"
               options={(search) => variantAttributeApi.getOptions({ search })}
               value={attributes.map(({ attributeId, name }) => ({
                 value: attributeId,

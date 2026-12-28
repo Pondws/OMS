@@ -22,7 +22,7 @@ export const DISPLAY_TYPE_LABEL: Record<VariantAttributeType.DisplayType, string
 
 export const variantAttributeSchema = z
   .object({
-    name: requiredTextSchema("กรุณากรอกชื่อตัวเลือกสินค้า").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
+    name: requiredTextSchema("กรุณากรอกชื่อคุณลักษณะ").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     type: z.enum(DISPLAY_TYPES),
     options: z

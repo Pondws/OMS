@@ -1,0 +1,26 @@
+import { findActiveUrl } from "./find-active-url"
+import { MODULE_PAGES } from "./module-pages"
+import { ALERT_TEXT } from "./options"
+
+export type Crumb = { name: string; path?: string }
+
+export function getBreadcrumbs(pathname: string): Crumb[] {
+  const pages = Object.values(MODULE_PAGES)
+  const path = findActiveUrl(
+    pages.map((page) => page.path),
+    pathname,
+  )
+  const page = pages.find((item) => item.path === path)
+  if (!page) return []
+
+  const [record, ...deeper] = pathname.slice(page.path.length).split("/").filter(Boolean)
+  if (deeper.length) return []
+  if (!record) return [{ name: page.name }]
+
+  const action = ALERT_TEXT.action[record === "new" ? "create" : "update"]
+  return [{ name: page.name, path: page.path }, { name: `${action}${page.name}` }]
+}
+
+export function getPageTitle(pathname: string) {
+  return getBreadcrumbs(pathname).at(-1)?.name
+}

@@ -70,10 +70,6 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   return (
     <div className="p-4">
       <Header
-        routes={[
-          { name: config.name, path: config.path.list },
-          { name: actionText, path: "" },
-        ]}
         title={actionText}
         actionButton={
           <>

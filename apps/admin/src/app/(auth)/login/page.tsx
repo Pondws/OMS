@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { authApi } from "@/lib/auth-api"
 import { handleError } from "@/lib/handle-error"
+import { START_PAGE } from "@/lib/start-page"
 
 import image from "../../../../public/images/login-image.webp"
 
@@ -46,7 +47,7 @@ export default function LoginPage() {
         queryKey: ["auth", "me"],
       })
 
-      router.replace("/dashboard")
+      router.replace(START_PAGE)
     },
     onError: (error) => {
       toast.error(handleError(error))
