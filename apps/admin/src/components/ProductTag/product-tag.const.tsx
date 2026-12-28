@@ -34,8 +34,8 @@ export const PRODUCT_TAG = {
     columnHelper.accessor("createdAt", {
       header: "วันที่สร้าง",
       cell: (info) => {
-        const { updatedAt } = info.row.original
-        return updatedAt ? format(updatedAt, "dd/MM/yyyy") : "-"
+        const { createdAt } = info.row.original
+        return createdAt ? format(createdAt, "dd/MM/yyyy") : "-"
       },
       maxSize: 20,
     }),

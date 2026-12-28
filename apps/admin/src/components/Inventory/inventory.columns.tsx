@@ -41,7 +41,7 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
     header: () => <div className="text-right">สต็อก</div>,
     cell: ({ row: { original: r } }) => (
       <div className="flex items-center justify-end gap-2 font-semibold tabular-nums">
-        {r.stockStatus === "IN_STOCK" && (
+        {r.stockStatus === "LOW_STOCK" && (
           <span className="rounded-full bg-amber-100 px-2 text-xs font-medium text-amber-700">
             ใกล้หมด
           </span>

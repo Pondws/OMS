@@ -122,7 +122,7 @@ function ProductTagFormComp(props: { id?: string }) {
             value={value.status}
             onChange={(value) => {
               if (value === "ACTIVE" || value === "INACTIVE") {
-                setValue("status", value)
+                setValue("status", value, { shouldDirty: true })
               }
             }}
           />

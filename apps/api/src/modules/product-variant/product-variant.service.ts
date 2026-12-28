@@ -9,12 +9,13 @@ import {
 
 const productVariantService = {
   create: (payload: CreateProductVariant) => {
-    const { name, status, options } = payload
+    const { name, status, type, options } = payload
 
     const result = prisma.productVariant.create({
       data: {
         name,
         status,
+        type,
         variants: options
           ? {
               create: options.map((variant, index) => ({

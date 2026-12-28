@@ -14,8 +14,8 @@ export const inventoryApi = {
     const res = await axios.get(`${PREFIX_INVENTORY}/${id}`)
     return res?.data
   },
-  adjust: async (body: InventoryType.AdjustBody) => {
-    const res = await axios.post(`${PREFIX_INVENTORY}/adjust`, body)
-    return res?.data?.data
+  adjust: async (body: InventoryType.AdjustBody): Promise<InventoryType.AdjustResult> => {
+    const res = await axios.post(`${PREFIX_INVENTORY}/adjustments`, body)
+    return res.data
   },
 }
