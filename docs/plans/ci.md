@@ -13,7 +13,7 @@
   - api: `npx prisma generate`, `typecheck`, `npm run test:db`, `test`
     ใช้ PostgreSQL แบบ service container เวอร์ชันเดียวกับ `compose.yaml` และฐานข้อมูล `oms_test`
 - [x] ใช้ค่าจำลองทั้งหมด ห้ามใส่ค่าจริงของ Supabase หรือฐานข้อมูลที่ใช้งานจริงใน CI
-- [ ] ตั้ง branch protection ของ `dev` และ `main` ให้ merge ได้เมื่อ CI ผ่าน (ผู้ใช้ตั้งเองใน GitHub)
+- [x] ตั้ง branch protection ของ `dev` และ `main` ให้ merge ได้เมื่อ CI ผ่าน (ผู้ใช้ตั้งเองใน GitHub)
 - [x] เพิ่มใน `CLAUDE.md` ว่า CI ต้องผ่านก่อน merge
 
 เสร็จเมื่อ: PR ที่ถูกต้องผ่านทั้ง 3 งาน และ PR ทดลองที่จงใจให้เทสต์พังถูกกัน merge
