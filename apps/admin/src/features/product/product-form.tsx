@@ -159,7 +159,7 @@ export function ProductForm({ id }: { id?: string }) {
               error={!!errors.slug}
             />
 
-            <div className="flex flex-col gap-2 md:col-span-2">
+            <div className="flex flex-col gap-1 md:col-span-2">
               <label htmlFor={descId} className="text-sm font-medium">
                 รายละเอียดสินค้า <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
               </label>

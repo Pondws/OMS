@@ -13,6 +13,8 @@
 - เมนู "ตัวเลือกสินค้า" เปลี่ยนเป็น "คุณลักษณะ" ส่วน "สต็อกสินค้า" คงเดิม เพราะหน้านี้นับ SKU ไม่ใช่วัตถุดิบ
 - ซ่อนแดชบอร์ดจนกว่าจะทำจริง หลังล็อกอินไป `/inventory`
 - ร้านมีสาขาเดียว (D-O23) จึงไม่มีตัวเลือกสาขา
+- เส้นขอบช่องกรอก (`input`) ใช้สีเทาอ่อนเดิม `oklch(0.922 0 0)` ไม่ใช้ `#8A8780` ตามสเปก
+- ช่องในฟอร์มใช้โฟกัสแบบเดิม (ขอบสีหลักกับเงาจาง) ส่วนปุ่มใช้เส้นทึบตามสเปก
 - หน้าร้านเป็นแอปแยก (D-O28) แต่ component ยังอยู่ใน `apps/admin` จนกว่าจะเริ่มทำหน้าร้าน
 
 ## Component
@@ -20,7 +22,7 @@
 **ใช้ต่อ** (ได้สีใหม่จาก token): `card`, `label`, `separator`, `popover`, `avatar`, `spinner`, `collapsible`, `calendar`, `form-table`, `status-select`, `master-data-form`, `useListQuery`, `useRowActions`
 
 **ปรับ**
-- `ui/button`, `input`, `textarea`, `select`, `switch`, `radio-group`, `combobox`, `input-group`: hover เข้มขึ้น วงโฟกัสทึบ ขอบชัด และ 44px บนจอสัมผัส
+- `ui/button`, `input`, `textarea`, `select`, `switch`, `radio-group`, `combobox`, `input-group`: hover เข้มขึ้น วงโฟกัสทึบเฉพาะปุ่ม และ 44px บนจอสัมผัส
 - `ui/sidebar`, `app-sidebar`, `layout-options`, `header`: กรอบหน้าใหม่
 - `data-table`, `pagination`, `row-menu`, `date-picker`, `side-sheet`, `delete-dialog`: สถานะของหน้าและมือถือ
 - `status-badge`: รับโทนสีและไอคอน ใช้แทนป้ายที่เขียนซ้ำในสต็อก
@@ -33,13 +35,13 @@
 `ui/field` เก็บไว้ ยังไม่ย้ายฟอร์มเดิมไปใช้
 
 ## PR 1: สีและตัวอักษร (`feat/design-tokens`)
-- [ ] ใส่ค่าสีจาก tokens ใน `globals.css` เพิ่ม `surface`, `selected`, โทนอ่อนของสถานะ และสีประเภทสินค้า ส่วน radius ตรงแล้ว
-- [ ] ใช้ Inter กับ IBM Plex Sans Thai ขนาดเล็กสุด 13px พร้อมความสูงบรรทัดตามสเปก
-- [ ] ลบบล็อก `.dark` และเปลี่ยน `lang` เป็น `th`
-- [ ] hover ของปุ่มหลักเข้มขึ้น และวงโฟกัสทึบ เพราะสีหลักใหม่กับโค้ดเดิมจะอ่านยาก
+- [x] ใส่ค่าสีจาก tokens ใน `globals.css` เพิ่ม `surface`, `selected`, โทนอ่อนของสถานะ และสีประเภทสินค้า ส่วน radius ตรงแล้ว
+- [x] ใช้ Inter กับ IBM Plex Sans Thai ขนาดเล็กสุด 13px พร้อมความสูงบรรทัดตามสเปก
+- [x] ลบบล็อก `.dark` และเปลี่ยน `lang` เป็น `th`
+- [x] hover ของปุ่มหลักเข้มขึ้น และวงโฟกัสของปุ่มทึบ เพราะสีหลักใหม่กับโค้ดเดิมจะอ่านยาก
 
 ## PR 2: ปุ่มและช่องกรอก (`feat/design-controls`)
-- [ ] ความสูง 36px และ 44px บนจอสัมผัส, ขอบช่องกรอก, สี placeholder และตัวอักษร 16px บนมือถือ
+- [ ] ความสูง 36px และ 44px บนจอสัมผัส, สี placeholder และตัวอักษร 16px บนมือถือ
 - [ ] ข้อความอังกฤษใน `autocomplete` และ `image-upload` เป็นไทย
 - [ ] หน้าล็อกอินใช้ปุ่มและช่องกรอกแบบใหม่ และกันกดซ้ำระหว่างส่ง
 

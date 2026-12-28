@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 interface InputProps extends React.ComponentProps<"input"> {
@@ -34,8 +35,8 @@ function Input({
   }
 
   return (
-    <div>
-      {label && <label htmlFor={inputId}>{label}</label>}
+    <div className="flex flex-col gap-1">
+      {label && <Label htmlFor={inputId}>{label}</Label>}
 
       <InputPrimitive
         id={inputId}

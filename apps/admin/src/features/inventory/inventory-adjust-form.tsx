@@ -127,7 +127,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
         helperText={message ?? undefined}
       />
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
         <Textarea
           id={noteId}
           label="หมายเหตุ"
