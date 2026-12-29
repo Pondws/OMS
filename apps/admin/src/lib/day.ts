@@ -1,0 +1,24 @@
+import { format, isValid, parse } from "date-fns"
+
+const DAY_FORMAT = "yyyy-MM-dd"
+
+const thaiDateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
+/** วันที่จากปฏิทินเป็น YYYY-MM-DD ไม่ใช้ toISOString เพราะวันจะเลื่อนตามเขตเวลา */
+export const toDay = (date: Date) => format(date, DAY_FORMAT)
+
+/** ค่าใน URL แก้เองได้ จึงต้องตรวจก่อนส่งให้ปฏิทิน */
+export const parseDay = (value?: string) => {
+  const date = parse(value ?? "", DAY_FORMAT, new Date(0))
+  return isValid(date) ? date : undefined
+}
+
+export const formatThaiDateTime = (value: string) =>
+  thaiDateTime.format(new Date(value)).replace(",", "")

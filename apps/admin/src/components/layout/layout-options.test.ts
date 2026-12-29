@@ -20,6 +20,7 @@ describe("เมนูหลัก", () => {
     ["/products/tags", "/products/tags"],
     ["/products/attributes", "/products/attributes"],
     ["/inventory", "/inventory"],
+    ["/inventory/movements", "/inventory"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
   })

@@ -11,6 +11,7 @@ it("ปรับสต็อกแล้วล้างสต็อกและ�
   const stale = [
     INVENTORY.queryKey.list({ page: 1 }),
     INVENTORY.queryKey.detail("1"),
+    INVENTORY.queryKey.movements({ skuId: "1" }),
     PRODUCT.queryKey.list({ page: 1 }),
   ]
   const detail = PRODUCT.queryKey.detail("1")

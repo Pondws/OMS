@@ -9,6 +9,7 @@ describe("getBreadcrumbs", () => {
     ["/products/tags", ["แท็กสินค้า"]],
     ["/products/attributes", ["คุณลักษณะ"]],
     ["/inventory", ["สต็อกสินค้า"]],
+    ["/inventory/movements", ["สต็อกสินค้า", "ประวัติสต็อก"]],
     ["/products/new", ["สินค้า", "สร้างสินค้า"]],
     ["/products/categories/new", ["หมวดหมู่สินค้า", "สร้างหมวดหมู่สินค้า"]],
     ["/products/tags/abc", ["แท็กสินค้า", "แก้ไขแท็กสินค้า"]],
@@ -22,6 +23,13 @@ describe("getBreadcrumbs", () => {
       { name: "หมวดหมู่สินค้า", path: "/products/categories" },
       { name: "สร้างหมวดหมู่สินค้า" },
     ])
+  })
+
+  it("หน้าย่อยที่ไม่มีในเมนูมีลิงก์กลับไปหน้าหลัก", () => {
+    expect(getBreadcrumbs("/inventory/movements")[0]).toEqual({
+      name: "สต็อกสินค้า",
+      path: "/inventory",
+    })
   })
 
   it.each(["/", "/unknown", "/products-old", "/products/categories/abc/more"])(

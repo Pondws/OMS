@@ -16,12 +16,14 @@ import { ListResponse } from "@/types/pagination-type"
 
 type BaseParams = { page: number; limit: number }
 
-type Options<TItem, TParams extends BaseParams, TKey extends QueryKey> = {
+type Options<
+  TResponse extends ListResponse<unknown>,
+  TParams extends BaseParams,
+  TKey extends QueryKey,
+> = {
   defaultValues: TParams
   /** `list` ของ `<module>.queries.ts` */
-  query: (
-    params: Partial<TParams>,
-  ) => UseQueryOptions<ListResponse<TItem>, Error, ListResponse<TItem>, TKey>
+  query: (params: Partial<TParams>) => UseQueryOptions<TResponse, Error, TResponse, TKey>
   /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
   keepPrevious?: boolean
 }
@@ -30,11 +32,11 @@ type Options<TItem, TParams extends BaseParams, TKey extends QueryKey> = {
  * โหลดรายการแบบแบ่งหน้า โดยอ่านเลขหน้าและตัวกรองจาก URL ที่เดียว
  * `tableProps` ส่งต่อให้ `DataTable` ได้เลย ส่วน `setFilters` ใช้กับตัวกรองของแต่ละโมดูล
  */
-export function useListQuery<TItem, TParams extends BaseParams, TKey extends QueryKey>({
-  defaultValues,
-  query,
-  keepPrevious = false,
-}: Options<TItem, TParams, TKey>) {
+export function useListQuery<
+  TResponse extends ListResponse<unknown>,
+  TParams extends BaseParams,
+  TKey extends QueryKey,
+>({ defaultValues, query, keepPrevious = false }: Options<TResponse, TParams, TKey>) {
   const { queryValues, updateQuery } = useTableQuery()
 
   const values = parseListParams(defaultValues, queryValues)
@@ -54,8 +56,10 @@ export function useListQuery<TItem, TParams extends BaseParams, TKey extends Que
   return {
     values,
     setFilters,
+    /** คำตอบทั้งก้อน สำหรับหน้าที่ API ส่งข้อมูลอื่นมากับรายการ */
+    response: data,
     tableProps: {
-      data: data?.data ?? [],
+      data: (data?.data ?? []) as TResponse["data"],
       isLoading: isFetching,
       isError,
       onRetry: refetch,

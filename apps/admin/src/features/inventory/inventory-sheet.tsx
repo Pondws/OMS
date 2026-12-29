@@ -13,6 +13,7 @@ import { ActiveBadge } from "@/components/shared/status-badge"
 
 import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryQueries } from "./inventory.queries"
+import { RecentMovements } from "./recent-movements"
 import { StockStatusBadge } from "./stock-status-badge"
 
 type Props = {
@@ -87,6 +88,8 @@ export function InventorySheet({ skuId, onClose }: Props) {
           </div>
 
           <InventoryAdjustForm key={detail.id} skuId={detail.id} stock={detail.stock} />
+
+          <RecentMovements skuId={detail.id} movements={detail.recentMovement} />
         </div>
       )}
     </SideSheet>

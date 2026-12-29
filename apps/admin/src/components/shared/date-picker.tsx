@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { parseDay, toDay } from "@/lib/day"
+import { Helper } from "@/lib/helper-function"
 import { DATETYPE_OPTION } from "@/lib/options"
+import { cn } from "@/lib/utils"
 
 import { FormSelect } from "./form-select"
 
@@ -17,20 +20,31 @@ type DateRangeChange = {
   endDate: string
 }
 
+type ValueType = "instant" | "day"
+
 type DatePickerProps = {
-  dateTypeValue: string | undefined
-  onDateTypeChange: (value: string) => void
+  /**
+   * instant = ส่งเวลาต้นวันและสิ้นวันตามเขตเวลาของเบราว์เซอร์
+   * day = ส่งแค่วันที่แบบ YYYY-MM-DD แล้วให้ API ตัดวันเอง
+   */
+  valueType?: ValueType
+  /** ไม่ใส่ `onDateTypeChange` = ไม่มีช่องเลือกชนิดวันที่ */
+  dateTypeValue?: string
+  onDateTypeChange?: (value: string) => void
   startDate: string | undefined
   endDate: string | undefined
   onDateRangeChange: (value: DateRangeChange) => void
 }
 
-const toDateRange = (startDate?: string, endDate?: string): DateRange => ({
-  from: startDate ? new Date(startDate) : undefined,
-  to: endDate ? new Date(endDate) : undefined,
-})
+const parseInstant = (value?: string) => (value ? new Date(value) : undefined)
+
+const toDateRange = (valueType: ValueType, startDate?: string, endDate?: string): DateRange => {
+  const parseValue = valueType === "day" ? parseDay : parseInstant
+  return { from: parseValue(startDate), to: parseValue(endDate) }
+}
 
 export function DatePicker({
+  valueType = "instant",
   dateTypeValue,
   onDateTypeChange,
   startDate,
@@ -41,20 +55,28 @@ export function DatePicker({
   const [open, setOpen] = useState(false)
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() =>
-    toDateRange(startDate, endDate),
+    toDateRange(valueType, startDate, endDate),
   )
 
   // ตัวกรองใน URL ถูกล้างหรือเปลี่ยนจากที่อื่นได้ เช่น กดเมนูเดิมซ้ำ
   const [synced, setSynced] = useState({ startDate, endDate })
   if (synced.startDate !== startDate || synced.endDate !== endDate) {
     setSynced({ startDate, endDate })
-    setDateRange(toDateRange(startDate, endDate))
+    setDateRange(toDateRange(valueType, startDate, endDate))
   }
+
+  // แบบ day ใช้รูปแบบเดียวกับวันที่ในตาราง ไม่เปลี่ยนตามภาษาของเบราว์เซอร์
+  const formatLabel = (date: Date) =>
+    valueType === "day" ? Helper.formatDate(date) : date.toLocaleDateString()
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value)
 
     if (!value && dateRange?.from && dateRange?.to) {
+      if (valueType === "day") {
+        onDateRangeChange({ startDate: toDay(dateRange.from), endDate: toDay(dateRange.to) })
+        return
+      }
       onDateRangeChange({
         startDate: dateRange.from.toISOString(),
         // ปฏิทินให้เวลา 00:00 ต้องส่งเป็นสิ้นวันเพื่อรวมวันสุดท้ายทั้งวัน
@@ -65,16 +87,18 @@ export function DatePicker({
 
   return (
     <div className="flex max-[22rem]:flex-col max-[22rem]:gap-2">
-      <FormSelect
-        className="w-36 shrink-0 justify-between rounded-r-none border-r-0 font-normal max-md:w-32 max-[22rem]:w-full max-[22rem]:rounded-r-sm max-[22rem]:border-r"
-        options={DATETYPE_OPTION}
-        value={dateTypeValue}
-        onChange={(value) => {
-          if (value) {
-            onDateTypeChange(value)
-          }
-        }}
-      />
+      {onDateTypeChange && (
+        <FormSelect
+          className="w-36 shrink-0 justify-between rounded-r-none border-r-0 font-normal max-md:w-32 max-[22rem]:w-full max-[22rem]:rounded-r-sm max-[22rem]:border-r"
+          options={DATETYPE_OPTION}
+          value={dateTypeValue}
+          onChange={(value) => {
+            if (value) {
+              onDateTypeChange(value)
+            }
+          }}
+        />
+      )}
 
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
@@ -82,14 +106,17 @@ export function DatePicker({
             <Button
               variant="outline"
               id="date"
-              className="w-56 justify-between rounded-l-none font-normal max-md:w-auto max-md:min-w-0 max-md:flex-1 max-[22rem]:flex-none max-[22rem]:rounded-l-sm"
+              className={cn(
+                "w-56 justify-between font-normal max-md:w-auto max-md:min-w-0 max-md:flex-1 max-[22rem]:flex-none",
+                onDateTypeChange && "rounded-l-none max-[22rem]:rounded-l-sm",
+              )}
             />
           }
         >
           {dateRange?.from ? (
             <>
-              {dateRange.from.toLocaleDateString()}
-              {dateRange.to && <> - {dateRange.to.toLocaleDateString()}</>}
+              {formatLabel(dateRange.from)}
+              {dateRange.to && <> - {formatLabel(dateRange.to)}</>}
             </>
           ) : (
             "เลือกวันที่"

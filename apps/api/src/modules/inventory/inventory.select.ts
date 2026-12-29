@@ -19,7 +19,6 @@ export const inventorySelect = {
     },
   },
   values: { select: { option: { select: { name: true, attributeId: true } } } },
-  stockMovements: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
 } satisfies Prisma.ProductSkuSelect
 
 export const movementSelect = {
@@ -32,6 +31,27 @@ export const movementSelect = {
   createdAt: true,
 } satisfies Prisma.StockMovementSelect
 
+/** ข้อมูลที่ใช้บอกว่าเป็น SKU ไหน รวม SKU ที่ลบแล้ว */
+export const skuLabelSelect = {
+  id: true,
+  sku: true,
+  deletedAt: true,
+  product: {
+    select: {
+      id: true,
+      name: true,
+      deletedAt: true,
+      attributes: inventorySelect.product.select.attributes,
+    },
+  },
+  values: inventorySelect.values,
+} satisfies Prisma.ProductSkuSelect
+
+export const movementListSelect = {
+  ...movementSelect,
+  sku: { select: skuLabelSelect },
+} satisfies Prisma.StockMovementSelect
+
 export const inventoryDetailSelect = {
   ...inventorySelect,
   stockMovements: {
@@ -42,4 +62,5 @@ export const inventoryDetailSelect = {
   _count: { select: { stockMovements: true } },
 } satisfies Prisma.ProductSkuSelect
 
+export type SkuLabelRow = Prisma.ProductSkuGetPayload<{ select: typeof skuLabelSelect }>
 export type InventoryRow = Prisma.ProductSkuGetPayload<{ select: typeof inventorySelect }>

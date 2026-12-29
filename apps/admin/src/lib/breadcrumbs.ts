@@ -15,7 +15,12 @@ export function getBreadcrumbs(pathname: string): Crumb[] {
 
   const [record, ...deeper] = pathname.slice(page.path.length).split("/").filter(Boolean)
   if (deeper.length) return []
-  if (!record) return [{ name: page.name }]
+  if (!record) {
+    const parent =
+      "parentPath" in page ? pages.find((item) => item.path === page.parentPath) : undefined
+    const crumb = { name: page.name }
+    return parent ? [{ name: parent.name, path: parent.path }, crumb] : [crumb]
+  }
 
   const action = ALERT_TEXT.action[record === "new" ? "create" : "update"]
   return [{ name: page.name, path: page.path }, { name: `${action}${page.name}` }]

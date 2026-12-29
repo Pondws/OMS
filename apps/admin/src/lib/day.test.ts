@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest"
+
+import { formatThaiDateTime, parseDay, toDay } from "./day"
+
+describe("วันที่แบบ YYYY-MM-DD", () => {
+  it("แปลงวันที่จากปฏิทินไปกลับได้วันเดิม ไม่ขึ้นกับเขตเวลาของเบราว์เซอร์", () => {
+    const date = new Date(2026, 2, 5)
+    expect(toDay(date)).toBe("2026-03-05")
+    expect(parseDay("2026-03-05")).toEqual(date)
+  })
+
+  it.each([undefined, "", "abc", "2026-02-30", "2026-03-05T00:00:00.000Z"])(
+    "%s ใน URL ไม่ใช่วันที่",
+    (value) => expect(parseDay(value)).toBeUndefined(),
+  )
+})
+
+describe("formatThaiDateTime", () => {
+  it("แสดงเวลาไทยเสมอ", () => {
+    expect(formatThaiDateTime("2026-03-10T16:59:59.999Z")).toBe("10/03/2026 23:59")
+    expect(formatThaiDateTime("2026-03-10T17:00:00.000Z")).toBe("11/03/2026 00:00")
+  })
+})
