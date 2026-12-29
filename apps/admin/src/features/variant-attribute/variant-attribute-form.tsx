@@ -27,7 +27,7 @@ import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
 
-import { suggestAttributeCode, suggestOptionCode } from "./variant-attribute.code"
+import { getCodeLock, suggestAttributeCode, suggestOptionCode } from "./variant-attribute.code"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import { useSaveVariantAttribute, variantAttributeQueries } from "./variant-attribute.queries"
 import {
@@ -121,15 +121,14 @@ function DisplayTypeField() {
 }
 
 const CODE_INPUT = "uppercase placeholder:normal-case read-only:bg-muted"
-const CODE_LOCKED = "มีสินค้าใช้อยู่ เปลี่ยนรหัสไม่ได้"
 
 type OptionRowProps = {
   index: number
   isCircle: boolean
   isFirst: boolean
   isLast: boolean
-  inUse: boolean
-  codeLocked: boolean
+  /** ไม่มี = ตัวเลือกใหม่ */
+  saved?: VariantAttributeType.VariantAttributeDetail["options"][number]
   canRemove: boolean
   onMoveUp: () => void
   onMoveDown: () => void
@@ -141,8 +140,7 @@ function OptionRow({
   isCircle,
   isFirst,
   isLast,
-  inUse,
-  codeLocked,
+  saved,
   canRemove,
   onMoveUp,
   onMoveDown,
@@ -156,7 +154,9 @@ function OptionRow({
     formState: { errors, isSubmitted },
   } = useFormContext<VariantAttributeFormValues>()
   const inUseId = useId()
-  const codeLockedId = useId()
+  const codeLockId = useId()
+  const inUse = !!saved?.inUse
+  const codeLock = getCodeLock(saved, useWatch({ control, name: `options.${index}.code` }))
   const no = index + 1
   const nameError = errors.options?.[index]?.name
   const codeError = errors.options?.[index]?.code
@@ -225,19 +225,19 @@ function OptionRow({
               onChange: () => setValue(`options.${index}.codeEdited`, true),
             })}
             aria-label={`รหัสตัวเลือกที่ ${no}`}
-            aria-describedby={codeLocked ? codeLockedId : undefined}
+            aria-describedby={codeLock ? codeLockId : undefined}
             placeholder="รหัส เช่น 2LB"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            readOnly={codeLocked}
+            readOnly={codeLock?.readOnly}
             className={CODE_INPUT}
             helperText={codeError?.message}
             error={!!codeError}
           />
-          {codeLocked && (
-            <p id={codeLockedId} className="mt-1 text-sm text-muted-foreground">
-              {CODE_LOCKED}
+          {codeLock && (
+            <p id={codeLockId} className="mt-1 text-sm text-muted-foreground">
+              {codeLock.reason}
             </p>
           )}
         </div>
@@ -349,10 +349,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   const isReady = !isEdit || !!data
   // รหัสซ้ำแสดงที่ช่องรหัส โหลดข้อมูลล่าสุดไม่ช่วยอะไร
   const hasConflict = isEdit && isConflictError(saveError) && !getFieldError(saveError, "code")
-  const inUseOptions = data?.options.filter((o) => o.inUse) ?? []
-  const inUseIds = new Set(inUseOptions.map((o) => o.id))
-  const lockedCodeIds = new Set(inUseOptions.filter((o) => o.code).map((o) => o.id))
-  const codeLocked = !!data?.inUse && !!data.code
+  const codeLock = getCodeLock(data, useWatch({ control, name: "code" }))
 
   useEffect(() => {
     if (data && shouldLoadData(data, getValues("updatedAt"), isDirty)) {
@@ -472,15 +469,13 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     autoCapitalize="characters"
                     autoComplete="off"
                     spellCheck={false}
-                    readOnly={codeLocked}
+                    readOnly={codeLock?.readOnly}
                     className={CODE_INPUT}
                     helperText={errors.code?.message}
                     error={!!errors.code}
                   />
                   <p id={codeHintId} className="mt-1 text-sm text-muted-foreground">
-                    {codeLocked
-                      ? CODE_LOCKED
-                      : "ใช้ A–Z 0–9 และ _ ไม่เกิน 20 ตัว เปลี่ยนไม่ได้เมื่อมีสินค้าใช้แล้ว"}
+                    {codeLock?.reason ?? "ใช้ A–Z 0–9 และ _ ไม่เกิน 20 ตัว เปลี่ยนไม่ได้เมื่อมีสินค้าใช้แล้ว"}
                   </p>
                 </div>
                 <DisplayTypeField />
@@ -503,8 +498,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     isCircle={isCircle}
                     isFirst={index === 0}
                     isLast={index === fields.length - 1}
-                    inUse={!!field.id && inUseIds.has(field.id)}
-                    codeLocked={!!field.id && lockedCodeIds.has(field.id)}
+                    saved={data?.options.find((o) => o.id === field.id)}
                     canRemove={fields.length > 1}
                     onMoveUp={() => move(index, index - 1)}
                     onMoveDown={() => move(index, index + 1)}
