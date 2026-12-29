@@ -23,11 +23,11 @@ import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { handleError, isConflictError } from "@/lib/handle-error"
+import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
-import { cn } from "@/lib/utils"
 
+import { getCodeLock, suggestAttributeCode, suggestOptionCode } from "./variant-attribute.code"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import { useSaveVariantAttribute, variantAttributeQueries } from "./variant-attribute.queries"
 import {
@@ -120,12 +120,15 @@ function DisplayTypeField() {
   )
 }
 
+const CODE_INPUT = "uppercase placeholder:normal-case read-only:bg-muted"
+
 type OptionRowProps = {
   index: number
   isCircle: boolean
   isFirst: boolean
   isLast: boolean
-  inUse: boolean
+  /** ไม่มี = ตัวเลือกใหม่ */
+  saved?: VariantAttributeType.VariantAttributeDetail["options"][number]
   canRemove: boolean
   onMoveUp: () => void
   onMoveDown: () => void
@@ -137,7 +140,7 @@ function OptionRow({
   isCircle,
   isFirst,
   isLast,
-  inUse,
+  saved,
   canRemove,
   onMoveUp,
   onMoveDown,
@@ -146,50 +149,64 @@ function OptionRow({
   const {
     control,
     register,
-    formState: { errors },
+    getValues,
+    setValue,
+    formState: { errors, isSubmitted },
   } = useFormContext<VariantAttributeFormValues>()
   const inUseId = useId()
+  const codeLockId = useId()
+  const inUse = !!saved?.inUse
+  const codeLock = getCodeLock(saved, useWatch({ control, name: `options.${index}.code` }))
   const no = index + 1
   const nameError = errors.options?.[index]?.name
+  const codeError = errors.options?.[index]?.code
+
+  const fillCode = (name: string) => {
+    if (getValues(`options.${index}.codeEdited`)) return
+    setValue(`options.${index}.code`, suggestOptionCode(name), {
+      shouldDirty: true,
+      shouldValidate: isSubmitted,
+    })
+  }
 
   return (
-    <li className={cn("flex items-start gap-2", isCircle && "max-md:flex-wrap")}>
+    <li className="flex items-start gap-2">
       <span className="w-6 shrink-0 pt-2 pointer-coarse:pt-3 text-right text-sm tabular-nums text-muted-foreground">
         {no}
       </span>
 
-      {isCircle && (
-        <Controller
-          control={control}
-          name={`options.${index}.colorHex`}
-          render={({ field, fieldState }) => (
-            <div className="flex w-44 shrink-0 gap-1.5">
-              <input
-                type="color"
-                aria-label={`เลือกสีของตัวเลือกที่ ${no}`}
-                value={Helper.safeHex(field.value, DEFAULT_HEX)}
-                onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                className="h-9 pointer-coarse:h-11 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
-              />
-              <Input
-                value={field.value}
-                onChange={(e) => field.onChange(Helper.normalizeHex(e.target.value))}
-                onBlur={field.onBlur}
-                aria-label={`รหัสสีของตัวเลือกที่ ${no}`}
-                placeholder="#000000"
-                className="font-mono uppercase"
-                helperText={fieldState.error?.message}
-                error={!!fieldState.error}
-              />
-            </div>
-          )}
-        />
-      )}
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
+        {isCircle && (
+          <Controller
+            control={control}
+            name={`options.${index}.colorHex`}
+            render={({ field, fieldState }) => (
+              <div className="flex w-44 max-w-full gap-1.5">
+                <input
+                  type="color"
+                  aria-label={`เลือกสีของตัวเลือกที่ ${no}`}
+                  value={Helper.safeHex(field.value, DEFAULT_HEX)}
+                  onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                  className="h-9 pointer-coarse:h-11 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                />
+                <Input
+                  value={field.value}
+                  onChange={(e) => field.onChange(Helper.normalizeHex(e.target.value))}
+                  onBlur={field.onBlur}
+                  aria-label={`รหัสสีของตัวเลือกที่ ${no}`}
+                  placeholder="#000000"
+                  className="font-mono uppercase"
+                  helperText={fieldState.error?.message}
+                  error={!!fieldState.error}
+                />
+              </div>
+            )}
+          />
+        )}
 
-      <div className={cn("flex min-w-0 flex-1 gap-2", isCircle && "max-md:basis-full")}>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <Input
-            {...register(`options.${index}.name`)}
+            {...register(`options.${index}.name`, { onChange: (e) => fillCode(e.target.value) })}
             aria-label={`ชื่อตัวเลือกที่ ${no}`}
             placeholder={isCircle ? "เช่น แดง" : "เช่น S, M, L"}
             helperText={nameError?.message}
@@ -202,7 +219,30 @@ function OptionRow({
           )}
         </div>
 
-        <div className="flex shrink-0">
+        <div className="min-w-0 basis-36 max-md:grow">
+          <Input
+            {...register(`options.${index}.code`, {
+              onChange: () => setValue(`options.${index}.codeEdited`, true),
+            })}
+            aria-label={`รหัสตัวเลือกที่ ${no}`}
+            aria-describedby={codeLock ? codeLockId : undefined}
+            placeholder="รหัส เช่น 2LB"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            readOnly={codeLock?.readOnly}
+            className={CODE_INPUT}
+            helperText={codeError?.message}
+            error={!!codeError}
+          />
+          {codeLock && (
+            <p id={codeLockId} className="mt-1 text-sm text-muted-foreground">
+              {codeLock.reason}
+            </p>
+          )}
+        </div>
+
+        <div className="ml-auto flex max-w-full flex-wrap">
           <Button
             type="button"
             variant="ghost"
@@ -274,6 +314,7 @@ function ConflictNotice({ message, isLoading, onReload }: ConflictNoticeProps) {
 export function VariantAttributeForm({ id }: { id?: string }) {
   const isEdit = !!id
   const formId = useId()
+  const codeHintId = useId()
   const router = useRouter()
   const backToList = () => router.push(VARIANT_ATTRIBUTE.path.list)
 
@@ -287,7 +328,9 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     handleSubmit,
     reset,
     getValues,
-    formState: { errors, isDirty },
+    setValue,
+    setError,
+    formState: { errors, isDirty, isSubmitted },
   } = form
 
   // ค่าปริยายของ keyName คือ "id" ซึ่งจะทับ id ของตัวเลือกจาก API
@@ -304,8 +347,9 @@ export function VariantAttributeForm({ id }: { id?: string }) {
 
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !isEdit || !!data
-  const hasConflict = isEdit && isConflictError(saveError)
-  const inUseIds = new Set(data?.options.filter((o) => o.inUse).map((o) => o.id))
+  // รหัสซ้ำแสดงที่ช่องรหัส โหลดข้อมูลล่าสุดไม่ช่วยอะไร
+  const hasConflict = isEdit && isConflictError(saveError) && !getFieldError(saveError, "code")
+  const codeLock = getCodeLock(data, useWatch({ control, name: "code" }))
 
   useEffect(() => {
     if (data && shouldLoadData(data, getValues("updatedAt"), isDirty)) {
@@ -324,6 +368,14 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     clearSaveError()
   }
 
+  const fillCode = (name: string) => {
+    if (getValues("codeEdited")) return
+    setValue("code", suggestAttributeCode(name), {
+      shouldDirty: true,
+      shouldValidate: isSubmitted,
+    })
+  }
+
   const onSubmit = (values: VariantAttributeFormValues) =>
     mutate(toPayload(values), {
       onSuccess: () => {
@@ -331,6 +383,11 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         backToList()
       },
       onError: (error) => {
+        const codeError = isConflictError(error) && getFieldError(error, "code")
+        if (codeError) {
+          setError("code", { message: codeError }, { shouldFocus: true })
+          return
+        }
         if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
       },
     })
@@ -395,13 +452,32 @@ export function VariantAttributeForm({ id }: { id?: string }) {
             >
               <div className="flex flex-col gap-6">
                 <Input
-                  {...register("name")}
+                  {...register("name", { onChange: (e) => fillCode(e.target.value) })}
                   label="ชื่อคุณลักษณะ"
                   required
                   placeholder="เช่น สี, ไซส์, วัสดุ"
                   helperText={errors.name?.message}
                   error={!!errors.name}
                 />
+                <div>
+                  <Input
+                    {...register("code", { onChange: () => setValue("codeEdited", true) })}
+                    label="รหัสคุณลักษณะ"
+                    required
+                    aria-describedby={codeHintId}
+                    placeholder="เช่น SIZE"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    spellCheck={false}
+                    readOnly={codeLock?.readOnly}
+                    className={CODE_INPUT}
+                    helperText={errors.code?.message}
+                    error={!!errors.code}
+                  />
+                  <p id={codeHintId} className="mt-1 text-sm text-muted-foreground">
+                    {codeLock?.reason ?? "ใช้ A–Z 0–9 และ _ ไม่เกิน 20 ตัว เปลี่ยนไม่ได้เมื่อมีสินค้าใช้แล้ว"}
+                  </p>
+                </div>
                 <DisplayTypeField />
               </div>
             </CardBody>
@@ -410,7 +486,8 @@ export function VariantAttributeForm({ id }: { id?: string }) {
               <p className="mb-3 text-sm text-muted-foreground">
                 {isCircle
                   ? "กรอกชื่อและรหัสสี ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"
-                  : "ชื่อตัวเลือกคือข้อความบนปุ่ม ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"}
+                  : "ชื่อตัวเลือกคือข้อความบนปุ่ม ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"}{" "}
+                รหัสใช้ A–Z และ 0–9 ไม่เกิน 10 ตัว เปลี่ยนไม่ได้เมื่อมีสินค้าใช้แล้ว
               </p>
 
               <ol className="flex flex-col gap-2">
@@ -421,7 +498,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     isCircle={isCircle}
                     isFirst={index === 0}
                     isLast={index === fields.length - 1}
-                    inUse={!!field.id && inUseIds.has(field.id)}
+                    saved={data?.options.find((o) => o.id === field.id)}
                     canRemove={fields.length > 1}
                     onMoveUp={() => move(index, index - 1)}
                     onMoveDown={() => move(index, index + 1)}

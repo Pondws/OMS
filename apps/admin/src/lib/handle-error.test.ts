@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from "axios"
 import { describe, expect, it } from "vitest"
 
-import { handleError, isConflictError } from "./handle-error"
+import { getFieldError, handleError, isConflictError } from "./handle-error"
 
 describe("handleError", () => {
   it("หมดเวลา: ใช้ข้อความที่ตั้งไว้กับ request", () => {
@@ -21,6 +21,26 @@ describe("handleError", () => {
     expect(handleError(new AxiosError("Network Error", AxiosError.ERR_NETWORK))).toBe(
       "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
     )
+  })
+})
+
+describe("getFieldError", () => {
+  const errorWith = (data: unknown) =>
+    new AxiosError("failed", undefined, undefined, undefined, {
+      status: 409,
+      data,
+    } as AxiosResponse)
+
+  it("คืนข้อความเฉพาะช่องที่ถาม", () => {
+    const error = errorWith({ errors: [{ field: "code", message: "รหัสซ้ำ" }] })
+    expect(getFieldError(error, "code")).toBe("รหัสซ้ำ")
+    expect(getFieldError(error, "name")).toBeUndefined()
+  })
+
+  it("ไม่มีข้อมูลของช่องคืน undefined", () => {
+    expect(getFieldError(errorWith({ message: "ซ้ำ" }), "code")).toBeUndefined()
+    expect(getFieldError(new AxiosError("Network Error"), "code")).toBeUndefined()
+    expect(getFieldError(null, "code")).toBeUndefined()
   })
 })
 

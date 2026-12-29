@@ -9,8 +9,21 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/
 const status = z.enum(["ACTIVE", "INACTIVE"])
 const type = z.enum(["TEXT", "CIRCLE"])
 
+// ตรวจก่อนแปลงเป็นตัวพิมพ์ใหญ่ ไม่งั้น "ß" จะกลายเป็น "SS" แล้วผ่าน
+const attributeCode = z
+  .string()
+  .trim()
+  .regex(/^[A-Z0-9_]{1,20}$/i, "รหัสใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน 20 ตัว")
+  .toUpperCase()
+const optionCode = z
+  .string()
+  .trim()
+  .regex(/^[A-Z0-9]{1,10}$/i, "รหัสใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน 10 ตัว")
+  .toUpperCase()
+
 const optionSchema = z.strictObject({
   name: requiredTextSchema().max(100),
+  code: optionCode,
   colorHex: z.string().regex(HEX_COLOR, "รหัสสีต้องเป็น #RRGGBB").nullable(),
 })
 
@@ -19,6 +32,7 @@ const optionsSchema = <T extends z.ZodType>(option: T) =>
 
 const createFields = z.strictObject({
   name: requiredTextSchema().max(100),
+  code: attributeCode,
   status: status.default("ACTIVE"),
   type: type.default("TEXT"),
   options: optionsSchema(optionSchema),
@@ -29,6 +43,7 @@ const checkOptions = (
   ctx: z.RefinementCtx,
 ) => {
   const names = new Set<string>()
+  const codes = new Set<string>()
   options.forEach((option, index) => {
     const issue = (field: string, message: string) =>
       ctx.addIssue({ code: "custom", path: ["options", index, field], message })
@@ -36,6 +51,9 @@ const checkOptions = (
     const name = option.name.toLowerCase()
     if (names.has(name)) issue("name", "ชื่อค่าซ้ำกัน")
     names.add(name)
+
+    if (codes.has(option.code)) issue("code", "รหัสซ้ำกัน")
+    codes.add(option.code)
 
     if (type === "CIRCLE" && !option.colorHex) issue("colorHex", "แบบวงกลมสีต้องมีรหัสสี")
     if (type === "TEXT" && option.colorHex) issue("colorHex", "แบบข้อความต้องไม่มีรหัสสี")

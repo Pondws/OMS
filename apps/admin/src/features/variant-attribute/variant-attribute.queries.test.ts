@@ -24,6 +24,7 @@ const seed = () => {
 const summary = {
   id: "a",
   name: "สี",
+  code: "COLOR",
   type: "TEXT",
   status: "INACTIVE",
   createdAt: "2026-01-01T00:00:00.000Z",

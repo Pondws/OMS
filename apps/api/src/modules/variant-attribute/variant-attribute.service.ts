@@ -24,15 +24,23 @@ const assertNameAvailable = async (
   if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
 }
 
-// คอลัมน์ที่ยังไม่เปิดให้ใช้ผ่าน API
-const omit = { code: true } as const
+const assertCodeAvailable = async (
+  code: string,
+  exceptId?: string,
+  db: Prisma.TransactionClient = prisma,
+) => {
+  const duplicate = await db.variantAttribute.findFirst({
+    where: { code, id: { not: exceptId } },
+    select: { id: true },
+  })
+  if (duplicate) throw new AppError(409, "รหัสนี้ถูกใช้แล้ว", "code")
+}
 
 // ไม่กรองสินค้าที่ลบแล้วออก เพราะฐานข้อมูลยังอ้างถึงตัวเลือกอยู่
 const detailArgs = {
-  omit,
   include: {
+    _count: { select: { productAttributes: true } },
     options: {
-      omit,
       orderBy: { sortOrder: "asc" },
       include: { _count: { select: { skuValues: true, imageGroupValues: true } } },
     },
@@ -41,20 +49,28 @@ const detailArgs = {
 
 type AttributeDetail = Prisma.VariantAttributeGetPayload<typeof detailArgs>
 
+const isAttributeInUse = ({ _count }: Pick<AttributeDetail, "_count">) =>
+  _count.productAttributes > 0
+
 const isInUse = ({ _count }: AttributeDetail["options"][number]) =>
   _count.skuValues + _count.imageGroupValues > 0
 
-const toDetailResponse = (attribute: AttributeDetail) => ({
+const toDetailResponse = ({ _count, ...attribute }: AttributeDetail) => ({
   ...attribute,
+  inUse: isAttributeInUse({ _count }),
   options: attribute.options.map((option) => {
     const { _count, ...rest } = option
     return { ...rest, inUse: isInUse(option) }
   }),
 })
 
-/** ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่ */
+/**
+ * ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่
+ * ล็อกตัวเลือกด้วย เพราะ SKU และกลุ่มรูปที่กำลังบันทึกอ้างถึงแถวของตัวเลือก ถ้าไม่รอจะนับไม่เจอ
+ */
 const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
   await tx.$queryRaw`SELECT id FROM variant_attribute WHERE id = ${id}::uuid FOR UPDATE`
+  await tx.$queryRaw`SELECT id FROM variant_option WHERE attribute_id = ${id}::uuid FOR UPDATE`
   const current = await tx.variantAttribute.findUnique({ where: { id }, ...detailArgs })
 
   if (!current) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
@@ -63,6 +79,29 @@ const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
 
 // ต้องมากกว่าค่าเดิมเสมอ แม้นาฬิกาแต่ละเครื่องไม่ตรงกัน ไม่งั้นตรวจไม่พบว่ามีคนแก้ไปแล้ว
 const nextUpdatedAt = (current: Date) => new Date(Math.max(Date.now(), current.getTime() + 1))
+
+// รหัสที่ยังว่างเติมได้แม้มีสินค้าใช้อยู่ เพราะยังไม่มีอะไรอ้างถึงรหัสนั้น
+const isCodeChanged = (current: { code: string | null }, code: string) =>
+  current.code !== null && current.code !== code
+
+const assertCodesUnlocked = (
+  current: AttributeDetail,
+  { code, options }: Pick<UpdateVariantAttribute, "code" | "options">,
+) => {
+  if (isAttributeInUse(current) && isCodeChanged(current, code)) {
+    throw new AppError(409, `เปลี่ยนรหัสของ "${current.name}" ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+  }
+
+  const newCodes = new Map(options.map((option) => [option.id, option.code]))
+  const locked = current.options.filter((option) => {
+    const newCode = newCodes.get(option.id)
+    return newCode !== undefined && isInUse(option) && isCodeChanged(option, newCode)
+  })
+  if (locked.length) {
+    const names = locked.map(({ name }) => `"${name}"`).join(", ")
+    throw new AppError(409, `เปลี่ยนรหัสของตัวเลือก ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+  }
+}
 
 const saveOptions = async (
   tx: Prisma.TransactionClient,
@@ -86,14 +125,14 @@ const saveOptions = async (
   }
   await tx.variantOption.deleteMany({ where: { id: { in: removed.map(({ id }) => id) } } })
 
-  // unique ตรวจทีละแถว ถ้าไม่ใส่ชื่อชั่วคราวก่อน การสลับชื่อ S กับ M จะชนกัน
+  // unique ตรวจทีละแถว ถ้าไม่ใส่ค่าชั่วคราวก่อน การสลับชื่อหรือรหัสของ S กับ M จะชนกัน
   await tx.$executeRaw`
-    UPDATE variant_option SET name = id::text WHERE attribute_id = ${attributeId}::uuid
+    UPDATE variant_option SET name = id::text, code = NULL WHERE attribute_id = ${attributeId}::uuid
   `
 
-  const rows = options.map(({ id, name, colorHex }, index) => ({
+  const rows = options.map(({ id, name, code, colorHex }, index) => ({
     id,
-    data: { name, colorHex, sortOrder: index + 1 },
+    data: { name, code, colorHex, sortOrder: index + 1 },
   }))
   for (const { id, data } of rows) {
     if (id) await tx.variantOption.update({ where: { id }, data })
@@ -106,28 +145,29 @@ const saveOptions = async (
 export const variantAttributeService = {
   create: async (payload: CreateVariantAttribute) => {
     await assertNameAvailable(payload.name)
+    await assertCodeAvailable(payload.code)
 
-    const { name, status, type, options } = payload
+    const { name, code, status, type, options } = payload
 
     const result = prisma.variantAttribute.create({
       data: {
         name,
+        code,
         status,
         type,
         options: options
           ? {
               create: options.map((option, index) => ({
                 name: option.name,
+                code: option.code,
                 colorHex: option.colorHex || null,
                 sortOrder: index + 1,
               })),
             }
           : undefined,
       },
-      omit,
       include: {
         options: {
-          omit,
           orderBy: {
             sortOrder: "asc",
           },
@@ -172,7 +212,6 @@ export const variantAttributeService = {
         orderBy: {
           [dateType]: "desc",
         },
-        omit,
         include: {
           _count: {
             select: {
@@ -209,20 +248,23 @@ export const variantAttributeService = {
     return toDetailResponse(result)
   },
   update: async (id: string, payload: UpdateVariantAttribute) => {
-    const { name, status, type, options, updatedAt } = payload
+    const { name, code, status, type, options, updatedAt } = payload
 
     const result = await prisma.$transaction(async (tx) => {
       const current = await lockForUpdate(tx, id)
       if (current.updatedAt.getTime() !== updatedAt.getTime()) {
         throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
       }
+      assertCodesUnlocked(current, payload)
       await assertNameAvailable(name, id, tx)
+      await assertCodeAvailable(code, id, tx)
       await saveOptions(tx, current, options)
 
       return tx.variantAttribute.update({
         where: { id },
         data: {
           name,
+          code,
           status,
           type,
           updatedAt: nextUpdatedAt(current.updatedAt),
@@ -240,7 +282,6 @@ export const variantAttributeService = {
       return tx.variantAttribute.update({
         where: { id },
         data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
-        omit,
       })
     })
   },

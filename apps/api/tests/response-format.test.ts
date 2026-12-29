@@ -13,7 +13,18 @@ beforeEach(resetShop)
 const createBody = {
   "/api/v1/product-categories": { name: "ก" },
   "/api/v1/product-tags": { name: "ก" },
-  "/api/v1/variant-attributes": { name: "ก", options: [{ name: "เล็ก", colorHex: null }] },
+  "/api/v1/variant-attributes": {
+    name: "ก",
+    code: "SIZE",
+    options: [{ name: "เล็ก", code: "S", colorHex: null }],
+  },
+}
+
+// สีและคำอธิบายเปิดให้ใช้เฉพาะแท็ก ส่วนรหัสเฉพาะคุณลักษณะ
+const HIDDEN = {
+  "/api/v1/product-categories": /"(slug|imagePath|parentId|color|description|code)":/,
+  "/api/v1/product-tags": /"(slug|imagePath|parentId|code)":/,
+  "/api/v1/variant-attributes": /"(slug|imagePath|parentId|color|description)":/,
 }
 
 describe.each(Object.entries(createBody))("%s", (path, body) => {
@@ -55,11 +66,7 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
       expect(row).toHaveProperty("id", id)
       // ตัวเลือกส่ง sortOrder อยู่แล้ว จึงตรวจเฉพาะชั้นนอก
       expect(row).not.toHaveProperty("sortOrder")
-      // สีและคำอธิบายเปิดให้ใช้เฉพาะแท็ก
-      const hidden = path.endsWith("product-tags")
-        ? /"(slug|imagePath|parentId|code)":/
-        : /"(slug|imagePath|parentId|color|description|code)":/
-      expect(JSON.stringify(row)).not.toMatch(hidden)
+      expect(JSON.stringify(row)).not.toMatch(HIDDEN[path as keyof typeof HIDDEN])
     }
   })
 

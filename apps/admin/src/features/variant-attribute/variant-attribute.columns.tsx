@@ -32,6 +32,10 @@ export const variantAttributeColumns = (actions: RowActions) =>
       meta: NAME_COLUMN,
       cell: (info) => <span title={info.getValue()}>{info.getValue()}</span>,
     }),
+    columnHelper.accessor("code", {
+      header: "รหัส",
+      cell: (info) => info.getValue() ?? "–",
+    }),
     columnHelper.accessor("type", {
       header: "รูปแบบ",
       cell: (info) => <DisplayTypeBadge type={info.getValue()} />,

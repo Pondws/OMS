@@ -13,7 +13,10 @@ beforeEach(resetShop)
 describe.each([
   ["/api/v1/product-categories", {}],
   ["/api/v1/product-tags", {}],
-  ["/api/v1/variant-attributes", { options: [{ name: "S", colorHex: null }] }],
+  [
+    "/api/v1/variant-attributes",
+    { code: "SIZE", options: [{ name: "S", code: "S", colorHex: null }] },
+  ],
 ])("PATCH %s/:id/status", (path, extra) => {
   const body = { name: "ก", ...extra }
 

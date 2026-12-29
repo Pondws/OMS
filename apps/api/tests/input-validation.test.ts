@@ -20,19 +20,29 @@ beforeEach(resetShop)
 const NUL = "\u0000"
 const ZERO_WIDTH_SPACE = "\u200b"
 
-const attributeBody = (overrides: Record<string, unknown> = {}) => ({
-  name: "สี",
-  options: [{ name: "แดง", colorHex: null }],
+const option = (overrides: Record<string, unknown> = {}) => ({
+  name: "แดง",
+  code: "RED",
+  colorHex: null,
   ...overrides,
 })
 
-const masterData = [
-  ["/api/v1/product-categories", {}],
-  ["/api/v1/product-tags", {}],
-  ["/api/v1/variant-attributes", { options: [{ name: "แดง", colorHex: null }] }],
-] as const
+const attributeBody = (overrides: Record<string, unknown> = {}) => ({
+  name: "สี",
+  code: "COLOR",
+  options: [option()],
+  ...overrides,
+})
 
-describe.each(masterData)("%s", (path, rest) => {
+const masterData: [string, (code?: string) => object][] = [
+  ["/api/v1/product-categories", () => ({})],
+  ["/api/v1/product-tags", () => ({})],
+  ["/api/v1/variant-attributes", (code = "COLOR") => ({ code, options: [option()] })],
+]
+
+describe.each(masterData)("%s", (path, restOf) => {
+  const rest = restOf()
+
   it.each([
     ["มีอักขระควบคุม", `ก${NUL}ข`],
     ["ขึ้นบรรทัดใหม่", "ก\nข"],
@@ -57,7 +67,7 @@ describe.each(masterData)("%s", (path, rest) => {
       .post(path)
       .send({ ...rest, name: "Cake" })
       .expect(201)
-    const res = await agent.post(path).send({ ...rest, name: "cAKE" })
+    const res = await agent.post(path).send({ ...restOf("OTHER"), name: "cAKE" })
     expect(res.status).toBe(409)
     expect(res.body.message).toBe("ชื่อนี้ถูกใช้แล้ว")
   })
@@ -69,11 +79,11 @@ describe.each(masterData)("%s", (path, rest) => {
       .expect(201)
     await agent
       .post(path)
-      .send({ ...rest, name: "a_b" })
+      .send({ ...restOf("CODE_2"), name: "a_b" })
       .expect(201)
     await agent
       .post(path)
-      .send({ ...rest, name: "%" })
+      .send({ ...restOf("CODE_3"), name: "%" })
       .expect(201)
   })
 
@@ -123,28 +133,60 @@ describe.each(["/api/v1/product-categories", "/api/v1/variant-attributes"])("GET
 
 describe("POST /variant-attributes", () => {
   const options = (count: number) =>
-    Array.from({ length: count }, (_, i) => ({ name: `ค่า ${i}`, colorHex: null }))
+    Array.from({ length: count }, (_, i) => option({ name: `ค่า ${i}`, code: `C${i}` }))
 
   it.each([
-    ["CIRCLE มีสี", { type: "CIRCLE", options: [{ name: "แดง", colorHex: "#FF0000" }] }, 201],
+    ["CIRCLE มีสี", { type: "CIRCLE", options: [option({ colorHex: "#FF0000" })] }, 201],
     ["CIRCLE ไม่มีสี", { type: "CIRCLE" }, 400],
-    ["สีผิดรูปแบบ", { type: "CIRCLE", options: [{ name: "แดง", colorHex: "red" }] }, 400],
-    ["TEXT มีสี", { type: "TEXT", options: [{ name: "แดง", colorHex: "#FF0000" }] }, 400],
+    ["สีผิดรูปแบบ", { type: "CIRCLE", options: [option({ colorHex: "red" })] }, 400],
+    ["TEXT มีสี", { type: "TEXT", options: [option({ colorHex: "#FF0000" })] }, 400],
     [
       "ชื่อค่าต่างแค่ตัวพิมพ์",
-      {
-        options: [
-          { name: "Red", colorHex: null },
-          { name: "red", colorHex: null },
-        ],
-      },
+      { options: [option({ name: "Red" }), option({ name: "red", code: "RED2" })] },
       400,
     ],
     ["50 ค่า", { options: options(50) }, 201],
     ["51 ค่า", { options: options(51) }, 400],
-    ["field แปลกในค่า", { options: [{ name: "แดง", colorHex: null, sortOrder: 0 }] }, 400],
+    ["field แปลกในค่า", { options: [option({ sortOrder: 0 })] }, 400],
   ])("%s", async (_label, overrides, status) => {
     await agent.post("/api/v1/variant-attributes").send(attributeBody(overrides)).expect(status)
+  })
+
+  it.each([
+    ["ไม่ส่งรหัสคุณลักษณะ", { code: undefined }, "code"],
+    ["รหัสคุณลักษณะว่าง", { code: " " }, "code"],
+    ["รหัสคุณลักษณะเป็น null", { code: null }, "code"],
+    ["รหัสคุณลักษณะภาษาไทย", { code: "สี" }, "code"],
+    ["รหัสคุณลักษณะมีขีด", { code: "CAKE-SIZE" }, "code"],
+    ["รหัสคุณลักษณะ 21 ตัว", { code: "A".repeat(21) }, "code"],
+    ["ตัวอักษรที่กลายเป็น A–Z เมื่อแปลงตัวพิมพ์", { code: "ß" }, "code"],
+    ["ไม่ส่งรหัสตัวเลือก", { options: [option({ code: undefined })] }, "options.0.code"],
+    ["รหัสตัวเลือกภาษาไทย", { options: [option({ code: "แดง" })] }, "options.0.code"],
+    ["รหัสตัวเลือกมี _", { options: [option({ code: "RED_1" })] }, "options.0.code"],
+    ["รหัสตัวเลือก 11 ตัว", { options: [option({ code: "A".repeat(11) })] }, "options.0.code"],
+    [
+      "รหัสตัวเลือกซ้ำ ต่างแค่ตัวพิมพ์",
+      { options: [option(), option({ name: "ชมพู", code: "red" })] },
+      "options.1.code",
+    ],
+  ])("%s ตอบ 400 ที่ช่องนั้น", async (_label, overrides, field) => {
+    const res = await agent
+      .post("/api/v1/variant-attributes")
+      .send(attributeBody(overrides))
+      .expect(400)
+    expect(res.body.errors).toEqual([expect.objectContaining({ field })])
+  })
+
+  it("รหัสยาวสุดที่รับได้ และแปลงเป็นตัวพิมพ์ใหญ่", async () => {
+    const code = `size_${"1".repeat(15)}`
+    const res = await agent
+      .post("/api/v1/variant-attributes")
+      .send(attributeBody({ code: ` ${code} `, options: [option({ code: "abcdefgh12" })] }))
+      .expect(201)
+    expect(res.body.data).toMatchObject({
+      code: code.toUpperCase(),
+      options: [{ code: "ABCDEFGH12" }],
+    })
   })
 })
 
