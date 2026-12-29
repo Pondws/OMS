@@ -25,6 +25,11 @@ productCategoryRouter.get(
   productCategoryController.getOptions,
 )
 productCategoryRouter.get(
+  "/parent-options",
+  validate({ query: getSearchOptionsSchema }),
+  productCategoryController.getParentOptions,
+)
+productCategoryRouter.get(
   "/:id",
   validate({ params: idParamsSchema }),
   productCategoryController.getById,
@@ -38,6 +43,11 @@ productCategoryRouter.patch(
   "/:id/status",
   validate({ params: idParamsSchema, body: updateStatusSchema }),
   productCategoryController.updateStatus,
+)
+productCategoryRouter.patch(
+  "/:id/move",
+  validate({ params: idParamsSchema, body: productCategorySchema.move }),
+  productCategoryController.move,
 )
 productCategoryRouter.delete(
   "/:id",

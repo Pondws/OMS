@@ -8,19 +8,25 @@ import { imagePathSchema } from "../upload-image/upload-image.schema"
 // ไม่ส่งคือใช้รูปเดิม ส่วน null คือเอารูปออก
 const categoryImagePathSchema = imagePathSchema("product-categories").nullable().optional()
 
+// ตอนแก้ไข ไม่ส่งคืออยู่หมวดหลักเดิม ส่วน null คือเป็นหมวดหลัก
+const parentIdSchema = z.uuid("หมวดหลักไม่ถูกต้อง").toLowerCase().nullable().optional()
+
 export const productCategorySchema = {
   create: z.strictObject({
     name: requiredTextSchema().max(100),
     slug: slugSchema,
+    parentId: parentIdSchema,
     imagePath: categoryImagePathSchema,
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
   update: z.strictObject({
     name: requiredTextSchema().max(100),
     slug: slugSchema,
+    parentId: parentIdSchema,
     imagePath: categoryImagePathSchema,
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
+  move: z.strictObject({ direction: z.enum(["UP", "DOWN"]) }),
   get: listQuerySchema
     .extend({
       name: textSchema().optional(),
@@ -31,4 +37,5 @@ export const productCategorySchema = {
 
 export type CreateProductCategory = z.infer<typeof productCategorySchema.create>
 export type UpdateProductCategory = z.infer<typeof productCategorySchema.update>
+export type MoveProductCategory = z.infer<typeof productCategorySchema.move>
 export type GetProductCategory = z.infer<typeof productCategorySchema.get>

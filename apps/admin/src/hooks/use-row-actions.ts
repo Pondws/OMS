@@ -10,7 +10,7 @@ import { getDeleteDialogText } from "@/lib/delete-dialog-text"
 import { handleError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
 
-type Item = { id: string; name: string; status: Status; productCount: number }
+type Item = { id: string; name: string; status: Status; productCount: number; childCount?: number }
 
 export type RowActions = {
   onEdit: (item: Item) => void
@@ -77,7 +77,8 @@ export function useRowActions({ config, rows, canDetach, setStatus, remove }: Op
   const close = () => setOpen(false)
 
   const error = remove.error
-  const canDeactivate = item?.status === "ACTIVE" && (item.productCount > 0 || !!error)
+  const canDeactivate =
+    item?.status === "ACTIVE" && (item.productCount > 0 || !!item.childCount || !!error)
 
   const dialogProps = item && {
     ...getDeleteDialogText(config, item, canDetach),

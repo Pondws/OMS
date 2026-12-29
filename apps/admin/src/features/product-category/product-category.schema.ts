@@ -10,6 +10,7 @@ export const productCategoryFormSchema = z.object({
   slugEdited: z.boolean(),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   image: z.object({ path: z.string(), url: z.string() }).nullable(),
+  parent: z.object({ value: z.string(), label: z.string() }).nullable(),
 })
 
 export type ProductCategoryFormValues = z.infer<typeof productCategoryFormSchema>

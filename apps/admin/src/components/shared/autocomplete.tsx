@@ -109,7 +109,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
   const isLoading = loading || query.isFetching
 
   return (
-    <div className="grid content-start gap-1">
+    <div className="grid grid-cols-1 content-start gap-1">
       {label && <Label htmlFor={id}>{label}</Label>}
 
       <Combobox

@@ -71,6 +71,8 @@ interface DataTableProps<TData extends RowData> {
   onPageChange: (page: number, limit: number) => void
   onLimitChange: (limit: number) => void
   onRowClick?: (row: TData) => void
+  /** ใส่เมื่อแถวสลับที่ได้ เพื่อให้เมนูที่เปิดอยู่ตามแถวไป ไม่ใช่ค้างที่ตำแหน่งเดิม */
+  getRowId?: (row: TData) => string
 
   limitOptions?: number[]
   isLoading?: boolean
@@ -104,9 +106,10 @@ export function DataTable<TData extends RowData>({
   emptyDescription,
   emptyAction,
   onRowClick,
+  getRowId,
 }: DataTableProps<TData>) {
   const isMobile = useIsMobile()
-  const table = useTable({ features, data, columns })
+  const table = useTable({ features, data, columns, getRowId })
 
   const rows = table.getRowModel().rows
   const columnCount = table.getVisibleLeafColumns().length || columns.length

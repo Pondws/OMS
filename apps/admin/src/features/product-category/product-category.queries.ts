@@ -2,6 +2,7 @@ import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import { uploadImageApi } from "@/lib/upload-image-api"
+import type { MoveDirection } from "@/types/move-direction-type"
 import type { PaginationType } from "@/types/pagination-type"
 import type { Status } from "@/types/status-type"
 
@@ -61,6 +62,17 @@ export function useSetProductCategoryStatus() {
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
     },
+  })
+}
+
+export function useMoveProductCategory() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, direction }: { id: string; direction: MoveDirection }) =>
+      productCategoryApi.move(id, direction),
+    // ลำดับในตารางอาจเก่า หรือ API อาจย้ายไปแล้วแม้จะหมดเวลา
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists }),
   })
 }
 

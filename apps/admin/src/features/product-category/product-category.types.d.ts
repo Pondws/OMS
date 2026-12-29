@@ -9,6 +9,8 @@ export namespace ProductCategoryType {
     name: string
     slug: string
     status: Status
+    /** null คือเป็นหมวดหลัก */
+    parentId: string | null
     /** null คือเอารูปออก */
     imagePath: string | null
   }
@@ -19,11 +21,23 @@ export namespace ProductCategoryType {
     slug: string | null
     status: Status
     image: Image | null
+    /** null คือเป็นหมวดหลัก */
+    parent: { id: string; name: string } | null
+    /** จำนวนหมวดย่อย */
+    childCount: number
     createdAt: string
     updatedAt: string
   }
   export interface ListItem extends ProductCategory {
-    /** ไม่นับสินค้าที่ถูกลบ */
+    /** รวมสินค้าของหมวดย่อย ไม่นับสินค้าที่ถูกลบ */
     productCount: number
+    /** ตำแหน่งในกลุ่มหมวดระดับเดียวกันทั้งหมด ไม่ใช่เฉพาะหน้านี้ */
+    isFirst: boolean
+    isLast: boolean
+  }
+  export interface ParentOption {
+    value: string
+    label: string
+    status: Status
   }
 }
