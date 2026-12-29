@@ -1,3 +1,4 @@
+import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
@@ -9,6 +10,14 @@ import {
   GetProductCategory,
   UpdateProductCategory,
 } from "./product-category.schema"
+
+// คอลัมน์ที่ยังไม่เปิดให้ใช้ผ่าน API
+const omit = {
+  slug: true,
+  imagePath: true,
+  parentId: true,
+  sortOrder: true,
+} satisfies Prisma.ProductCategoryOmit
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
@@ -25,6 +34,7 @@ export const productCategoryService = {
 
     return prisma.productCategory.create({
       data: payload,
+      omit,
     })
   },
   getAll: async (query: GetProductCategory) => {
@@ -62,6 +72,7 @@ export const productCategoryService = {
         orderBy: {
           [dateType]: "desc",
         },
+        omit,
         include: { _count: { select: { products: { where: { deletedAt: null } } } } },
       }),
 
@@ -80,6 +91,7 @@ export const productCategoryService = {
       where: {
         id,
       },
+      omit,
     })
     if (!result) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
 
@@ -125,10 +137,11 @@ export const productCategoryService = {
         id,
       },
       data: payload,
+      omit,
     })
   },
   updateStatus: (id: string, payload: UpdateStatus) => {
-    return prisma.productCategory.update({ where: { id }, data: payload })
+    return prisma.productCategory.update({ where: { id }, data: payload, omit })
   },
   delete: async (id: string) => {
     // สินค้าที่ลบแล้วยังอ้างถึงหมวดหมู่ในฐานข้อมูล จึงลบหมวดหมู่ไม่ได้เช่นกัน

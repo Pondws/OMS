@@ -6,6 +6,7 @@ const DUPLICATE_MESSAGES = {
   _name_key: "ชื่อนี้ถูกใช้แล้ว",
   _slug_key: "slug นี้ถูกใช้แล้ว",
   _sku_key: "รหัส SKU นี้ถูกใช้แล้ว",
+  _code_key: "รหัสนี้ถูกใช้แล้ว",
   _path_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _url_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _sort_order_key: "ลำดับรูปซ้ำกัน",
@@ -21,6 +22,11 @@ const CHECK_MESSAGES = {
   _color_hex_check: "รหัสสีไม่ถูกต้อง",
   _slug_check: "slug ไม่ถูกต้อง",
   _path_check: "รูปไม่ถูกต้อง",
+  _parent_id_check: "หมวดหลักต้องไม่ใช่ตัวเอง",
+  _tag_color_check: "รหัสสีไม่ถูกต้อง",
+  _description_check: "คำอธิบายต้องไม่เกิน 120 ตัวอักษร",
+  _attribute_code_check: "รหัสคุณลักษณะใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน 20 ตัว",
+  _option_code_check: "รหัสตัวเลือกใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน 10 ตัว",
 }
 
 type DriverError = {
@@ -53,13 +59,17 @@ const isDeleteBlocked = (err: Prisma.PrismaClientKnownRequestError) =>
   err.code === "P2003" &&
   !!driverCause(err.meta)?.originalMessage?.startsWith("update or delete on table")
 
+const deleteBlockedMessage = (meta: Record<string, unknown> | undefined) =>
+  driverCause(meta)?.originalMessage?.includes('"product_category_parent_id_fkey"')
+    ? "ต้องย้ายหรือลบหมวดย่อยก่อน"
+    : "ลบไม่ได้ เพราะมีสินค้าใช้อยู่"
+
 /** แปลง error ของ Prisma ที่ผู้ใช้แก้เองได้ ที่เหลือคืน undefined ให้ตอบ 500 */
 export const toAppError = (err: unknown) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) return undefined
   if (err.code === "P2002") return new AppError(409, duplicateMessage(err.meta))
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
-  // foreign key ที่กันลบทั้งหมดมาจากสินค้า
-  if (isDeleteBlocked(err)) return new AppError(409, "ลบไม่ได้ เพราะมีสินค้าใช้อยู่")
+  if (isDeleteBlocked(err)) return new AppError(409, deleteBlockedMessage(err.meta))
 
   const checkMessage = checkViolationMessage(err.meta)
   if (checkMessage) return new AppError(400, checkMessage)

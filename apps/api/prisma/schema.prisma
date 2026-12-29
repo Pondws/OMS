@@ -96,11 +96,13 @@ model Verification {
 }
 
 model ProductTag {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique
-  status    Status   @default(ACTIVE)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  color       String   @default("#ECEBE7")
+  description String?
+  status      Status   @default(ACTIVE)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   products Product[] @relation("product_to_product_tag")
 
@@ -110,12 +112,19 @@ model ProductTag {
 model ProductCategory {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
+  slug      String?  @unique
+  imagePath String?  @map("image_path") // ตำแหน่งไฟล์ใน bucket images เช่น product-categories/<uuid>.webp
+  sortOrder Int      @default(0) @map("sort_order")
   status    Status   @default(ACTIVE)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  parentId String?           @map("parent_id") @db.Uuid // null = หมวดหลัก
+  parent   ProductCategory?  @relation("product_category_parent", fields: [parentId], references: [id], onDelete: Restrict)
+  children ProductCategory[] @relation("product_category_parent")
   products Product[]
 
+  @@index([parentId])
   @@map("product_category")
 }
 
@@ -125,6 +134,7 @@ model ProductCategory {
 model VariantAttribute {
   id     String               @id @default(uuid()) @db.Uuid
   name   String               @unique
+  code   String?              @unique
   status Status               @default(ACTIVE)
   type   VariantAttributeType @default(TEXT)
 
@@ -143,6 +153,7 @@ model VariantAttribute {
 model VariantOption {
   id        String  @id @default(uuid()) @db.Uuid
   name      String
+  code      String?
   colorHex  String? @map("color_hex")
   sortOrder Int     @default(0) @map("sort_order")
 
@@ -155,6 +166,7 @@ model VariantOption {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([attributeId, name])
+  @@unique([attributeId, code])
   @@map("variant_option")
 }
 
