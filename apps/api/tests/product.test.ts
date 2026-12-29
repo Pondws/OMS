@@ -85,7 +85,7 @@ describe("POST /products", () => {
     expect(list.body.data[0].variantLabel).toBe("แดง / 1 ปอนด์")
   })
 
-  it("เก็บลำดับ SKU ตามที่ส่งมา และไม่ส่งคอลัมน์ที่ยังไม่เปิดให้ใช้", async () => {
+  it("เก็บลำดับ SKU ตามที่ส่งมา และไม่ส่งคอลัมน์ภายใน", async () => {
     const category = await createCategory()
     const attribute = await prisma.variantAttribute.create({
       data: { name: "ขนาด", options: { create: [{ name: "ก" }, { name: "ข" }, { name: "ค" }] } },
@@ -110,7 +110,6 @@ describe("POST /products", () => {
       .expect(201)
 
     expect(res.body.data.skus.map((s: { sku: string }) => s.sku)).toEqual(codes)
-    expect(res.body.data).not.toHaveProperty("skuPrefix")
     expect(res.body.data.skus[0]).not.toHaveProperty("sortOrder")
     expect(res.body.data.skus[0]).not.toHaveProperty("deletedAt")
 
@@ -121,6 +120,36 @@ describe("POST /products", () => {
       ["A", 2],
     ])
   })
+
+  it.each([
+    ["ตัวพิมพ์เล็กและช่องว่างหัวท้าย", " ck-str ", "CK-STR"],
+    ["ยาว 20 ตัว", "A".repeat(20), "A".repeat(20)],
+    ["ค่าว่าง", "  ", null],
+    ["null", null, null],
+    ["ไม่ส่งมา", undefined, null],
+  ])("รหัสนำหน้า SKU: %s", async (_label, skuPrefix, expected) => {
+    const category = await createCategory()
+    const res = await agent
+      .post("/api/v1/products")
+      .send(productBody(category.id, { skuPrefix }))
+      .expect(201)
+    expect(res.body.data.skuPrefix).toBe(expected)
+  })
+
+  it.each(["CK-", "-CK", "CK--STR", "CK STR", "CK_STR", "เค้ก", "ß", "A".repeat(21)])(
+    "รหัสนำหน้า SKU ผิดรูปแบบตอบ 400: %j",
+    async (skuPrefix) => {
+      const category = await createCategory()
+      const res = await agent
+        .post("/api/v1/products")
+        .send(productBody(category.id, { skuPrefix }))
+        .expect(400)
+      expect(JSON.stringify(res.body)).toContain(
+        "รหัสนำหน้า SKU ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว",
+      )
+      expect(await prisma.product.count()).toBe(0)
+    },
+  )
 
   it("หมวดหมู่ไม่มีจริงตอบ 400", async () => {
     const res = await agent.post("/api/v1/products").send(productBody(randomUUID()))

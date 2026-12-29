@@ -17,6 +17,7 @@ export const MAX_TAGS = 50
 export const MAX_SELECTED_OPTIONS = 50
 export const MAX_SEARCH_LENGTH = 200
 export const MAX_SKU_LENGTH = 64
+export const MAX_SKU_PREFIX_LENGTH = 20
 
 export const SALE_STATUS_TEXT: Record<Status, string> = { ACTIVE: "เปิดขาย", INACTIVE: "ปิดขาย" }
 
@@ -30,6 +31,7 @@ export const DEFAULT_VALUES: ProductFormValues = {
   name: "",
   slug: "",
   slugEdited: false,
+  skuPrefix: "",
   description: "",
   status: "ACTIVE",
   category: null,
@@ -42,6 +44,7 @@ export const DEFAULT_VALUES: ProductFormValues = {
     {
       optionIds: [],
       sku: "",
+      skuEdited: false,
       price: "",
       compareAtPrice: "",
       stock: 0,

@@ -36,7 +36,9 @@ export function useProductAttributes({ getValues, setValue, savedSkus, savedImag
 
   const applyAttributes = (next: ProductAttribute[]) => {
     setAttributes(next)
-    setValue("skus", buildSkus(next, getValues("skus"), savedSkus), { shouldDirty: true })
+    setValue("skus", buildSkus(next, getValues("skus"), savedSkus, getValues("skuPrefix")), {
+      shouldDirty: true,
+    })
     setValue("imageGroups", buildImageGroups(next, getValues("imageGroups"), savedImageGroups), {
       shouldDirty: true,
     })

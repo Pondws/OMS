@@ -9,7 +9,7 @@ export const toFormValues = (product: ProductType.ProductDetail): ProductFormVal
   const used = new Set(product.skus.flatMap((s) => s.optionIds))
   const attributes = product.attributes.map(({ options, ...attribute }) => ({
     ...attribute,
-    options: options.map(({ id, name, colorHex }) => ({ id, name, colorHex })),
+    options: options.map(({ id, name, code, colorHex }) => ({ id, name, code, colorHex })),
     selectedOptionIds: options.filter((o) => used.has(o.id)).map((o) => o.id),
   }))
 
@@ -22,6 +22,7 @@ export const toFormValues = (product: ProductType.ProductDetail): ProductFormVal
     name: product.name,
     slug: product.slug,
     slugEdited: false,
+    skuPrefix: product.skuPrefix ?? "",
     updatedAt: product.updatedAt,
     description: product.description ?? "",
     status: product.status,
@@ -40,6 +41,7 @@ export const toFormValues = (product: ProductType.ProductDetail): ProductFormVal
       id: s.id,
       optionIds: sortOptionIds(s.optionIds),
       sku: s.sku,
+      skuEdited: false,
       price: s.price,
       compareAtPrice: s.compareAtPrice ?? "",
       stock: s.stock,
@@ -56,6 +58,7 @@ const toImagesPayload = (images: ProductImage[]) =>
 export const toPayload = (v: ProductFormValues): ProductType.ProductForm => ({
   name: v.name,
   slug: v.slug,
+  skuPrefix: v.skuPrefix || null,
   description: v.description || null,
   status: v.status,
   updatedAt: v.updatedAt,

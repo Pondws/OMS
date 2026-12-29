@@ -25,6 +25,7 @@ type SkuColumnsParams = {
   /** สต็อกล่าสุดของ SKU เดิม เพราะค่าในฟอร์มเก่าได้ถ้าเพิ่งปรับสต็อกในอีกแท็บ */
   stockOf: Map<string, number>
   disabled?: boolean
+  onSkuChange: (index: number, sku: string) => void
 }
 
 export function skuColumns({
@@ -34,6 +35,7 @@ export function skuColumns({
   attributes,
   stockOf,
   disabled,
+  onSkuChange,
 }: SkuColumnsParams): ColumnDef<DataTableFeatures, SkuField>[] {
   // id ของค่าตัวเลือก → ชื่อ ใช้แสดงคอลัมน์ตัวเลือก
   const names = new Map(attributes.flatMap((o) => o.options.map((v) => [v.id, v.name] as const)))
@@ -82,7 +84,9 @@ export function skuColumns({
             disabled={disabled}
             aria-label={`รหัส SKU แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.sku}
-            {...register(`skus.${row.index}.sku`)}
+            {...register(`skus.${row.index}.sku`, {
+              onChange: (e) => onSkuChange(row.index, e.target.value),
+            })}
           />
           {error(errors.skus?.[row.index]?.sku?.message)}
         </div>

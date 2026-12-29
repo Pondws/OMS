@@ -30,6 +30,22 @@ describe("productSchema", () => {
     expect(isValid(overrides)).toBe(expected)
   })
 
+  it.each([
+    [" ck-str ", "CK-STR"],
+    ["  ", ""],
+    ["A".repeat(20), "A".repeat(20)],
+  ])("รหัสนำหน้า SKU %j ได้ %j", (value, expected) => {
+    expect(productSchema.shape.skuPrefix.parse(value)).toBe(expected)
+  })
+
+  it.each(["CK-", "-CK", "CK--STR", "CK STR", "เค้ก", "ß", "A".repeat(21)])(
+    "รหัสนำหน้า SKU ใช้ไม่ได้: %j",
+    (value) => {
+      const result = productSchema.shape.skuPrefix.safeParse(value)
+      expect(result.error?.issues[0].message).toBe("ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว")
+    },
+  )
+
   it("ราคาก่อนลดผิดรูปแบบได้ข้อความภาษาไทย", () => {
     const result = productSchema.shape.skus.element.safeParse({ ...sku, compareAtPrice: "abc" })
     expect(result.error?.issues.map((i) => i.message)).toContain("รูปแบบราคาไม่ถูกต้อง")

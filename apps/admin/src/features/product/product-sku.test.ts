@@ -30,7 +30,7 @@ const attribute = (
   attributeId,
   name: attributeId,
   status: "ACTIVE",
-  options: optionIds.map((id) => ({ id, name: NAMES[id] ?? id, colorHex: null })),
+  options: optionIds.map((id) => ({ id, name: NAMES[id] ?? id, code: null, colorHex: null })),
   selectedOptionIds,
   showImage,
 })
@@ -38,6 +38,7 @@ const attribute = (
 const sku = (optionIds: string[], rest: Partial<SkuRow> = {}): SkuRow => ({
   optionIds,
   sku: optionIds.join("-"),
+  skuEdited: false,
   price: "",
   compareAtPrice: "",
   stock: 0,
@@ -51,7 +52,7 @@ const size = attribute("size", ["s", "m"])
 
 describe("buildSkus", () => {
   it("ไม่มีตัวเลือกได้ SKU เดียว และใช้แถวเดิม", () => {
-    const current = sku([], { sku: "CAKE", price: "100", stock: 3 })
+    const current = sku([], { sku: "CAKE", skuEdited: true, price: "100", stock: 3 })
     expect(buildSkus([], [current])).toEqual([current])
   })
 

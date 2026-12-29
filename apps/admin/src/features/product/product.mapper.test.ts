@@ -10,6 +10,7 @@ const values: ProductFormValues = {
   name: "เค้กส้ม",
   slug: "orange-cake",
   slugEdited: false,
+  skuPrefix: "CK",
   description: "",
   status: "ACTIVE",
   category: { label: "เค้ก", value: "category-1" },
@@ -21,8 +22,8 @@ const values: ProductFormValues = {
       name: "ขนาด",
       status: "ACTIVE",
       options: [
-        { id: "s", name: "S", colorHex: null },
-        { id: "m", name: "M", colorHex: null },
+        { id: "s", name: "S", code: "S", colorHex: null },
+        { id: "m", name: "M", code: null, colorHex: null },
       ],
       selectedOptionIds: ["s"],
       showImage: true,
@@ -36,6 +37,7 @@ const values: ProductFormValues = {
     {
       optionIds: ["s"],
       sku: "S",
+      skuEdited: true,
       price: "100",
       compareAtPrice: "",
       stock: 4,
@@ -50,6 +52,7 @@ describe("toPayload", () => {
     expect(toPayload(values)).toEqual({
       name: "เค้กส้ม",
       slug: "orange-cake",
+      skuPrefix: "CK",
       description: null,
       status: "ACTIVE",
       categoryId: "category-1",
@@ -106,6 +109,7 @@ const simple: ProductType.ProductDetail = {
   id: "product-1",
   name: "เค้กส้ม",
   slug: "orange-cake",
+  skuPrefix: null,
   description: null,
   status: "INACTIVE",
   updatedAt: "2026-01-02T00:00:00.123Z",
@@ -155,6 +159,7 @@ describe("toFormValues", () => {
     expect(payload).toEqual({
       name: "เค้กส้ม",
       slug: "orange-cake",
+      skuPrefix: null,
       description: null,
       status: "ACTIVE",
       updatedAt: simple.updatedAt,
@@ -193,6 +198,15 @@ describe("toFormValues", () => {
       ["S-RED", ["s", "red"], "ACTIVE"],
       ["S-BLUE", ["s", "blue"], "ACTIVE"],
     ])
+  })
+
+  it("รหัสนำหน้าและรหัสตัวเลือกมาครบ แถวใหม่ในฟอร์มแก้ไขจึงใช้ได้", () => {
+    const [size, color] = withOptions.attributes
+    const coded = { ...size, options: size.options.map((o) => ({ ...o, code: `X${o.id}` })) }
+    const form = toFormValues({ ...withOptions, skuPrefix: "CK", attributes: [coded, color] })
+    expect(form.skuPrefix).toBe("CK")
+    expect(form.attributes[0].options.map((o) => o.code)).toEqual(["Xs", "Xm", "Xl"])
+    expect(toPayload({ ...form, skuPrefix: "" }).skuPrefix).toBeNull()
   })
 
   it("กลุ่มรูปในฟอร์มมีครบทุกชุด รวมชุดที่ยังไม่มีรูป", () => {

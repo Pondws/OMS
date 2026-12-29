@@ -24,6 +24,7 @@ export namespace ProductType {
   export interface ProductForm {
     name: string
     slug: string
+    skuPrefix: string | null
     description: string | null
     status: Status
     /** ส่งเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */

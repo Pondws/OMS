@@ -46,7 +46,7 @@ const toImage = (img: { id: string; path: string; alt: string | null; sortOrder:
   sortOrder: img.sortOrder,
 })
 
-export const toProductResponse = ({ skuPrefix: _skuPrefix, ...p }: ProductWithRelations) => ({
+export const toProductResponse = (p: ProductWithRelations) => ({
   ...p,
   attributes: p.attributes.map(({ attributeId, showImage, attribute }) => ({
     attributeId,
