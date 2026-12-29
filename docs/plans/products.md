@@ -56,10 +56,10 @@
 
 - [ ] แก้ `schema.prisma` และสร้างไฟล์ SQL มีแต่เพิ่ม ไม่มี `DROP` **หยุดให้ตรวจ แล้วคุณเป็นคนรันเอง**
       ทั้งฐานข้อมูลที่ใช้อยู่และฐานข้อมูลเทสต์ (`npm --prefix apps/api run test:db`)
-- [ ] `prisma-error.ts` เพิ่มข้อความของ `_sku_prefix_check` และ `tests/global-setup.ts` ตรวจว่า migration นี้รันแล้ว
-- [ ] `POST /products` บันทึก `sortOrder` ตามลำดับใน array และคำตอบเรียง SKU ตามนั้น ตอนนี้ไม่ได้เรียง
-- [ ] ทุกที่ที่อ่าน SKU ไปแสดงหรือปรับ ต้องข้าม SKU ที่ลบแล้ว: `inventory.service.ts` (`getAll`, `getById`) และ `changeStock` ใน `stock.ts`
-- [ ] เทสต์: รูปแบบ `sku_prefix` ในฐานข้อมูล, ลำดับ SKU ตอนสร้าง, SKU ที่ลบแล้วไม่ขึ้นในสต็อกและปรับสต็อกตอบ 404
+- [x] `prisma-error.ts` เพิ่มข้อความของ `_sku_prefix_check` และ `tests/global-setup.ts` ตรวจว่า migration นี้รันแล้ว
+- [x] `POST /products` บันทึก `sortOrder` ตามลำดับใน array และคำตอบเรียง SKU ตามนั้น ตอนนี้ไม่ได้เรียง
+- [x] ทุกที่ที่อ่าน SKU ไปแสดงหรือปรับ ต้องข้าม SKU ที่ลบแล้ว: `inventory.service.ts` (`getAll`, `getById`) และ `changeStock` ใน `stock.ts`
+- [x] เทสต์: รูปแบบ `sku_prefix` ในฐานข้อมูล, ลำดับ SKU ตอนสร้าง, SKU ที่ลบแล้วไม่ขึ้นในสต็อกและปรับสต็อกตอบ 404
 
 เสร็จเมื่อ: รัน migration แล้วเทสต์เดิมผ่านทั้งหมด และหน้าเว็บทำงานเหมือนเดิม
 

@@ -61,6 +61,24 @@ describe("POST /inventory/adjustments", () => {
   })
 })
 
+describe("SKU ที่ลบแล้ว", () => {
+  it("ไม่ขึ้นในสต็อก และดูหรือปรับสต็อกตอบ 404 โดยยอดไม่เปลี่ยน", async () => {
+    const live = await createSku(1, "LIVE")
+    const deleted = await createSku(5, "DELETED")
+    await prisma.productSku.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
+
+    const list = await agent.get("/api/v1/inventory").expect(200)
+    expect(list.body.data.map((s: { id: string }) => s.id)).toEqual([live.id])
+    expect(list.body.meta.total).toBe(1)
+
+    await agent.get(`/api/v1/inventory/${deleted.id}`).expect(404)
+    const res = await adjust({ skuId: deleted.id, type: "RESTOCK", quantity: 1 })
+    expect(res.status).toBe(404)
+    expect((await prisma.productSku.findUnique({ where: { id: deleted.id } }))?.stock).toBe(5)
+    expect(await prisma.stockMovement.count()).toBe(0)
+  })
+})
+
 describe("GET /inventory", () => {
   it("เรียงสินค้าใหม่สุดก่อน แล้วตามรหัส SKU", async () => {
     const old = new Date("2026-01-01")

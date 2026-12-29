@@ -16,6 +16,7 @@ const DUPLICATE_MESSAGES = {
 const CHECK_MESSAGES = {
   _name_check: "ชื่อต้องไม่ว่าง",
   _sku_check: "รหัส SKU ต้องไม่ว่าง",
+  _sku_prefix_check: "รหัสนำหน้า SKU ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว",
   _stock_check: "สต็อกต้องไม่ติดลบ",
   _compare_at_price_check: "ราคาก่อนลดต้องมากกว่าราคาขาย",
   _price_check: "ราคาต้องมากกว่า 0",
