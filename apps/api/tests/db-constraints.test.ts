@@ -144,3 +144,30 @@ describe("unique", () => {
     expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409])
   })
 })
+
+describe("foreign key", () => {
+  it("ลบข้อมูลที่สินค้าใช้อยู่ถูกปฏิเสธ", async () => {
+    const expected = { status: 409, message: "ลบไม่ได้ เพราะมีสินค้าใช้อยู่" }
+    const { id: skuId, productId } = await createSku(1)
+    const attribute = await prisma.variantAttribute.create({
+      data: {
+        name: "ขนาด",
+        options: { create: { name: "S", skuValues: { create: { skuId } } } },
+        productAttributes: { create: { productId } },
+      },
+      include: { options: true },
+    })
+    const [{ id }] = attribute.options
+
+    expect(await errorOf(prisma.variantOption.delete({ where: { id } }))).toEqual(expected)
+    expect(await errorOf(prisma.variantOption.deleteMany())).toEqual(expected)
+    expect(await errorOf(prisma.variantAttribute.deleteMany())).toEqual(expected)
+    expect(await errorOf(prisma.productCategory.deleteMany())).toEqual(expected)
+  })
+
+  it("อ้างถึงข้อมูลที่ไม่มีจริง ไม่ใช้ข้อความของการลบ", async () => {
+    const { id: skuId } = await createSku(1)
+    const data = { skuId, optionId: randomUUID() }
+    expect(await errorOf(prisma.productSkuValue.create({ data }))).toBeUndefined()
+  })
+})

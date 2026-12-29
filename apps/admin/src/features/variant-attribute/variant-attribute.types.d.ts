@@ -23,6 +23,14 @@ export namespace VariantAttributeType {
     updatedAt: string
   }
 
+  /** รายตัวบอกด้วยว่าตัวเลือกไหนลบไม่ได้ */
+  export interface VariantAttributeDetail extends Omit<VariantAttribute, "options"> {
+    options: (Option & {
+      /** มี SKU หรือกลุ่มรูปใช้อยู่ รวมสินค้าที่ลบแล้ว */
+      inUse: boolean
+    })[]
+  }
+
   /** รายการไม่มี `options` มีแค่จำนวน */
   export interface ListItem extends Omit<VariantAttribute, "options"> {
     optionCount: number
@@ -31,6 +39,8 @@ export namespace VariantAttributeType {
   }
 
   export interface OptionForm {
+    /** ไม่ส่ง = สร้างตัวเลือกใหม่ */
+    id?: string
     name: string
     /** ส่ง null เมื่อ type = "TEXT" */
     colorHex: string | null
@@ -41,5 +51,7 @@ export namespace VariantAttributeType {
     status: Status
     type: DisplayType
     options: OptionForm[]
+    /** ส่งเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */
+    updatedAt?: string
   }
 }

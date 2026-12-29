@@ -1,3 +1,4 @@
+import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
@@ -6,15 +7,92 @@ import {
   CreateVariantAttribute,
   GetVariantAttribute,
   GetVariantAttributeOptions,
+  UpdateVariantAttribute,
 } from "./variant-attribute.schema"
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
-const assertNameAvailable = async (name: string) => {
-  const duplicate = await prisma.variantAttribute.findFirst({
-    where: { name: equalsInsensitive(name) },
+const assertNameAvailable = async (
+  name: string,
+  exceptId?: string,
+  db: Prisma.TransactionClient = prisma,
+) => {
+  const duplicate = await db.variantAttribute.findFirst({
+    where: { name: equalsInsensitive(name), id: { not: exceptId } },
     select: { id: true },
   })
   if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
+}
+
+// ไม่กรองสินค้าที่ลบแล้วออก เพราะฐานข้อมูลยังอ้างถึงตัวเลือกอยู่
+const detailInclude = {
+  options: {
+    orderBy: { sortOrder: "asc" },
+    include: { _count: { select: { skuValues: true, imageGroupValues: true } } },
+  },
+} satisfies Prisma.VariantAttributeInclude
+
+type AttributeDetail = Prisma.VariantAttributeGetPayload<{ include: typeof detailInclude }>
+
+const isInUse = ({ _count }: AttributeDetail["options"][number]) =>
+  _count.skuValues + _count.imageGroupValues > 0
+
+const toDetailResponse = (attribute: AttributeDetail) => ({
+  ...attribute,
+  options: attribute.options.map((option) => {
+    const { _count, ...rest } = option
+    return { ...rest, inUse: isInUse(option) }
+  }),
+})
+
+/** ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่ */
+const lockForUpdate = async (tx: Prisma.TransactionClient, id: string, updatedAt: Date) => {
+  await tx.$queryRaw`SELECT id FROM variant_attribute WHERE id = ${id}::uuid FOR UPDATE`
+  const current = await tx.variantAttribute.findUnique({ where: { id }, include: detailInclude })
+
+  if (!current) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
+  if (current.updatedAt.getTime() !== updatedAt.getTime()) {
+    throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+  }
+  return current
+}
+
+const saveOptions = async (
+  tx: Prisma.TransactionClient,
+  current: AttributeDetail,
+  options: UpdateVariantAttribute["options"],
+) => {
+  const attributeId = current.id
+  const keptIds = options.flatMap(({ id }) => id ?? [])
+  const kept = new Set(keptIds)
+  const existing = new Set(current.options.map(({ id }) => id))
+  if (kept.size !== keptIds.length) throw new AppError(400, "มีตัวเลือกที่ส่งซ้ำ")
+  if (keptIds.some((id) => !existing.has(id))) {
+    throw new AppError(400, "มีตัวเลือกที่ไม่ได้อยู่ในคุณลักษณะนี้")
+  }
+
+  const removed = current.options.filter(({ id }) => !kept.has(id))
+  const blocked = removed.filter(isInUse)
+  if (blocked.length) {
+    const names = blocked.map(({ name }) => `"${name}"`).join(", ")
+    throw new AppError(409, `ลบ ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+  }
+  await tx.variantOption.deleteMany({ where: { id: { in: removed.map(({ id }) => id) } } })
+
+  // unique ตรวจทีละแถว ถ้าไม่ใส่ชื่อชั่วคราวก่อน การสลับชื่อ S กับ M จะชนกัน
+  await tx.$executeRaw`
+    UPDATE variant_option SET name = id::text WHERE attribute_id = ${attributeId}::uuid
+  `
+
+  const rows = options.map(({ id, name, colorHex }, index) => ({
+    id,
+    data: { name, colorHex, sortOrder: index + 1 },
+  }))
+  for (const { id, data } of rows) {
+    if (id) await tx.variantOption.update({ where: { id }, data })
+  }
+  await tx.variantOption.createMany({
+    data: rows.filter(({ id }) => !id).map(({ data }) => ({ ...data, attributeId })),
+  })
 }
 
 export const variantAttributeService = {
@@ -113,17 +191,34 @@ export const variantAttributeService = {
       where: {
         id,
       },
-      include: {
-        options: {
-          orderBy: {
-            sortOrder: "asc",
-          },
-        },
-      },
+      include: detailInclude,
     })
     if (!result) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
 
-    return result
+    return toDetailResponse(result)
+  },
+  update: async (id: string, payload: UpdateVariantAttribute) => {
+    const { name, status, type, options, updatedAt } = payload
+
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await lockForUpdate(tx, id, updatedAt)
+      await assertNameAvailable(name, id, tx)
+      await saveOptions(tx, current, options)
+
+      return tx.variantAttribute.update({
+        where: { id },
+        data: {
+          name,
+          status,
+          type,
+          // ต้องมากกว่าค่าเดิมเสมอ แม้นาฬิกาแต่ละเครื่องไม่ตรงกัน ไม่งั้นตรวจไม่พบว่ามีคนแก้ไปแล้ว
+          updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+        },
+        include: detailInclude,
+      })
+    })
+
+    return toDetailResponse(result)
   },
   getOptions: async (query: GetVariantAttributeOptions) => {
     const { search } = query

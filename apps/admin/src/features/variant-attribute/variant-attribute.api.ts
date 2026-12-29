@@ -17,7 +17,7 @@ export const variantAttributeApi = {
     const res = await apiClient.post(PREFIX_VARIANT_ATTRIBUTE, data)
     return res.data.data
   },
-  getById: async (id: string) => {
+  getById: async (id: string): Promise<VariantAttributeType.VariantAttributeDetail> => {
     const res = await apiClient.get(`${PREFIX_VARIANT_ATTRIBUTE}/${id}`)
     return res.data.data
   },

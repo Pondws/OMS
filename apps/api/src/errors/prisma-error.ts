@@ -48,11 +48,18 @@ const checkViolationMessage = (meta: Record<string, unknown> | undefined) => {
   return messageFor(CHECK_MESSAGES, constraint) ?? "ข้อมูลไม่ถูกต้อง"
 }
 
+// PostgreSQL 18 ใช้รหัส 23001 กับ RESTRICT ส่วนรุ่นก่อนใช้ 23503 ร่วมกับการอ้างถึงข้อมูลที่ไม่มี จึงแยกจากข้อความ
+const isDeleteBlocked = (err: Prisma.PrismaClientKnownRequestError) =>
+  err.code === "P2003" &&
+  !!driverCause(err.meta)?.originalMessage?.startsWith("update or delete on table")
+
 /** แปลง error ของ Prisma ที่ผู้ใช้แก้เองได้ ที่เหลือคืน undefined ให้ตอบ 500 */
 export const toAppError = (err: unknown) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) return undefined
   if (err.code === "P2002") return new AppError(409, duplicateMessage(err.meta))
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
+  // foreign key ที่กันลบทั้งหมดมาจากสินค้า
+  if (isDeleteBlocked(err)) return new AppError(409, "ลบไม่ได้ เพราะมีสินค้าใช้อยู่")
 
   const checkMessage = checkViolationMessage(err.meta)
   if (checkMessage) return new AppError(400, checkMessage)

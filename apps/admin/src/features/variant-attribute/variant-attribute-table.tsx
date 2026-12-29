@@ -45,6 +45,7 @@ export function VariantAttributeTable() {
             {VARIANT_ATTRIBUTE.text("create")}
           </Button>
         }
+        onRowClick={(row) => router.push(VARIANT_ATTRIBUTE.path.edit(row.id))}
       />
     </div>
   )

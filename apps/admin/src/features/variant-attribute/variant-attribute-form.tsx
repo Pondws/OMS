@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useId } from "react"
+import { useEffect, useId, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
@@ -16,12 +16,14 @@ import {
 import { toast } from "sonner"
 
 import { CardBody } from "@/components/shared/card-body"
+import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
+import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { handleError } from "@/lib/handle-error"
+import { handleError, isConflictError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
 import { cn } from "@/lib/utils"
@@ -34,6 +36,7 @@ import {
   DISPLAY_TYPE_LABEL,
   EMPTY_OPTION,
   MAX_OPTIONS,
+  shouldLoadData,
   toFormValues,
   toPayload,
   variantAttributeSchema,
@@ -122,6 +125,7 @@ type OptionRowProps = {
   isCircle: boolean
   isFirst: boolean
   isLast: boolean
+  inUse: boolean
   canRemove: boolean
   onMoveUp: () => void
   onMoveDown: () => void
@@ -133,6 +137,7 @@ function OptionRow({
   isCircle,
   isFirst,
   isLast,
+  inUse,
   canRemove,
   onMoveUp,
   onMoveDown,
@@ -143,6 +148,7 @@ function OptionRow({
     register,
     formState: { errors },
   } = useFormContext<VariantAttributeFormValues>()
+  const inUseId = useId()
   const no = index + 1
   const nameError = errors.options?.[index]?.name
 
@@ -189,6 +195,11 @@ function OptionRow({
             helperText={nameError?.message}
             error={!!nameError}
           />
+          {inUse && (
+            <p id={inUseId} className="mt-1 text-sm text-muted-foreground">
+              มีสินค้าใช้อยู่ ลบไม่ได้
+            </p>
+          )}
         </div>
 
         <div className="flex shrink-0">
@@ -218,7 +229,8 @@ function OptionRow({
             size="icon"
             className="text-destructive hover:text-destructive"
             aria-label={`ลบตัวเลือกที่ ${no}`}
-            disabled={!canRemove}
+            aria-describedby={inUse ? inUseId : undefined}
+            disabled={inUse || !canRemove}
             onClick={onRemove}
           >
             <Trash />
@@ -226,6 +238,36 @@ function OptionRow({
         </div>
       </div>
     </li>
+  )
+}
+
+type ConflictNoticeProps = {
+  message: string
+  isLoading: boolean
+  onReload: () => void
+}
+
+function ConflictNotice({ message, isLoading, onReload }: ConflictNoticeProps) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  // บนมือถือปุ่มบันทึกอยู่ล่างจอ ถ้าไม่ย้ายโฟกัสมาจะไม่เห็นว่าบันทึกไม่สำเร็จ
+  useEffect(() => ref.current?.focus(), [])
+
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      tabIndex={-1}
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive bg-destructive-soft p-4 outline-none"
+    >
+      <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm">
+        <p className="font-semibold text-destructive">{message}</p>
+        <p>สิ่งที่กรอกไว้ยังอยู่ แต่จะถูกแทนที่ถ้าโหลดข้อมูลล่าสุด</p>
+      </div>
+      <Button type="button" variant="outline" disabled={isLoading} onClick={onReload}>
+        {isLoading ? "กำลังโหลด..." : "โหลดข้อมูลล่าสุด"}
+      </Button>
+    </div>
   )
 }
 
@@ -244,20 +286,43 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     register,
     handleSubmit,
     reset,
+    getValues,
     formState: { errors, isDirty },
   } = form
 
-  const { fields, append, remove, move } = useFieldArray({ control, name: "options" })
+  // ค่าปริยายของ keyName คือ "id" ซึ่งจะทับ id ของตัวเลือกจาก API
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "options",
+    keyName: "key",
+  })
   const isCircle = useWatch({ control, name: "type" }) === "CIRCLE"
   const listError = errors.options?.root?.message ?? errors.options?.message
 
-  const { data } = useQuery(variantAttributeQueries.detail(id))
+  const { data, isFetching, refetch } = useQuery(variantAttributeQueries.detail(id))
+  const { mutate, isPending, error: saveError, reset: clearSaveError } = useSaveVariantAttribute(id)
+
+  // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
+  const isReady = !isEdit || !!data
+  const hasConflict = isEdit && isConflictError(saveError)
+  const inUseIds = new Set(data?.options.filter((o) => o.inUse).map((o) => o.id))
 
   useEffect(() => {
-    if (data) reset(toFormValues(data))
-  }, [data, reset])
+    if (data && shouldLoadData(data, getValues("updatedAt"), isDirty)) {
+      reset(toFormValues(data))
+      clearSaveError()
+    }
+  }, [data, isDirty, getValues, reset, clearSaveError])
 
-  const { mutate, isPending } = useSaveVariantAttribute(id)
+  const loadLatest = async () => {
+    const latest = await refetch()
+    if (!latest.isSuccess) {
+      toast.error(handleError(latest.error))
+      return
+    }
+    reset(toFormValues(latest.data))
+    clearSaveError()
+  }
 
   const onSubmit = (values: VariantAttributeFormValues) =>
     mutate(toPayload(values), {
@@ -265,7 +330,9 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         toast.success("บันทึกข้อมูลสำเร็จ")
         backToList()
       },
-      onError: (error) => toast.error(handleError(error)),
+      onError: (error) => {
+        if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
+      },
     })
 
   return (
@@ -278,87 +345,106 @@ export function VariantAttributeForm({ id }: { id?: string }) {
               <ArrowLeft />
               กลับ
             </Button>
-            <Button type="submit" form={formId} disabled={isPending || (isEdit && !isDirty)}>
+            <Button
+              type="submit"
+              form={formId}
+              disabled={!isReady || isPending || (isEdit && !isDirty)}
+            >
               <Save />
               {isPending ? "กำลังบันทึก..." : "บันทึก"}
             </Button>
           </>
         }
       >
-        <form
-          id={formId}
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-          noValidate
-        >
-          <CardBody
-            title="ข้อมูลคุณลักษณะ"
-            action={
-              <Controller
-                control={control}
-                name="status"
-                render={({ field }) => (
-                  <FormSelect
-                    options={STATUS}
-                    value={field.value}
-                    onChange={(value) => {
-                      if (value === "ACTIVE" || value === "INACTIVE") field.onChange(value)
-                    }}
-                  />
-                )}
-              />
-            }
+        {hasConflict && (
+          <ConflictNotice
+            message={handleError(saveError)}
+            isLoading={isFetching}
+            onReload={loadLatest}
+          />
+        )}
+
+        {!isReady ? (
+          <CardBody title="ข้อมูลคุณลักษณะ">
+            {isFetching ? <FormSkeleton fields={3} /> : <ErrorState onRetry={refetch} />}
+          </CardBody>
+        ) : (
+          <form
+            id={formId}
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-4"
+            noValidate
           >
-            <div className="flex flex-col gap-6">
-              <Input
-                {...register("name")}
-                label="ชื่อคุณลักษณะ"
-                required
-                placeholder="เช่น สี, ไซส์, วัสดุ"
-                helperText={errors.name?.message}
-                error={!!errors.name}
-              />
-              <DisplayTypeField />
-            </div>
-          </CardBody>
-
-          <CardBody title="ตัวเลือกสินค้า">
-            <p className="mb-3 text-sm text-muted-foreground">
-              {isCircle
-                ? "กรอกชื่อและรหัสสี ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"
-                : "ชื่อตัวเลือกคือข้อความบนปุ่ม ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"}
-            </p>
-
-            <ol className="flex flex-col gap-2">
-              {fields.map((field, index) => (
-                <OptionRow
-                  key={field.id}
-                  index={index}
-                  isCircle={isCircle}
-                  isFirst={index === 0}
-                  isLast={index === fields.length - 1}
-                  canRemove={fields.length > 1}
-                  onMoveUp={() => move(index, index - 1)}
-                  onMoveDown={() => move(index, index + 1)}
-                  onRemove={() => remove(index)}
+            <CardBody
+              title="ข้อมูลคุณลักษณะ"
+              action={
+                <Controller
+                  control={control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormSelect
+                      options={STATUS}
+                      value={field.value}
+                      onChange={(value) => {
+                        if (value === "ACTIVE" || value === "INACTIVE") field.onChange(value)
+                      }}
+                    />
+                  )}
                 />
-              ))}
-            </ol>
-
-            {listError && <p className="mt-2 text-sm text-destructive">{listError}</p>}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-4"
-              disabled={fields.length >= MAX_OPTIONS}
-              onClick={() => append(EMPTY_OPTION)}
+              }
             >
-              <CirclePlus />
-              เพิ่มตัวเลือก
-            </Button>
-          </CardBody>
-        </form>
+              <div className="flex flex-col gap-6">
+                <Input
+                  {...register("name")}
+                  label="ชื่อคุณลักษณะ"
+                  required
+                  placeholder="เช่น สี, ไซส์, วัสดุ"
+                  helperText={errors.name?.message}
+                  error={!!errors.name}
+                />
+                <DisplayTypeField />
+              </div>
+            </CardBody>
+
+            <CardBody title="ตัวเลือกสินค้า">
+              <p className="mb-3 text-sm text-muted-foreground">
+                {isCircle
+                  ? "กรอกชื่อและรหัสสี ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"
+                  : "ชื่อตัวเลือกคือข้อความบนปุ่ม ลำดับในรายการนี้คือลำดับที่แสดงในหน้าร้าน"}
+              </p>
+
+              <ol className="flex flex-col gap-2">
+                {fields.map((field, index) => (
+                  <OptionRow
+                    key={field.key}
+                    index={index}
+                    isCircle={isCircle}
+                    isFirst={index === 0}
+                    isLast={index === fields.length - 1}
+                    inUse={!!field.id && inUseIds.has(field.id)}
+                    canRemove={fields.length > 1}
+                    onMoveUp={() => move(index, index - 1)}
+                    onMoveDown={() => move(index, index + 1)}
+                    onRemove={() => remove(index)}
+                  />
+                ))}
+              </ol>
+
+              {listError && <p className="mt-2 text-sm text-destructive">{listError}</p>}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-4"
+                disabled={fields.length >= MAX_OPTIONS}
+                onClick={() => append(EMPTY_OPTION)}
+              >
+                <CirclePlus />
+                เพิ่มตัวเลือก
+              </Button>
+            </CardBody>
+          </form>
+        )}
       </FormPage>
     </FormProvider>
   )

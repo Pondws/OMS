@@ -25,6 +25,8 @@ export const variantAttributeSchema = z
     name: requiredTextSchema("กรุณากรอกชื่อคุณลักษณะ").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     type: z.enum(DISPLAY_TYPES),
+    /** เวอร์ชันที่กำลังแก้ ไม่มีตอนสร้าง */
+    updatedAt: z.string().optional(),
     options: z
       .array(
         z.object({
@@ -73,6 +75,7 @@ export function toFormValues(
     name: data.name,
     status: data.status,
     type: data.type ?? "TEXT",
+    updatedAt: data.updatedAt,
     options: Helper.sortBySortOrder(data.options).map((o) => ({
       id: o.id,
       name: o.name,
@@ -80,6 +83,13 @@ export function toFormValues(
     })),
   }
 }
+
+/** ข้อมูลที่โหลดใหม่เบื้องหลังต้องไม่ทับสิ่งที่กำลังพิมพ์ */
+export const shouldLoadData = (
+  data: Pick<VariantAttributeType.VariantAttribute, "updatedAt">,
+  loadedAt: string | undefined,
+  isDirty: boolean,
+) => !isDirty && data.updatedAt !== loadedAt
 
 export function toPayload(
   values: VariantAttributeFormValues,
@@ -89,7 +99,9 @@ export function toPayload(
     name: values.name,
     status: values.status,
     type: values.type,
+    ...(values.updatedAt && { updatedAt: values.updatedAt }),
     options: values.options.map((o) => ({
+      ...(o.id && { id: o.id }),
       name: o.name,
       // ปุ่มข้อความไม่ต้องมีรหัสสี แต่ในฟอร์มยังเก็บไว้ สลับกลับมาแล้วค่าเดิมยังอยู่
       colorHex: isCircle ? o.colorHex.toUpperCase() : null,
