@@ -7,10 +7,17 @@ import { createCategory, imagePath, login, prisma, productBody, resetShop } from
 const PATH = "/api/v1/variant-attributes"
 const STALE_MESSAGE = "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่"
 
-type Option = { id: string; name: string; colorHex: string | null; sortOrder: number }
+type Option = {
+  id: string
+  name: string
+  code: string | null
+  colorHex: string | null
+  sortOrder: number
+}
 type Attribute = {
   id: string
   name: string
+  code: string | null
   type: "TEXT" | "CIRCLE"
   status: "ACTIVE" | "INACTIVE"
   updatedAt: string
@@ -24,16 +31,26 @@ beforeAll(async () => {
 })
 beforeEach(resetShop)
 
-const createAttribute = async (optionNames: string[], name = "ขนาด"): Promise<Attribute> => {
-  const options = optionNames.map((option) => ({ name: option, colorHex: null }))
-  const res = await agent.post(PATH).send({ name, options }).expect(201)
+/** รหัสตัวเลือกเป็น O1, O2, … ตามลำดับ */
+const createAttribute = async (
+  optionNames: string[],
+  name = "ขนาด",
+  code = "SIZE",
+): Promise<Attribute> => {
+  const options = optionNames.map((option, index) => ({
+    name: option,
+    code: `O${index + 1}`,
+    colorHex: null,
+  }))
+  const res = await agent.post(PATH).send({ name, code, options }).expect(201)
   return res.body.data
 }
 
-const keep = ({ id, name, colorHex }: Option) => ({ id, name, colorHex })
+const keep = ({ id, name, code, colorHex }: Option) => ({ id, name, code, colorHex })
 
 const putBody = (attribute: Attribute, overrides: Record<string, unknown> = {}) => ({
   name: attribute.name,
+  code: attribute.code,
   status: attribute.status,
   type: attribute.type,
   updatedAt: attribute.updatedAt,
@@ -90,7 +107,7 @@ describe("PUT /variant-attributes/:id", () => {
     const res = await put(attribute, {
       name: "ไซส์",
       status: "INACTIVE",
-      options: [keep(l), { name: "XL", colorHex: null }, { id: s.id, name: "เล็ก", colorHex: null }],
+      options: [keep(l), { name: "XL", code: "XL", colorHex: null }, { ...keep(s), name: "เล็ก" }],
     }).expect(200)
 
     const expected = [
@@ -109,8 +126,8 @@ describe("PUT /variant-attributes/:id", () => {
 
     const res = await put(attribute, {
       options: [
-        { id: s.id, name: "M", colorHex: null },
-        { id: m.id, name: "S", colorHex: null },
+        { ...keep(s), name: "M" },
+        { ...keep(m), name: "S" },
       ],
     }).expect(200)
 
@@ -126,19 +143,19 @@ describe("PUT /variant-attributes/:id", () => {
 
     const res = await put(attribute, {
       name: "Size",
-      options: [{ id: option.id, name: "S", colorHex: null }],
+      options: [{ ...keep(option), name: "S" }],
     }).expect(200)
 
     expect(res.body.data).toMatchObject({ name: "Size", options: [{ id: option.id, name: "S" }] })
   })
 
-  it("ใส่ชื่อของตัวที่ลบให้ตัวเลือกใหม่ได้ในคำขอเดียว", async () => {
+  it("ใส่ชื่อและรหัสของตัวที่ลบให้ตัวเลือกใหม่ได้ในคำขอเดียว", async () => {
     const attribute = await createAttribute(["S", "M"])
     const res = await put(attribute, {
-      options: [keep(attribute.options[0]), { name: "M", colorHex: null }],
+      options: [keep(attribute.options[0]), { name: "M", code: "O2", colorHex: null }],
     }).expect(200)
 
-    expect(res.body.data.options[1].name).toBe("M")
+    expect(res.body.data.options[1]).toMatchObject({ name: "M", code: "O2" })
     expect(res.body.data.options[1].id).not.toBe(attribute.options[1].id)
   })
 
@@ -152,8 +169,8 @@ describe("PUT /variant-attributes/:id", () => {
       name: "สี",
       type: "CIRCLE",
       options: [
-        { id: m.id, name: "แดง", colorHex: "#FF0000" },
-        { id: s.id, name: "ดำ", colorHex: "#000000" },
+        { ...keep(m), name: "แดง", colorHex: "#FF0000" },
+        { ...keep(s), name: "ดำ", colorHex: "#000000" },
       ],
     }).expect(200)
 
@@ -181,7 +198,7 @@ describe("PUT /variant-attributes/:id", () => {
         name: "ชื่อใหม่",
         options: [
           ...kept.map((option) => ({ ...keep(option), name: `${option.name} ใหม่` })),
-          { name: "XL", colorHex: null },
+          { name: "XL", code: "XL", colorHex: null },
         ],
       }).expect(409)
 
@@ -209,7 +226,7 @@ describe("PUT /variant-attributes/:id", () => {
 
     const res = await response.pending
     expect(res.status).toBe(409)
-    expect(res.body.message).toBe("ลบไม่ได้ เพราะมีสินค้าใช้อยู่")
+    expect(res.body.message).toBe('ลบ "L" ไม่ได้ เพราะมีสินค้าใช้อยู่')
     const after = await detailOf(attribute.id)
     expect(after.updatedAt).toBe(before.updatedAt)
     expect(after.options.map((option: Option) => option.name)).toEqual(["S", "M", "L"])
@@ -227,7 +244,7 @@ describe("PUT /variant-attributes/:id", () => {
 
   it("แก้แค่ตัวเลือก updatedAt ก็เปลี่ยน คนที่โหลดไว้ก่อนจึงได้ 409", async () => {
     const attribute = await createAttribute(["S"])
-    const options = [keep(attribute.options[0]), { name: "M", colorHex: null }]
+    const options = [keep(attribute.options[0]), { name: "M", code: "M", colorHex: null }]
 
     const res = await put(attribute, { options }).expect(200)
 
@@ -278,14 +295,14 @@ describe("PUT /variant-attributes/:id", () => {
 
   it("id ของคุณลักษณะอื่น id ที่ไม่มีจริง หรือ id ซ้ำ ตอบ 400 และไม่มีอะไรถูกบันทึก", async () => {
     const attribute = await createAttribute(["S", "M"])
-    const other = await createAttribute(["แดง"], "สี")
+    const other = await createAttribute(["แดง"], "สี", "COLOR")
     const [s] = attribute.options
     const before = await detailOf(attribute.id)
 
     for (const options of [
-      [keep(s), { ...keep(other.options[0]), name: "ใหม่" }],
-      [keep(s), { id: randomUUID(), name: "ใหม่", colorHex: null }],
-      [keep(s), { ...keep(s), name: "ใหม่" }],
+      [keep(s), { ...keep(other.options[0]), name: "ใหม่", code: "NEW" }],
+      [keep(s), { ...keep(s), id: randomUUID(), name: "ใหม่" }],
+      [keep(s), { ...keep(s), name: "ใหม่", code: "NEW" }],
     ]) {
       await put(attribute, { options }).expect(400)
     }
@@ -296,7 +313,7 @@ describe("PUT /variant-attributes/:id", () => {
 
   it("ชื่อซ้ำกับคุณลักษณะอื่นตอบ 409 ไม่พบตอบ 404", async () => {
     const attribute = await createAttribute(["S"], "size")
-    await createAttribute(["แดง"], "Color")
+    await createAttribute(["แดง"], "Color", "COLOR")
 
     const res = await put(attribute, { name: "color" }).expect(409)
     expect(res.body.message).toBe("ชื่อนี้ถูกใช้แล้ว")
@@ -315,18 +332,216 @@ describe("PUT /variant-attributes/:id", () => {
       "ชื่อตัวเลือกซ้ำ",
       {
         options: [
-          { name: "a", colorHex: null },
-          { name: "A", colorHex: null },
+          { name: "a", code: "A", colorHex: null },
+          { name: "A", code: "B", colorHex: null },
         ],
       },
     ],
-    ["id ตัวเลือกไม่ใช่ uuid", { options: [{ id: "abc", name: "S", colorHex: null }] }],
+    ["id ตัวเลือกไม่ใช่ uuid", { options: [{ id: "abc", name: "S", code: "S", colorHex: null }] }],
   ])("%s ตอบ 400", async (_label, overrides) => {
     await put(await createAttribute(["S"]), overrides).expect(400)
   })
 
   it("id ใน path ไม่ใช่ uuid ตอบ 400", async () => {
     await agent.put(`${PATH}/abc`).send({}).expect(400)
+  })
+})
+
+describe("รหัสของคุณลักษณะและตัวเลือก", () => {
+  const clearCodes = async ({ id }: Attribute): Promise<Attribute> => {
+    await prisma.variantAttribute.update({
+      where: { id },
+      data: { code: null, options: { updateMany: { where: {}, data: { code: null } } } },
+    })
+    return detailOf(id)
+  }
+
+  const codesOf = ({ code, options }: Attribute) => [code, ...options.map((o) => o.code)]
+
+  it("ยังไม่มีสินค้าใช้ เปลี่ยนรหัสได้ และเก็บเป็นตัวพิมพ์ใหญ่", async () => {
+    const attribute = await createAttribute(["S"])
+    const res = await put(attribute, {
+      code: "cake_size",
+      options: [{ ...keep(attribute.options[0]), code: "2lb" }],
+    }).expect(200)
+
+    expect(codesOf(res.body.data)).toEqual(["CAKE_SIZE", "2LB"])
+    expect(await detailOf(attribute.id)).toEqual(res.body.data)
+  })
+
+  it("สลับรหัสของสองตัวเลือกได้ในคำขอเดียว", async () => {
+    const attribute = await createAttribute(["S", "M"])
+    const [s, m] = attribute.options
+
+    const res = await put(attribute, {
+      options: [
+        { ...keep(s), code: m.code },
+        { ...keep(m), code: s.code },
+      ],
+    }).expect(200)
+
+    expect(codesOf(res.body.data)).toEqual(["SIZE", "O2", "O1"])
+  })
+
+  it("รหัสคุณลักษณะซ้ำกับรายการอื่นตอบ 409 ที่ช่องรหัส ทั้งตอนสร้างและแก้ไข", async () => {
+    await createAttribute(["S"])
+    const other = await createAttribute(["แดง"], "สี", "COLOR")
+    const expected = {
+      message: "รหัสนี้ถูกใช้แล้ว",
+      errors: [{ field: "code", message: "รหัสนี้ถูกใช้แล้ว" }],
+    }
+
+    const updated = await put(other, { code: "size" }).expect(409)
+    expect(updated.body).toEqual(expected)
+    const options = [{ name: "S", code: "S", colorHex: null }]
+    const created = await agent.post(PATH).send({ name: "ใหม่", code: "size", options }).expect(409)
+    expect(created.body).toEqual(expected)
+  })
+
+  it("สร้างรหัสเดียวกันพร้อมกันสำเร็จแค่รายการเดียว ที่เหลือได้ 409 ที่ช่องรหัส", async () => {
+    const options = [{ name: "S", code: "S", colorHex: null }]
+    const results = await Promise.all(
+      ["ก", "ข", "ค", "ง"].map((name) => agent.post(PATH).send({ name, code: "SIZE", options })),
+    )
+
+    expect(results.map((res) => res.status).sort()).toEqual([201, 409, 409, 409])
+    for (const { body } of results.filter((res) => res.status === 409)) {
+      expect(body.errors).toEqual([{ field: "code", message: "รหัสนี้ถูกใช้แล้ว" }])
+    }
+  })
+
+  it("ไม่ส่งรหัสหรือส่งรหัสว่างตอนแก้ไขตอบ 400 และรหัสเดิมยังอยู่", async () => {
+    const attribute = await createAttribute(["S"])
+    const [s] = attribute.options
+
+    await put(attribute, { code: undefined }).expect(400)
+    await put(attribute, { code: null }).expect(400)
+    await put(attribute, { options: [{ ...keep(s), code: "" }] }).expect(400)
+
+    expect(codesOf(await detailOf(attribute.id))).toEqual(["SIZE", "O1"])
+  })
+
+  it("เปลี่ยนสถานะแล้วรหัสเดิมยังอยู่ และรายการในตารางมีรหัส", async () => {
+    const { id } = await createAttribute(["S"])
+    const res = await agent.patch(`${PATH}/${id}/status`).send({ status: "INACTIVE" }).expect(200)
+
+    expect(res.body.data.code).toBe("SIZE")
+    expect(codesOf(await detailOf(id))).toEqual(["SIZE", "O1"])
+    const list = await agent.get(PATH).expect(200)
+    expect(list.body.data[0].code).toBe("SIZE")
+  })
+
+  describe.each([
+    ["สินค้ายังอยู่", null],
+    ["สินค้าที่ลบแล้ว", new Date()],
+  ])("มีสินค้าใช้อยู่: %s", (_label, deletedAt) => {
+    const createUsed = async () => {
+      const created = await createAttribute(["S", "M", "L"])
+      const id = await createProductUsing(created)
+      await prisma.product.update({ where: { id }, data: { deletedAt } })
+      return created
+    }
+
+    it("เปลี่ยนรหัสคุณลักษณะตอบ 409 และไม่มีอะไรถูกบันทึก", async () => {
+      const attribute = await createUsed()
+      const before = await detailOf(attribute.id)
+
+      const res = await put(attribute, { name: "ชื่อใหม่", code: "OTHER" }).expect(409)
+
+      expect(res.body.message).toBe('เปลี่ยนรหัสของ "ขนาด" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(await detailOf(attribute.id)).toEqual(before)
+    })
+
+    it("เปลี่ยนรหัสตัวเลือกที่ SKU หรือกลุ่มรูปใช้ตอบ 409 พร้อมชื่อ", async () => {
+      const attribute = await createUsed()
+      const before = await detailOf(attribute.id)
+
+      const res = await put(attribute, {
+        options: attribute.options.map((o) => ({ ...keep(o), code: `${o.code}X` })),
+      }).expect(409)
+
+      expect(res.body.message).toBe('เปลี่ยนรหัสของตัวเลือก "S", "M" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(await detailOf(attribute.id)).toEqual(before)
+    })
+
+    it("ส่งรหัสเดิมคนละตัวพิมพ์ และเปลี่ยนรหัสของตัวเลือกที่ไม่ได้ใช้ ทำได้", async () => {
+      const attribute = await createUsed()
+      const [s, m, l] = attribute.options
+
+      const res = await put(attribute, {
+        code: "size",
+        options: [{ ...keep(s), code: "o1" }, keep(m), { ...keep(l), code: "XL" }],
+      }).expect(200)
+
+      expect(codesOf(res.body.data)).toEqual(["SIZE", "O1", "O2", "XL"])
+    })
+
+    it("รหัสที่ยังว่างเติมครั้งแรกได้ หลังจากนั้นเปลี่ยนไม่ได้", async () => {
+      const attribute = await clearCodes(await createUsed())
+      expect(codesOf(attribute)).toEqual([null, null, null, null])
+
+      const codes = ["S", "M", "L"]
+      const filled = await put(attribute, {
+        code: "SIZE",
+        options: attribute.options.map((o, index) => ({ ...keep(o), code: codes[index] })),
+      }).expect(200)
+
+      expect(codesOf(filled.body.data)).toEqual(["SIZE", ...codes])
+      await put(filled.body.data, { code: "OTHER" }).expect(409)
+    })
+  })
+
+  it("สินค้าที่กำลังสร้างอยู่ใช้ตัวเลือกนี้ รอจนสร้างเสร็จแล้วตอบ 409", async () => {
+    const attribute = await createAttribute(["S"])
+    const category = await createCategory()
+    const [s] = attribute.options
+
+    // เปลี่ยนเฉพาะรหัสตัวเลือก และไม่ผูกคุณลักษณะ เพื่อให้เห็นว่ารอแถวของตัวเลือกเองด้วย
+    const { pending } = await prisma.$transaction(async (tx) => {
+      await tx.product.create({
+        data: {
+          name: "เค้ก",
+          slug: "cake",
+          categoryId: category.id,
+          skus: { create: { sku: "CAKE-1", price: 1, values: { create: { optionId: s.id } } } },
+        },
+      })
+      const pending = put(attribute, { options: [{ ...keep(s), code: "NEW" }] }).then((res) => res)
+      await waitUntilBlocked()
+      return { pending }
+    })
+
+    const res = await pending
+    expect(res.status).toBe(409)
+    expect(res.body.message).toBe('เปลี่ยนรหัสของตัวเลือก "S" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+    expect(codesOf(await detailOf(attribute.id))).toEqual(["SIZE", "O1"])
+  })
+
+  it("สร้างสินค้าระหว่างที่กำลังแก้คุณลักษณะ รอจนแก้เสร็จแล้วสร้างได้ โดยไม่ล็อกค้างกัน", async () => {
+    const attribute = await createAttribute(["S"])
+    const category = await createCategory()
+    const [s] = attribute.options
+    const body = productBody(category.id, {
+      attributes: [{ attributeId: attribute.id, optionIds: [s.id] }],
+      skus: [{ sku: "CAKE-1", price: "350.00", initialStock: 1, optionIds: [s.id] }],
+    })
+
+    // ล็อกคุณลักษณะก่อนตัวเลือก ลำดับเดียวกับ PUT
+    const { pending } = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM variant_attribute FOR UPDATE`
+      const pending = agent
+        .post("/api/v1/products")
+        .send(body)
+        .then((res) => res)
+      await waitUntilBlocked()
+      await tx.$queryRaw`SELECT id FROM variant_option FOR UPDATE NOWAIT`
+      await tx.variantOption.update({ where: { id: s.id }, data: { code: "NEW" } })
+      return { pending }
+    })
+
+    expect((await pending).status).toBe(201)
+    const detail = await detailOf(attribute.id)
+    expect(detail).toMatchObject({ inUse: true, options: [{ code: "NEW", inUse: true }] })
   })
 })
 
@@ -354,14 +569,22 @@ describe("GET /variant-attributes/:id", () => {
     const id = await createProductUsing(attribute)
     await prisma.product.update({ where: { id }, data: { deletedAt } })
 
-    const { options } = await detailOf(attribute.id)
+    const { inUse, options } = await detailOf(attribute.id)
 
+    expect(inUse).toBe(true)
     expect(options.map((option: Option & { inUse: boolean }) => option.inUse)).toEqual([
       true,
       true,
       false,
     ])
     expect(options[0]).not.toHaveProperty("_count")
+  })
+
+  it("ยังไม่มีสินค้าใช้ inUse เป็น false", async () => {
+    const { id } = await createAttribute(["S"])
+    const detail = await detailOf(id)
+    expect(detail).toMatchObject({ inUse: false, options: [{ inUse: false }] })
+    expect(detail).not.toHaveProperty("_count")
   })
 })
 

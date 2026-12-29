@@ -83,7 +83,11 @@ describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("%s", (pat
 
 describe("/api/v1/variant-attributes", () => {
   it("ชื่อซ้ำตอบ 409 และไม่พบรายการตอบ 404", async () => {
-    const body = { name: "ขนาด", options: [{ name: "1 ปอนด์", colorHex: null }] }
+    const body = {
+      name: "ขนาด",
+      code: "SIZE",
+      options: [{ name: "1 ปอนด์", code: "1LB", colorHex: null }],
+    }
     await agent.post("/api/v1/variant-attributes").send(body).expect(201)
     await agent.post("/api/v1/variant-attributes").send(body).expect(409)
     await agent.get(`/api/v1/variant-attributes/${randomUUID()}`).expect(404)

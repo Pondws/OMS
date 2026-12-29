@@ -26,12 +26,14 @@ export namespace VariantAttributeType {
     /** ไม่ส่ง = สร้างตัวเลือกใหม่ */
     id?: string
     name: string
+    code: string
     /** ส่ง null เมื่อ type = "TEXT" */
     colorHex: string | null
   }
 
   export interface VariantAttributeForm {
     name: string
+    code: string
     status: Status
     type: DisplayType
     options: OptionForm[]

@@ -22,7 +22,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
   const appError = err instanceof AppError ? err : toAppError(err)
   if (appError) {
-    return res.status(appError.statusCode).json({ message: appError.message })
+    const { statusCode, message, field } = appError
+    return res.status(statusCode).json({ message, ...(field && { errors: [{ field, message }] }) })
   }
 
   console.error(err)

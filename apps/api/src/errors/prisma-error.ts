@@ -46,6 +46,9 @@ const duplicateMessage = (meta: Record<string, unknown> | undefined) => {
   return messageFor(DUPLICATE_MESSAGES, index) ?? "ข้อมูลนี้ซ้ำกับรายการที่มีอยู่แล้ว"
 }
 
+const duplicateField = (meta: Record<string, unknown> | undefined) =>
+  driverCause(meta)?.constraint?.index === "variant_attribute_code_key" ? "code" : undefined
+
 // Prisma ไม่มีรหัสเฉพาะของ CHECK และส่งชื่อข้อจำกัดมาแค่ในข้อความของ PostgreSQL
 const checkViolationMessage = (meta: Record<string, unknown> | undefined) => {
   const cause = driverCause(meta)
@@ -67,7 +70,9 @@ const deleteBlockedMessage = (meta: Record<string, unknown> | undefined) =>
 /** แปลง error ของ Prisma ที่ผู้ใช้แก้เองได้ ที่เหลือคืน undefined ให้ตอบ 500 */
 export const toAppError = (err: unknown) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) return undefined
-  if (err.code === "P2002") return new AppError(409, duplicateMessage(err.meta))
+  if (err.code === "P2002") {
+    return new AppError(409, duplicateMessage(err.meta), duplicateField(err.meta))
+  }
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
   if (isDeleteBlocked(err)) return new AppError(409, deleteBlockedMessage(err.meta))
 

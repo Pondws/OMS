@@ -46,13 +46,13 @@ describe("POST /products", () => {
 
   it("ตอบชื่อ field ใหม่ และสต็อกเรียง variantLabel ตามลำดับตัวเลือก", async () => {
     const category = await createCategory()
-    const create = async (name: string, option: string) => {
-      const body = { name, options: [{ name: option, colorHex: null }] }
+    const create = async (name: string, code: string, option: string) => {
+      const body = { name, code, options: [{ name: option, code: "A", colorHex: null }] }
       const res = await agent.post("/api/v1/variant-attributes").send(body).expect(201)
       return res.body.data
     }
-    const size = await create("ขนาด", "1 ปอนด์")
-    const color = await create("สี", "แดง")
+    const size = await create("ขนาด", "SIZE", "1 ปอนด์")
+    const color = await create("สี", "COLOR", "แดง")
 
     const detail = await agent.get(`/api/v1/variant-attributes/${size.id}`).expect(200)
     expect(detail.body.data.options).toEqual([expect.objectContaining({ name: "1 ปอนด์" })])

@@ -10,15 +10,27 @@ const GENERIC_MESSAGE = "เกิดข้อผิดพลาด กรุณ
 const summary = {
   id: "a",
   name: "สี",
+  code: "COLOR",
   type: "CIRCLE",
   status: "ACTIVE",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.123Z",
 }
-const option = { id: "1", name: "แดง", colorHex: "#FF0000", sortOrder: 1 }
-const detail = { ...summary, options: [{ ...option, inUse: true }] }
+const option = { id: "1", name: "แดง", code: "RED", colorHex: "#FF0000", sortOrder: 1 }
+const detail = { ...summary, inUse: true, options: [{ ...option, inUse: true }] }
+const withoutCode = {
+  ...detail,
+  code: null,
+  options: [{ ...option, code: null, inUse: true }],
+}
 const listItem = { ...summary, optionCount: 1, productCount: 0 }
-const form = { name: "สี", status: "ACTIVE" as const, type: "CIRCLE" as const, options: [] }
+const form = {
+  name: "สี",
+  code: "COLOR",
+  status: "ACTIVE" as const,
+  type: "CIRCLE" as const,
+  options: [],
+}
 
 const choice = { id: "a", name: "สี", options: [{ id: "1", name: "แดง", colorHex: null }] }
 
@@ -43,6 +55,14 @@ const cases = [
     valid: { data: detail },
     expected: detail,
     invalid: { data: { ...summary, options: [option] } },
+  },
+  {
+    name: "getById (ยังไม่มีรหัส)",
+    method: "get" as const,
+    call: () => variantAttributeApi.getById("a"),
+    valid: { data: withoutCode },
+    expected: withoutCode,
+    invalid: { data: { ...detail, code: undefined } },
   },
   {
     name: "create (ไม่มี inUse)",

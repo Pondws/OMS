@@ -16,6 +16,12 @@ const getAuthErrorMessage = (error: unknown) => {
 export const isConflictError = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 409
 
+/** ข้อความของช่องที่ API บอกว่าผิด */
+export const getFieldError = (error: unknown, field: string) =>
+  axios.isAxiosError<{ errors?: { field: string; message: string }[] }>(error)
+    ? error.response?.data?.errors?.find((item) => item.field === field)?.message
+    : undefined
+
 export const handleError = (
   error?: unknown,
   defaultErrorMessage = "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",

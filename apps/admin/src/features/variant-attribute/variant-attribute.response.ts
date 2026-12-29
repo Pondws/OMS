@@ -6,6 +6,8 @@ const type = z.enum(["TEXT", "CIRCLE"])
 const option = z.object({
   id: z.string(),
   name: z.string(),
+  /** รายการที่สร้างก่อนมีรหัสเป็น null */
+  code: z.string().nullable(),
   colorHex: z.string().nullable(),
   sortOrder: z.number(),
 })
@@ -19,13 +21,19 @@ const detailOption = option.extend({
 const summary = z.object({
   id: z.string(),
   name: z.string(),
+  /** รายการที่สร้างก่อนมีรหัสเป็น null */
+  code: z.string().nullable(),
   type,
   status,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
 
-const detail = summary.extend({ options: z.array(detailOption) })
+const detail = summary.extend({
+  /** มีสินค้าใช้อยู่ รวมสินค้าที่ลบแล้ว */
+  inUse: z.boolean(),
+  options: z.array(detailOption),
+})
 
 const listItem = summary.extend({
   optionCount: z.number(),
