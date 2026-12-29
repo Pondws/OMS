@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import type { MoveDirection } from "@/types/move-direction-type"
 import { ListResponse, PaginationType } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
 import type { Status } from "@/types/status-type"
@@ -28,6 +29,13 @@ export const productCategoryApi = {
     })
     return res.data.data
   },
+  getParentOptions: async (query: GetSearchOptions) => {
+    const res = await apiClient.get<{ data: ProductCategoryType.ParentOption[] }>(
+      `${PREFIX_PRODUCT_CATEGORY}/parent-options`,
+      { params: query },
+    )
+    return res.data.data
+  },
   create: async (data: ProductCategoryType.ProductCategoryForm) => {
     const res = await apiClient.post<ItemResponse>(PREFIX_PRODUCT_CATEGORY, data)
     return res.data.data
@@ -39,6 +47,12 @@ export const productCategoryApi = {
   updateStatus: async (id: string, status: Status) => {
     const res = await apiClient.patch<ItemResponse>(`${PREFIX_PRODUCT_CATEGORY}/${id}/status`, {
       status,
+    })
+    return res.data.data
+  },
+  move: async (id: string, direction: MoveDirection) => {
+    const res = await apiClient.patch<ItemResponse>(`${PREFIX_PRODUCT_CATEGORY}/${id}/move`, {
+      direction,
     })
     return res.data.data
   },

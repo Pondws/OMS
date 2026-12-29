@@ -20,6 +20,7 @@ import {
   useDeleteProductCategory,
   useSetProductCategoryStatus,
 } from "./product-category.queries"
+import { useMoveCategory } from "./use-move-category"
 
 const defaultValues: Required<PaginationType> = {
   page: 1,
@@ -43,7 +44,8 @@ export function ProductCategoryTable() {
     setStatus: useSetProductCategoryStatus(),
     remove: useDeleteProductCategory(),
   })
-  const columns = useMemo(() => productCategoryColumns(actions), [actions])
+  const onMove = useMoveCategory(containerRef)
+  const columns = useMemo(() => productCategoryColumns(actions, onMove), [actions, onMove])
 
   return (
     <div
@@ -75,6 +77,7 @@ export function ProductCategoryTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        getRowId={(row) => row.id}
         emptyTitle={`ยังไม่มี${PRODUCT_CATEGORY.name}`}
         emptyAction={
           <Button variant="outline" onClick={() => router.push(PRODUCT_CATEGORY.path.create)}>

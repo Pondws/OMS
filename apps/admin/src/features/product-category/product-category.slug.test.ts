@@ -6,7 +6,14 @@ import { slugFromName } from "./product-category.slug"
 
 const createForm = () => {
   const form = createFormControl<ProductCategoryFormValues>({
-    defaultValues: { name: "", slug: "", slugEdited: false, status: "ACTIVE", image: null },
+    defaultValues: {
+      name: "",
+      slug: "",
+      slugEdited: false,
+      status: "ACTIVE",
+      image: null,
+      parent: null,
+    },
   })
   // ฟอร์มจริงอ่าน isDirty จึงต้อง subscribe ให้ react-hook-form คำนวณเหมือนกัน
   form.subscribe({ formState: { isDirty: true, dirtyFields: true }, callback: () => {} })

@@ -5,14 +5,16 @@ import { useQuery } from "@tanstack/react-query"
 import { useController, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import { Autocomplete } from "@/components/shared/autocomplete"
 import { ImageUpload } from "@/components/shared/image-upload"
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 import { handleError } from "@/lib/handle-error"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
+import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
-import { toFormValues } from "./product-category.mapper"
+import { toFormValues, toParentOption } from "./product-category.mapper"
 import {
   productCategoryQueries,
   useSaveProductCategory,
@@ -30,10 +32,18 @@ const defaultValues: ProductCategoryFormValues = {
   slugEdited: false,
   status: "ACTIVE",
   image: null,
+  parent: null,
 }
+
+const loadParentOptions = async (search: string) =>
+  (await productCategoryApi.getParentOptions({ search })).map(toParentOption)
 
 export function ProductCategoryForm({ id }: { id?: string }) {
   const detail = useQuery({ ...productCategoryQueries.detail(id), select: toFormValues })
+  const { data: childCount = 0 } = useQuery({
+    ...productCategoryQueries.detail(id),
+    select: (category) => category.childCount,
+  })
   const save = useSaveProductCategory(id)
   const form = useForm<ProductCategoryFormValues>({
     resolver: zodResolver(productCategoryFormSchema),
@@ -45,6 +55,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
     formState: { errors, isSubmitted },
   } = form
   const { field: imageField } = useController({ control, name: "image" })
+  const { field: parentField } = useController({ control, name: "parent" })
   const upload = useUploadProductCategoryImage()
 
   // slug ของรายการเดิมอาจถูกใช้เป็นลิงก์อยู่ จึงตามชื่อเฉพาะตอนสร้าง
@@ -72,7 +83,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
       conflictFields={["slug"]}
       isUploading={upload.isPending}
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Input
           {...register("name", {
             onChange: (e) => {
@@ -101,6 +112,23 @@ export function ProductCategoryForm({ id }: { id?: string }) {
               : "ใช้ใน URL ของหน้าหมวดหมู่ สร้างจากชื่อภาษาอังกฤษให้ ถ้าเป็นชื่อไทยให้พิมพ์เอง")
           }
           error={!!errors.slug}
+        />
+        <Autocomplete
+          label="หมวดหลัก"
+          placeholder="ไม่เลือก = เป็นหมวดหลัก"
+          options={loadParentOptions}
+          exclude={id ? [id] : []}
+          value={parentField.value}
+          onChange={(option) =>
+            parentField.onChange(option && { value: option.value, label: option.label })
+          }
+          clearable
+          disabled={childCount > 0}
+          helperText={
+            childCount > 0
+              ? `หมวดนี้มีหมวดย่อย ${childCount.toLocaleString()} หมวด จึงอยู่ใต้หมวดอื่นไม่ได้`
+              : "เลือกเมื่อต้องการให้เป็นหมวดย่อย เปลี่ยนแล้วจะไปอยู่ท้ายสุดของหมวดนั้น"
+          }
         />
         <ImageUpload
           className="md:col-span-2"

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest"
 
 import { productCategoryFormSchema } from "./product-category.schema"
 
-const values = { name: "ก", slug: "a", slugEdited: false, status: "ACTIVE", image: null }
+const values = {
+  name: "ก",
+  slug: "a",
+  slugEdited: false,
+  status: "ACTIVE",
+  image: null,
+  parent: null,
+}
 const parseName = (name: string) => productCategoryFormSchema.safeParse({ ...values, name })
 const errorOf = (name: string) => parseName(name).error?.issues.map((issue) => issue.message)
 

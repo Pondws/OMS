@@ -46,10 +46,13 @@ const toProductResponse = (p: ProductWithRelations) => ({
 export const assertReferences = async (body: ProductBody) => {
   const category = await prisma.productCategory.findUnique({
     where: { id: body.categoryId },
-    select: { status: true },
+    select: { status: true, parent: { select: { status: true } } },
   })
   if (!category) throw new AppError(400, "ไม่พบหมวดหมู่นี้")
   if (category.status !== "ACTIVE") throw new AppError(400, "หมวดหมู่นี้ถูกปิดใช้งาน")
+  if (category.parent && category.parent.status !== "ACTIVE") {
+    throw new AppError(400, "หมวดหลักของหมวดหมู่นี้ถูกปิดใช้งาน")
+  }
 
   if (body.tagIds.length) {
     const tags = await prisma.productTag.findMany({

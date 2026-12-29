@@ -19,12 +19,20 @@ export const productCategoryController = {
     const data = await productCategoryService.getOptions(res.locals.query)
     res.json({ data })
   },
+  getParentOptions: async (_req: Request, res: Response) => {
+    const data = await productCategoryService.getParentOptions(res.locals.query)
+    res.json({ data })
+  },
   update: async (req: Request, res: Response) => {
     const data = await productCategoryService.update(res.locals.params.id, req.body)
     res.json({ data })
   },
   updateStatus: async (req: Request, res: Response) => {
     const data = await productCategoryService.updateStatus(res.locals.params.id, req.body)
+    res.json({ data })
+  },
+  move: async (req: Request, res: Response) => {
+    const data = await productCategoryService.move(res.locals.params.id, req.body)
     res.json({ data })
   },
   delete: async (_req: Request, res: Response) => {

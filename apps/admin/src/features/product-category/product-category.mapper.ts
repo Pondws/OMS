@@ -9,6 +9,13 @@ export const toFormValues = (
   slugEdited: false,
   status: category.status,
   image: category.image,
+  parent: category.parent && { value: category.parent.id, label: category.parent.name },
+})
+
+export const toParentOption = ({ value, label, status }: ProductCategoryType.ParentOption) => ({
+  value,
+  label,
+  description: status === "INACTIVE" ? "ปิดใช้งาน" : undefined,
 })
 
 export const toPayload = (
@@ -17,5 +24,6 @@ export const toPayload = (
   name: values.name,
   slug: values.slug,
   status: values.status,
+  parentId: values.parent?.value ?? null,
   imagePath: values.image?.path ?? null,
 })

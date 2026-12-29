@@ -25,6 +25,13 @@ describe("getDeleteDialogText", () => {
     expect(text.deleteText).toBeUndefined()
   })
 
+  it("มีหมวดย่อย ลบไม่ได้แม้ไม่มีสินค้า และบอกให้ย้ายหรือลบหมวดย่อยก่อน", () => {
+    const text = getDeleteDialogText(config, { ...item, productCount: 0, childCount: 2 }, false)
+    expect(text.title).toBe('ลบ "ขายดี" ไม่ได้')
+    expect(text.description).toContain("ต้องย้ายหรือลบหมวดย่อยก่อน ตอนนี้มี 2 หมวด")
+    expect(text.deleteText).toBeUndefined()
+  })
+
   it("ปิดใช้งานอยู่แล้ว ไม่แนะนำให้ปิดใช้งาน", () => {
     const text = getDeleteDialogText(config, { ...item, status: "INACTIVE" }, true)
     expect(text.description).not.toContain("ปิดใช้งาน")
