@@ -31,6 +31,7 @@ const detail = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  skuPrefix: z.string().nullable(),
   description: z.string().nullable(),
   status,
   /** ส่งกลับไปตอนบันทึก เพื่อตรวจว่ามีคนแก้ไปก่อนหรือไม่ */

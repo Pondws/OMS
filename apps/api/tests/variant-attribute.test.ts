@@ -552,6 +552,27 @@ describe("รหัสของคุณลักษณะและตัวเ�
   })
 })
 
+describe("GET /variant-attributes/options", () => {
+  it("ส่งรหัสของตัวเลือก ตัวที่ยังไม่มีรหัสเป็น null", async () => {
+    await prisma.variantAttribute.create({
+      data: {
+        name: "ขนาด",
+        options: {
+          create: [
+            { name: "2 ปอนด์", code: "2LB", sortOrder: 1 },
+            { name: "3 ปอนด์", sortOrder: 2 },
+          ],
+        },
+      },
+    })
+    const res = await agent.get(`${PATH}/options`).expect(200)
+    expect(res.body.data[0].data.options).toEqual([
+      { id: expect.any(String), name: "2 ปอนด์", code: "2LB", colorHex: null },
+      { id: expect.any(String), name: "3 ปอนด์", code: null, colorHex: null },
+    ])
+  })
+})
+
 describe("GET /variant-attributes/:id", () => {
   it.each([
     ["สินค้ายังอยู่", null],

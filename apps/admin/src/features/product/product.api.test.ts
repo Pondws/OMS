@@ -59,6 +59,7 @@ describe("productApi.getById", () => {
     id: "a",
     name: "เค้กส้ม",
     slug: "orange-cake",
+    skuPrefix: null,
     description: null,
     status: "ACTIVE",
     updatedAt: "2026-01-02T00:00:00.123Z",
@@ -97,6 +98,7 @@ describe("productApi.getById", () => {
 
   it.each([
     ["ไม่มี updatedAt", { ...detail, updatedAt: undefined }],
+    ["ไม่มีรหัสนำหน้า SKU", { ...detail, skuPrefix: undefined }],
     ["SKU ไม่มีสต็อก", { ...detail, skus: [{ ...detail.skus[0], stock: undefined }] }],
     ["ไม่มีกลุ่มรูป", { ...detail, imageGroups: undefined }],
   ])("รูปแบบผิด (%s) เป็น error", async (_label, data) => {

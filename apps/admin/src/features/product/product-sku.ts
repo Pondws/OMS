@@ -1,4 +1,4 @@
-import { MAX_SKU_LENGTH } from "./product.const"
+import { suggestSkuCodes } from "./product-sku-code"
 import type { ImageGroup, ProductAttribute, SkuRow, VariantAttributeOption } from "./product.schema"
 
 /** ชุดค่าสองชุดเหมือนกันไหม โดยไม่สนลำดับ */
@@ -34,17 +34,6 @@ export function buildImageGroups(
   })
 }
 
-/** @param taken รหัสตัวพิมพ์ใหญ่ที่ใช้ไม่ได้ */
-const suggestCode = (names: string[], taken: Set<string>) => {
-  const base = names.join("-").replace(/\s+/g, "-").toUpperCase().slice(0, MAX_SKU_LENGTH)
-  let code = base
-  for (let n = 2; taken.has(code); n++) {
-    const suffix = `-${n}`
-    code = base.slice(0, MAX_SKU_LENGTH - suffix.length) + suffix
-  }
-  return code
-}
-
 /**
  * สร้าง SKU ทุกชุดจากค่าที่เลือก
  * - ชุดค่าตรงกับแถวในฟอร์มหรือแถวที่โหลดมา → ใช้แถวนั้น
@@ -56,16 +45,15 @@ export function buildSkus(
   attributes: ProductAttribute[],
   current: SkuRow[],
   saved: SkuRow[] = [],
+  prefix = "",
 ): SkuRow[] {
   const active = attributes.filter((o) => o.selectedOptionIds.length > 0)
-  const nameOf = new Map(active.flatMap((o) => o.options.map((v) => [v.id, v.name] as const)))
-  const taken = new Set(saved.map((s) => s.sku.toUpperCase()))
 
   // เรียง id ก่อนต่อกัน เพื่อให้สลับลำดับตัวเลือกแล้วยังจับคู่ SKU เดิมได้
   const toKey = (ids: string[]) => [...ids].sort().join("|")
   const byKey = new Map([...saved, ...current].map((s) => [toKey(s.optionIds), s]))
 
-  return cartesian(active).map((optionIds) => {
+  const skus = cartesian(active).map((optionIds): SkuRow => {
     const existing = byKey.get(toKey(optionIds))
     if (existing) return { ...existing, optionIds }
 
@@ -78,10 +66,8 @@ export function buildSkus(
 
     return {
       optionIds,
-      sku: suggestCode(
-        optionIds.map((id) => nameOf.get(id) ?? ""),
-        taken,
-      ),
+      sku: "",
+      skuEdited: false,
       price: related?.price ?? "",
       compareAtPrice: related?.compareAtPrice ?? "",
       stock: 0,
@@ -89,6 +75,7 @@ export function buildSkus(
       status: related?.status ?? "ACTIVE",
     }
   })
+  return suggestSkuCodes(active, skus, saved, prefix)
 }
 
 /** SKU ที่โหลดมาแต่ไม่อยู่ในฟอร์มแล้ว จะถูกลบเมื่อบันทึก */

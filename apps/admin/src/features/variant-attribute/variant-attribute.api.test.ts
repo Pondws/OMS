@@ -32,7 +32,14 @@ const form = {
   options: [],
 }
 
-const choice = { id: "a", name: "สี", options: [{ id: "1", name: "แดง", colorHex: null }] }
+const choice = {
+  id: "a",
+  name: "สี",
+  options: [
+    { id: "1", name: "แดง", code: "RED", colorHex: null },
+    { id: "2", name: "ดำ", code: null, colorHex: null },
+  ],
+}
 
 const respond = (method: "get" | "post" | "put" | "patch", body: unknown) =>
   vi.spyOn(apiClient, method).mockResolvedValue({ data: body })

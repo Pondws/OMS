@@ -16,6 +16,16 @@ const cmSchema = z.number().positive().max(99_999).nullable().optional()
 const idSchema = z.uuid().toLowerCase()
 const MAX_IMAGES = 5
 
+const SKU_PREFIX_MESSAGE = "รหัสนำหน้า SKU ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว"
+// ตรวจก่อนแปลงเป็นตัวพิมพ์ใหญ่ ไม่งั้น "ß" จะกลายเป็น "SS" แล้วผ่าน
+const skuPrefixSchema = z
+  .string()
+  .trim()
+  .max(20, SKU_PREFIX_MESSAGE)
+  .regex(/^([A-Z0-9]+(-[A-Z0-9]+)*)?$/i, SKU_PREFIX_MESSAGE)
+  .toUpperCase()
+  .transform((value) => value || null)
+
 const imageSchema = z.strictObject({
   path: imagePathSchema("products"),
   alt: textSchema().max(200).nullable().optional(),
@@ -85,6 +95,8 @@ const skusSchema = <T extends z.ZodType>(sku: T) =>
 const productFields = z.strictObject({
   name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200),
   slug: slugSchema,
+  /** ตอนแก้ไข ไม่ส่งมาใช้ค่าเดิม ส่วน null หรือค่าว่างคือล้างค่า */
+  skuPrefix: skuPrefixSchema.nullable().optional(),
   description: multilineTextSchema().max(5000).nullable().optional(),
   status: statusSchema.default("ACTIVE"),
   categoryId: z.uuid("เลือกหมวดหมู่").toLowerCase(),

@@ -325,6 +325,7 @@ export const variantAttributeService = {
           select: {
             id: true,
             name: true,
+            code: true,
             colorHex: true,
           },
           orderBy: { sortOrder: "asc" },

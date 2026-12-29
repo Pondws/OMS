@@ -22,6 +22,7 @@ type Product = {
   id: string
   name: string
   slug: string
+  skuPrefix: string | null
   description: string | null
   status: string
   updatedAt: string
@@ -189,16 +190,15 @@ describe("GET /products/:id", () => {
 })
 
 describe("PUT /products/:id", () => {
-  it("แก้ทุกช่องได้ และไม่แตะ sku_prefix", async () => {
+  it("แก้ทุกช่องได้", async () => {
     const { product, s, m } = await createSized()
-    // ใช้ SQL ตรงเพื่อไม่ให้ updatedAt เปลี่ยน
-    await prisma.$executeRaw`UPDATE product SET sku_prefix = 'CK'`
     const other = await createCategory("คุกกี้")
     const tag = await prisma.productTag.create({ data: { name: "ขายดี" } })
 
     const saved = await save(product, {
       name: "ชื่อใหม่",
       slug: "new-slug",
+      skuPrefix: "ck-new",
       description: "รายละเอียด",
       status: "INACTIVE",
       categoryId: other.id.toUpperCase(),
@@ -218,6 +218,7 @@ describe("PUT /products/:id", () => {
     expect(saved).toMatchObject({
       name: "ชื่อใหม่",
       slug: "new-slug",
+      skuPrefix: "CK-NEW",
       description: "รายละเอียด",
       status: "INACTIVE",
       category: { id: other.id },
@@ -237,7 +238,6 @@ describe("PUT /products/:id", () => {
       ],
     })
     expect(await load(product.id)).toEqual(saved)
-    expect((await prisma.product.findFirstOrThrow()).skuPrefix).toBe("CK")
 
     // ฟอร์มไม่มีช่องขนาดกล่อง ไม่ส่งมาจึงต้องไม่หาย ส่วน null คือล้างค่า
     const [medium, small] = saved.skus
@@ -497,6 +497,21 @@ describe("PUT /products/:id", () => {
     await save(product)
   })
 
+  it.each([
+    ["ไม่ส่งมาใช้ค่าเดิม", undefined, "CK"],
+    ["null ล้างค่า", null, null],
+    ["ค่าว่างล้างค่า", " ", null],
+    ["ค่าใหม่แปลงเป็นตัวพิมพ์ใหญ่", " ck-str ", "CK-STR"],
+  ])("รหัสนำหน้า SKU: %s และรหัส SKU เดิมไม่เปลี่ยน", async (_label, skuPrefix, expected) => {
+    const { product } = await createSized({ skuPrefix: "CK" })
+    const saved = await save(product, { skuPrefix })
+    expect(saved.skuPrefix).toBe(expected)
+    expect(await load(product.id)).toEqual(saved)
+    expect(saved.skus.map(({ id, sku }) => [id, sku])).toEqual(
+      product.skus.map(({ id, sku }) => [id, sku]),
+    )
+  })
+
   it("updatedAt เก่าตอบ 409 และเปลี่ยนทุกครั้งแม้แก้แค่ SKU หรือรูป", async () => {
     const { product } = await createSized()
     const ahead = new Date(Date.now() + 60_000)
@@ -526,7 +541,8 @@ describe("PUT /products/:id", () => {
     // ถ้าใช้ค่าเริ่มต้น สินค้าที่ปิดขายอยู่จะถูกเปิดโดยไม่รู้ตัว
     ["ไม่ส่งสถานะ", { status: undefined }],
     ["ไม่มี SKU", { skus: [] }],
-    ["ช่องที่ยังไม่เปิดให้ใช้", { skuPrefix: "CK" }],
+    ["รหัสนำหน้า SKU ผิดรูปแบบ", { skuPrefix: "CK-" }],
+    ["ช่องที่ไม่รู้จัก", { unknown: "x" }],
   ])("%s ตอบ 400", async (_label, overrides) => {
     const { product } = await createSized()
     await put(product, overrides).expect(400)

@@ -9,6 +9,7 @@ import {
   MAX_IMAGES,
   MAX_SELECTED_OPTIONS,
   MAX_SKU_LENGTH,
+  MAX_SKU_PREFIX_LENGTH,
   MAX_SKUS,
   MAX_TAGS,
 } from "./product.const"
@@ -19,11 +20,22 @@ const moneySchema = z
   .regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบราคาไม่ถูกต้อง")
   .refine((v) => Number(v) > 0, "ราคาต้องมากกว่า 0")
 
+const SKU_PREFIX_MESSAGE = `ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน ${MAX_SKU_PREFIX_LENGTH} ตัว`
+// ตรวจก่อนแปลงเป็นตัวพิมพ์ใหญ่ ไม่งั้น "ß" จะกลายเป็น "SS" แล้วผ่าน
+const skuPrefixSchema = z
+  .string()
+  .trim()
+  .max(MAX_SKU_PREFIX_LENGTH, SKU_PREFIX_MESSAGE)
+  .regex(/^([A-Z0-9]+(-[A-Z0-9]+)*)?$/i, SKU_PREFIX_MESSAGE)
+  .toUpperCase()
+
 const optionSchema = z.object({ label: z.string(), value: z.string() })
 
 const variantOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** ตัวเลือกที่สร้างก่อนมีรหัสเป็น null */
+  code: z.string().nullable(),
   colorHex: z.string().nullable(),
 })
 
@@ -74,6 +86,8 @@ const skuSchema = z
       MAX_SKU_LENGTH,
       `รหัสยาวได้ไม่เกิน ${MAX_SKU_LENGTH} ตัวอักษร`,
     ),
+    /** ผู้ใช้แก้รหัสของแถวใหม่เองแล้ว ไม่ส่งไป API */
+    skuEdited: z.boolean(),
     price: moneySchema,
     compareAtPrice: z.union([z.literal(""), moneySchema]),
     stock: z
@@ -95,6 +109,7 @@ export const productSchema = z
     slug: slugSchema,
     /** ผู้ใช้แก้ slug เองแล้ว ไม่ส่งไป API */
     slugEdited: z.boolean(),
+    skuPrefix: skuPrefixSchema,
     /** มีเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */
     updatedAt: z.string().optional(),
     description: multilineTextSchema().max(5000, "รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร"),

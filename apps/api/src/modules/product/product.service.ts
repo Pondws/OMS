@@ -141,6 +141,7 @@ export const productService = {
         data: {
           name: body.name,
           slug: body.slug,
+          skuPrefix: body.skuPrefix,
           description: body.description ?? null,
           status: body.status,
           categoryId: body.categoryId,
@@ -190,6 +191,7 @@ export const productService = {
         data: {
           name: body.name,
           slug: body.slug,
+          skuPrefix: body.skuPrefix,
           description: body.description ?? null,
           status: body.status,
           categoryId: body.categoryId,

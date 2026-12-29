@@ -30,6 +30,7 @@ import { slugFromName } from "@/lib/slug-from-name"
 import { cn } from "@/lib/utils"
 
 import { getRemovedSkus } from "./product-sku"
+import { skuCodesFromPrefix } from "./product-sku-code"
 import { skuColumns } from "./product.columns"
 import { DEFAULT_VALUES, MAX_IMAGES, PRODUCT } from "./product.const"
 import { toFormValues, toPayload } from "./product.mapper"
@@ -44,6 +45,7 @@ export function ProductForm({ id }: { id?: string }) {
   const isEdit = !!id
   const formId = useId()
   const descId = useId()
+  const prefixHintId = useId()
   const router = useRouter()
 
   const {
@@ -109,9 +111,23 @@ export function ProductForm({ id }: { id?: string }) {
 
   const backToList = () => router.push(PRODUCT.path.list)
 
+  const { onPrefixChange, onSkuChange } = useMemo(
+    () => skuCodesFromPrefix({ getValues, setValue }),
+    [getValues, setValue],
+  )
+
   const columns = useMemo(
-    () => skuColumns({ control, register, errors, attributes, stockOf, disabled: isPending }),
-    [control, register, errors, attributes, stockOf, isPending],
+    () =>
+      skuColumns({
+        control,
+        register,
+        errors,
+        attributes,
+        stockOf,
+        disabled: isPending,
+        onSkuChange,
+      }),
+    [control, register, errors, attributes, stockOf, isPending, onSkuChange],
   )
 
   /** ค่าที่รอยืนยันก่อนบันทึก เพราะมี SKU เดิมหายไป */
@@ -495,7 +511,30 @@ export function ProductForm({ id }: { id?: string }) {
           )}
 
           <CardBody title={`SKU (${skuFields.length} รายการ)`}>
-            <div className="space-y-3">
+            <div className="space-y-4">
+              <div className="max-w-md">
+                <Input
+                  {...register("skuPrefix", {
+                    onChange: (e) => onPrefixChange(e.target.value, savedSkus, isSubmitted),
+                  })}
+                  label="รหัสนำหน้า SKU"
+                  aria-describedby={prefixHintId}
+                  placeholder="เช่น CK-STR (ไม่บังคับ)"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={isPending}
+                  className="uppercase placeholder:normal-case"
+                  helperText={errors.skuPrefix?.message}
+                  error={!!errors.skuPrefix}
+                />
+                <p id={prefixHintId} className="mt-1 text-sm text-muted-foreground">
+                  {isEdit
+                    ? "ใช้เสนอรหัสให้ SKU ที่เพิ่มใหม่ รหัสของ SKU ที่บันทึกแล้วไม่เปลี่ยน"
+                    : "ใช้ขึ้นต้นรหัส SKU ที่เสนอให้ แก้รหัสเองในตารางได้"}
+                </p>
+              </div>
+
               <FormTable
                 columns={columns}
                 data={skuFields}

@@ -47,7 +47,7 @@ const choice = z.object({
   data: z.object({
     id: z.string(),
     name: z.string(),
-    options: z.array(option.pick({ id: true, name: true, colorHex: true })),
+    options: z.array(option.pick({ id: true, name: true, code: true, colorHex: true })),
   }),
 })
 
