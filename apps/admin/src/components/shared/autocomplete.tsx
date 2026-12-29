@@ -21,6 +21,7 @@ import { InputGroupButton } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
 import { useDebounce } from "@/hooks/use-debounce"
 import { getAutocompleteEmptyText } from "@/lib/autocomplete-empty-text"
+import { hasStaleResults } from "@/lib/autocomplete-stale-results"
 
 export type AutocompleteOption<TData = unknown> = {
   value: string
@@ -107,6 +108,9 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
     (item) => !exclude.includes(item.value),
   )
   const isLoading = loading || query.isFetching
+  // รายการเดิมยังแสดงระหว่างค้นหา แต่เลือกไม่ได้ ไม่งั้นพิมพ์แล้วกด Enter ทันทีจะได้แถวแรกของคำค้นเก่า
+  const isStale =
+    isAsync && hasStaleResults({ search, debouncedSearch, isPrevious: query.isPlaceholderData })
 
   return (
     <div className="grid grid-cols-1 content-start gap-1">
@@ -189,7 +193,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
 
           <ComboboxList>
             {(item: AutocompleteOption<TData>) => (
-              <ComboboxItem key={item.value} value={item} disabled={item.disabled}>
+              <ComboboxItem key={item.value} value={item} disabled={item.disabled || isStale}>
                 <div>
                   <div>{item.label}</div>
                   {item.description && (

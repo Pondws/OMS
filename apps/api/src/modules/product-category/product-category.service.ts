@@ -8,6 +8,7 @@ import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
   CreateProductCategory,
+  DeleteProductCategory,
   GetProductCategory,
   MoveProductCategory,
   UpdateProductCategory,
@@ -86,6 +87,19 @@ const assertCanBeParent = async (tx: Prisma.TransactionClient, id: string) => {
   if (!parent) throw new AppError(400, "ไม่พบหมวดหลักนี้", "parentId")
   if (parent.parentId) {
     throw new AppError(409, "หมวดที่เลือกเป็นหมวดย่อยอยู่แล้ว จึงเป็นหมวดหลักไม่ได้", "parentId")
+  }
+}
+
+/** ใช้กฎเดียวกับหมวดที่เลือกให้สินค้าใหม่ได้ */
+const assertCanReceiveProducts = async (tx: Prisma.TransactionClient, id: string) => {
+  const target = await tx.productCategory.findUnique({
+    where: { id },
+    select: { status: true, parent: { select: { status: true } } },
+  })
+  if (!target) throw new AppError(400, "ไม่พบหมวดปลายทางนี้", "moveTo")
+  if (target.status !== "ACTIVE") throw new AppError(400, "หมวดปลายทางถูกปิดใช้งาน", "moveTo")
+  if (target.parent && target.parent.status !== "ACTIVE") {
+    throw new AppError(400, "หมวดหลักของหมวดปลายทางถูกปิดใช้งาน", "moveTo")
   }
 }
 
@@ -252,11 +266,24 @@ export const productCategoryService = {
     })
     return toResponse(result)
   },
-  delete: async (id: string) => {
+  delete: async (id: string, { moveTo }: DeleteProductCategory) => {
     await prisma.$transaction(async (tx) => {
-      await lockCategories(tx, [id])
-      if (await tx.productCategory.findFirst({ where: { parentId: id }, select: { id: true } })) {
-        throw new AppError(409, "ต้องย้ายหรือลบหมวดย่อยก่อน")
+      await lockCategories(tx, moveTo ? [id, moveTo] : [id])
+      const category = await tx.productCategory.findUnique({
+        where: { id },
+        select: { _count: { select: { children: true } } },
+      })
+      if (!category) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
+      if (category._count.children) throw new AppError(409, "ต้องย้ายหรือลบหมวดย่อยก่อน")
+
+      if (moveTo) {
+        // id จาก path เป็นตัวพิมพ์ใหญ่ได้ ส่วน moveTo ถูกแปลงเป็นตัวเล็กแล้ว
+        if (moveTo === id.toLowerCase()) {
+          throw new AppError(400, "หมวดปลายทางต้องไม่ใช่หมวดที่กำลังลบ", "moveTo")
+        }
+        await assertCanReceiveProducts(tx, moveTo)
+        // ไม่กรอง deletedAt เพราะสินค้าที่ลบแล้วยังอ้างถึงหมวด
+        await tx.product.updateMany({ where: { categoryId: id }, data: { categoryId: moveTo } })
       }
 
       // สินค้าที่ลบแล้วยังอ้างถึงหมวดหมู่ในฐานข้อมูล จึงลบหมวดหมู่ไม่ได้เช่นกัน
@@ -269,6 +296,7 @@ export const productCategoryService = {
         throw new AppError(
           409,
           product.deletedAt ? "ลบไม่ได้ เพราะยังมีสินค้าที่ลบไปแล้วผูกกับหมวดหมู่นี้" : "ยังมีสินค้าใช้หมวดหมู่นี้อยู่",
+          "moveTo",
         )
       }
 
