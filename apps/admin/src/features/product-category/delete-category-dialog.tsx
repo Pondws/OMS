@@ -82,13 +82,11 @@ export function DeleteCategoryDialog({ item, dialogProps, remove }: Props) {
     if (!dialogProps.isPending) dialogProps.onClose()
   }
 
+  const chosen = isTyping ? null : target
+  const { targetText, ...text } = getMoveAndDeleteText(item, chosen?.label)
+
   return (
-    <DeleteDialog
-      {...dialogProps}
-      {...getMoveAndDeleteText(item)}
-      deleteDisabled={!target || isTyping}
-      onDelete={moveAndDelete}
-    >
+    <DeleteDialog {...dialogProps} {...text} deleteDisabled={!chosen} onDelete={moveAndDelete}>
       <div
         ref={fieldRef}
         className="min-w-0"
@@ -108,6 +106,9 @@ export function DeleteCategoryDialog({ item, dialogProps, remove }: Props) {
           onChange={selectTarget}
           disabled={dialogProps.isPending}
         />
+        <p aria-live="polite" className="mt-2 text-sm font-medium wrap-anywhere empty:hidden">
+          {targetText}
+        </p>
       </div>
     </DeleteDialog>
   )

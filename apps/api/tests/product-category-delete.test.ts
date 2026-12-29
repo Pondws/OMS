@@ -239,6 +239,29 @@ describe("ย้ายสินค้าแล้วลบ พร้อมกั
     })
   })
 
+  it("หมวดหลักของปลายทางถูกปิดพร้อมกัน ย้ายครบหรือไม่เปลี่ยนเลย", async () => {
+    await repeat(async (round) => {
+      const [from, main] = [await add(`a${round}`), await add(`b${round}`)]
+      const to = await add(`c${round}`, { parentId: main })
+      const products = [await addProduct(from), await addProduct(from, new Date())]
+      const [removed, closed] = await Promise.all([remove(from, to), setStatus(main, "INACTIVE")])
+
+      expect(closed.status).toBe(200)
+      expect(removed.status).toBeOneOf([204, 400])
+      const isMoved = removed.status === 204
+      const saved = await prisma.product.findMany({
+        where: { id: { in: products.map(({ id }) => id) } },
+      })
+      expect(saved.map(({ categoryId }) => categoryId)).toEqual(
+        products.map(() => (isMoved ? to : from)),
+      )
+      const remaining = await prisma.productCategory.findMany({
+        where: { id: { in: [from, to] } },
+      })
+      expect(remaining.map(({ id }) => id).sort()).toEqual(isMoved ? [to] : [from, to].sort())
+    })
+  })
+
   it("ปลายทางถูกลบพร้อมกัน หรือลบสลับกัน สำเร็จแค่คำขอเดียวและสินค้าอยู่ครบ", async () => {
     await repeat(async (round) => {
       const [a, b] = [await add(`a${round}`), await add(`b${round}`)]

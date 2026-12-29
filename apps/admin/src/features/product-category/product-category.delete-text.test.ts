@@ -17,6 +17,16 @@ it("ไม่รู้จำนวน ไม่แสดงตัวเลขใ
   expect(text.deleteText).toBe("ย้ายสินค้าแล้วลบ")
 })
 
+it("เลือกปลายทางแล้ว บอกว่าสินค้าจะไปอยู่หมวดไหน", () => {
+  expect(getMoveAndDeleteText(item).targetText).toBeUndefined()
+  expect(getMoveAndDeleteText(item, "เค้ก › ผลไม้").targetText).toBe(
+    'สินค้า 1,200 ชิ้นจะย้ายไป "เค้ก › ผลไม้"',
+  )
+  expect(getMoveAndDeleteText({ ...item, productCount: 0 }, "ผลไม้").targetText).toBe(
+    'สินค้าทั้งหมดจะย้ายไป "ผลไม้"',
+  )
+})
+
 it("แนะนำให้ปิดใช้งานแทนเฉพาะหมวดที่เปิดอยู่", () => {
   expect(getMoveAndDeleteText(item).description).toContain("ปิดใช้งานแทน")
   expect(getMoveAndDeleteText({ ...item, status: "INACTIVE" }).description).not.toContain("ปิดใช้งาน")
