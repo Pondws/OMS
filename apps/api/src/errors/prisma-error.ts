@@ -32,7 +32,12 @@ const CHECK_MESSAGES = {
 
 type DriverError = {
   driverAdapterError?: {
-    cause?: { originalCode?: string; originalMessage?: string; constraint?: { index?: string } }
+    cause?: {
+      kind?: string
+      originalCode?: string
+      originalMessage?: string
+      constraint?: { index?: string }
+    }
   }
 }
 
@@ -74,11 +79,21 @@ const deleteBlockedMessage = (meta: Record<string, unknown> | undefined) =>
     ? "ต้องย้ายหรือลบหมวดย่อยก่อน"
     : "ลบไม่ได้ เพราะมีสินค้าใช้อยู่"
 
+// คำสั่ง SQL ตรงได้ P2010 เสมอ จึงต้องดูสาเหตุจาก driver ด้วย
+const isDuplicate = (err: Prisma.PrismaClientKnownRequestError) =>
+  err.code === "P2002" || driverCause(err.meta)?.kind === "UniqueConstraintViolation"
+
+const isWriteConflict = (err: Prisma.PrismaClientKnownRequestError) =>
+  err.code === "P2034" || driverCause(err.meta)?.kind === "TransactionWriteConflict"
+
 /** แปลง error ของ Prisma ที่ผู้ใช้แก้เองได้ ที่เหลือคืน undefined ให้ตอบ 500 */
 export const toAppError = (err: unknown) => {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError)) return undefined
-  if (err.code === "P2002") {
+  if (isDuplicate(err)) {
     return new AppError(409, duplicateMessage(err.meta), duplicateField(err.meta))
+  }
+  if (isWriteConflict(err)) {
+    return new AppError(409, "มีคนบันทึกข้อมูลที่เกี่ยวข้องพร้อมกัน กรุณาลองใหม่")
   }
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
   if (isDeleteBlocked(err)) return new AppError(409, deleteBlockedMessage(err.meta))

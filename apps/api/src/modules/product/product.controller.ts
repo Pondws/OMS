@@ -7,8 +7,16 @@ export const productController = {
     const { data, meta } = await productService.getAll(res.locals.query)
     res.json({ data, meta })
   },
+  getById: async (_req: Request, res: Response) => {
+    const data = await productService.getById(res.locals.params.id)
+    res.json({ data })
+  },
   create: async (req: Request, res: Response) => {
     const data = await productService.create(req.user!.id, req.body)
     res.status(201).json({ data })
+  },
+  update: async (req: Request, res: Response) => {
+    const data = await productService.update(req.user!.id, res.locals.params.id, req.body)
+    res.json({ data })
   },
 }

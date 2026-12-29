@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { setTimeout as sleep } from "node:timers/promises"
 import request from "supertest"
 
 import app from "../../src/app"
@@ -73,4 +74,19 @@ export const createSku = async (stock: number, sku = "CHOC-1", createdAt?: Date)
     include: { skus: true },
   })
   return product.skus[0]
+}
+
+/** รอจนคำขออื่นติดล็อกของ transaction ที่เปิดอยู่ */
+export const waitUntilBlocked = async () => {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+      ) AS blocked
+    `
+    if (blocked) return
+    await sleep(50)
+  }
+  throw new Error("ไม่มีคำขอที่ติดล็อก")
 }

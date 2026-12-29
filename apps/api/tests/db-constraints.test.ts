@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
+import type { Prisma } from "../generated/prisma/client"
 import { toAppError } from "../src/errors/prisma-error"
 import {
   categoryImagePath,
@@ -447,5 +448,36 @@ describe("foreign key", () => {
     const { id: skuId } = await createSku(1)
     const data = { skuId, optionId: randomUUID() }
     expect(await errorOf(prisma.productSkuValue.create({ data }))).toBeUndefined()
+  })
+})
+
+describe("deadlock", () => {
+  type Lock = (tx: Prisma.TransactionClient, id: string) => Promise<unknown>
+
+  it.each<[string, Lock]>([
+    ["คำสั่งของ Prisma", (tx, id) => tx.productSku.update({ where: { id }, data: { stock: 2 } })],
+    [
+      "SQL ตรง",
+      (tx, id) => tx.$executeRaw`UPDATE product_sku SET stock = 2 WHERE id = ${id}::uuid`,
+    ],
+  ])("%s ที่รอกันเป็นวงตอบ 409 ให้ลองใหม่", async (_label, lock) => {
+    const [a, b] = [(await createSku(1, "A")).id, (await createSku(1, "B")).id]
+    let ready = 0
+    let release!: () => void
+    const bothLocked = new Promise<void>((resolve) => (release = resolve))
+    const run = (first: string, second: string) =>
+      errorOf(
+        prisma.$transaction(async (tx) => {
+          await lock(tx, first)
+          if (++ready === 2) release()
+          await bothLocked
+          await lock(tx, second)
+        }),
+      )
+
+    const errors = await Promise.all([run(a, b), run(b, a)])
+    expect(errors.filter(Boolean)).toEqual([
+      { status: 409, message: "มีคนบันทึกข้อมูลที่เกี่ยวข้องพร้อมกัน กรุณาลองใหม่" },
+    ])
   })
 })
