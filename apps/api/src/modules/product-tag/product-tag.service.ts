@@ -1,4 +1,3 @@
-import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
@@ -11,9 +10,6 @@ import {
   GetProductTag,
   UpdateProductTag,
 } from "./product-tag.schema"
-
-// คอลัมน์ที่ยังไม่เปิดให้ใช้ผ่าน API
-const omit = { color: true, description: true } satisfies Prisma.ProductTagOmit
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
@@ -28,10 +24,7 @@ export const productTagService = {
   create: async (payload: CreateProductTag) => {
     await assertNameAvailable(payload.name)
 
-    return prisma.productTag.create({
-      data: payload,
-      omit,
-    })
+    return prisma.productTag.create({ data: payload })
   },
   getAll: async (query: GetProductTag) => {
     const { page, limit } = query
@@ -42,7 +35,6 @@ export const productTagService = {
         skip,
         take,
         orderBy: { createdAt: "desc" },
-        omit,
         include: { _count: { select: { products: { where: { deletedAt: null } } } } },
       }),
 
@@ -59,7 +51,6 @@ export const productTagService = {
       where: {
         id,
       },
-      omit,
     })
     if (!result) throw new AppError(404, "ไม่พบแท็กนี้")
 
@@ -105,11 +96,10 @@ export const productTagService = {
         id,
       },
       data: payload,
-      omit,
     })
   },
   updateStatus: (id: string, payload: UpdateStatus) => {
-    return prisma.productTag.update({ where: { id }, data: payload, omit })
+    return prisma.productTag.update({ where: { id }, data: payload })
   },
   delete: async (id: string, { detach }: DeleteProductTag) => {
     if (!detach) {

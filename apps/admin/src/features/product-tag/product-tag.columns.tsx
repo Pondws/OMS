@@ -4,6 +4,7 @@ import { DATE_COLUMN, NAME_COLUMN, NUMBER_COLUMN } from "@/components/shared/dat
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { RowMenu } from "@/components/shared/row-menu"
 import { ActiveBadge } from "@/components/shared/status-badge"
+import { TagBadge } from "@/components/shared/tag-badge"
 import type { RowActions } from "@/hooks/use-row-actions"
 import { Helper } from "@/lib/helper-function"
 
@@ -15,8 +16,18 @@ export const productTagColumns = (actions: RowActions) =>
   columnHelper.columns([
     columnHelper.accessor("name", {
       header: "ชื่อแท็กสินค้า",
-      meta: NAME_COLUMN,
-      cell: (info) => <span title={info.getValue()}>{info.getValue()}</span>,
+      // แบ่งพื้นที่กับคอลัมน์คำอธิบายเมื่อแสดงทั้งคู่
+      meta: { ...NAME_COLUMN, className: "w-full lg:w-2/5" },
+      cell: (info) => (
+        <span title={info.getValue()}>
+          <TagBadge color={info.row.original.color}>{info.getValue()}</TagBadge>
+        </span>
+      ),
+    }),
+    columnHelper.accessor("description", {
+      header: "คำอธิบาย",
+      meta: { className: "w-3/5 max-lg:hidden", cellClassName: "max-w-0 truncate" },
+      cell: (info) => <span title={info.getValue() ?? undefined}>{info.getValue() || "–"}</span>,
     }),
     columnHelper.accessor("productCount", {
       header: "จำนวนสินค้า",
