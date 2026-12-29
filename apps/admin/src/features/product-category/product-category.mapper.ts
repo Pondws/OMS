@@ -6,14 +6,16 @@ export const toFormValues = (
 ): ProductCategoryFormValues => ({
   name: category.name,
   slug: category.slug ?? "",
+  slugEdited: false,
   status: category.status,
   image: category.image,
 })
 
-export const toPayload = ({
-  image,
-  ...values
-}: ProductCategoryFormValues): ProductCategoryType.ProductCategoryForm => ({
-  ...values,
-  imagePath: image?.path ?? null,
+export const toPayload = (
+  values: ProductCategoryFormValues,
+): ProductCategoryType.ProductCategoryForm => ({
+  name: values.name,
+  slug: values.slug,
+  status: values.status,
+  imagePath: values.image?.path ?? null,
 })

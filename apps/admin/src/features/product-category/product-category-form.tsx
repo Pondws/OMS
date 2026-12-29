@@ -9,7 +9,6 @@ import { ImageUpload } from "@/components/shared/image-upload"
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 import { handleError } from "@/lib/handle-error"
-import { slugify } from "@/lib/slug"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
 import { PRODUCT_CATEGORY } from "./product-category.const"
@@ -23,10 +22,12 @@ import {
   productCategoryFormSchema,
   type ProductCategoryFormValues,
 } from "./product-category.schema"
+import { slugFromName } from "./product-category.slug"
 
 const defaultValues: ProductCategoryFormValues = {
   name: "",
   slug: "",
+  slugEdited: false,
   status: "ACTIVE",
   image: null,
 }
@@ -41,18 +42,13 @@ export function ProductCategoryForm({ id }: { id?: string }) {
   const {
     control,
     register,
-    setValue,
-    getFieldState,
     formState: { errors, isSubmitted },
   } = form
   const { field: imageField } = useController({ control, name: "image" })
   const upload = useUploadProductCategoryImage()
 
   // slug ของรายการเดิมอาจถูกใช้เป็นลิงก์อยู่ จึงตามชื่อเฉพาะตอนสร้าง
-  const fillSlug = (name: string) => {
-    if (id || getFieldState("slug").isDirty) return
-    setValue("slug", slugify(name), { shouldValidate: isSubmitted })
-  }
+  const { onNameChange, onSlugChange } = slugFromName(form)
 
   const uploadImage = (file: File) => {
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
@@ -78,7 +74,11 @@ export function ProductCategoryForm({ id }: { id?: string }) {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <Input
-          {...register("name", { onChange: (e) => fillSlug(e.target.value) })}
+          {...register("name", {
+            onChange: (e) => {
+              if (!id) onNameChange(e.target.value, isSubmitted)
+            },
+          })}
           required
           label="ชื่อหมวดหมู่สินค้า"
           placeholder="กรุณากรอกชื่อหมวดหมู่สินค้า"
@@ -86,7 +86,11 @@ export function ProductCategoryForm({ id }: { id?: string }) {
           error={!!errors.name}
         />
         <Input
-          {...register("slug")}
+          {...register("slug", {
+            onChange: (e) => {
+              if (!id) onSlugChange(e.target.value)
+            },
+          })}
           required
           label="Slug"
           placeholder="เช่น fruit-cakes"
