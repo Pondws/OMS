@@ -46,8 +46,14 @@ const duplicateMessage = (meta: Record<string, unknown> | undefined) => {
   return messageFor(DUPLICATE_MESSAGES, index) ?? "ข้อมูลนี้ซ้ำกับรายการที่มีอยู่แล้ว"
 }
 
+// ชื่อ unique index → ช่องที่ผู้ใช้ต้องแก้
+const DUPLICATE_FIELDS: Record<string, string | undefined> = {
+  variant_attribute_code_key: "code",
+  product_category_slug_key: "slug",
+}
+
 const duplicateField = (meta: Record<string, unknown> | undefined) =>
-  driverCause(meta)?.constraint?.index === "variant_attribute_code_key" ? "code" : undefined
+  DUPLICATE_FIELDS[driverCause(meta)?.constraint?.index ?? ""]
 
 // Prisma ไม่มีรหัสเฉพาะของ CHECK และส่งชื่อข้อจำกัดมาแค่ในข้อความของ PostgreSQL
 const checkViolationMessage = (meta: Record<string, unknown> | undefined) => {

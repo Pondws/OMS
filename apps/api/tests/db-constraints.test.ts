@@ -3,7 +3,15 @@ import { readFileSync } from "node:fs"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { toAppError } from "../src/errors/prisma-error"
-import { createCategory, createSku, imagePath, login, prisma, resetShop } from "./helpers/db"
+import {
+  categoryImagePath,
+  createCategory,
+  createSku,
+  imagePath,
+  login,
+  prisma,
+  resetShop,
+} from "./helpers/db"
 
 let agent: Awaited<ReturnType<typeof login>>["agent"]
 
@@ -25,8 +33,6 @@ const image = (productId: string, overrides: Record<string, unknown> = {}) => {
   const path = imagePath()
   return { productId, path, url: path, sortOrder: 0, ...overrides }
 }
-
-const categoryImagePath = () => `product-categories/${randomUUID()}.webp`
 
 describe("CHECK", () => {
   it("ชื่อว่างของข้อมูลหลักถูกปฏิเสธ", async () => {

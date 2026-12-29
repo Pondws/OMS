@@ -1,7 +1,9 @@
 import { z } from "zod"
 
+import { slugSchema } from "../../shared/schemas/slug"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
+import { imagePathSchema } from "../upload-image/upload-image.schema"
 
 const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
 const moneySchema = z
@@ -10,11 +12,9 @@ const moneySchema = z
   .refine((v) => Number(v) > 0, "ราคาต้องมากกว่า 0")
 const cmSchema = z.number().positive().max(99_999).nullable().optional()
 const MAX_IMAGES = 5
-// รูปที่ได้จาก POST /upload-image เท่านั้น (ไม่รับไฟล์ -sm)
-const PRODUCT_IMAGE_PATH = /^products\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/
 
 const imageSchema = z.strictObject({
-  path: z.string().regex(PRODUCT_IMAGE_PATH, "รูปไม่ถูกต้อง"),
+  path: imagePathSchema("products"),
   alt: textSchema().max(200).nullable().optional(),
   sortOrder: z
     .number()
@@ -71,12 +71,7 @@ const skuSchema = z
 export const productBodySchema = z
   .strictObject({
     name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200),
-    slug: z
-      .string()
-      .trim()
-      .min(1, "กรุณากรอก slug")
-      .max(120)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และขีด (-)"),
+    slug: slugSchema,
     description: multilineTextSchema().max(5000).nullable().optional(),
     status: statusSchema.default("ACTIVE"),
     categoryId: z.uuid("เลือกหมวดหมู่"),

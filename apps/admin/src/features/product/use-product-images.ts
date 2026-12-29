@@ -4,10 +4,10 @@ import type { UseFormReturn } from "react-hook-form"
 import { toast } from "sonner"
 
 import { handleError } from "@/lib/handle-error"
-import { uploadImageApi } from "@/lib/upload-image-api"
+import { MAX_IMAGE_MB, uploadImageApi } from "@/lib/upload-image-api"
 
 import { sameIds } from "./product-sku"
-import { MAX_IMAGE_MB, MAX_IMAGES } from "./product.const"
+import { MAX_IMAGES } from "./product.const"
 import type { ProductFormValues } from "./product.schema"
 
 type Form = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue">

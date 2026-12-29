@@ -11,7 +11,7 @@ beforeAll(async () => {
 beforeEach(resetShop)
 
 const createBody = {
-  "/api/v1/product-categories": { name: "ก" },
+  "/api/v1/product-categories": { name: "ก", slug: "a" },
   "/api/v1/product-tags": { name: "ก" },
   "/api/v1/variant-attributes": {
     name: "ก",
@@ -20,9 +20,9 @@ const createBody = {
   },
 }
 
-// สีและคำอธิบายเปิดให้ใช้เฉพาะแท็ก ส่วนรหัสเฉพาะคุณลักษณะ
+// slug เปิดให้ใช้เฉพาะหมวดหมู่ สีและคำอธิบายเฉพาะแท็ก ส่วนรหัสเฉพาะคุณลักษณะ
 const HIDDEN = {
-  "/api/v1/product-categories": /"(slug|imagePath|parentId|color|description|code)":/,
+  "/api/v1/product-categories": /"(imagePath|parentId|color|description|code)":/,
   "/api/v1/product-tags": /"(slug|imagePath|parentId|code)":/,
   "/api/v1/variant-attributes": /"(slug|imagePath|parentId|color|description)":/,
 }
@@ -76,12 +76,21 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
   })
 })
 
-describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("%s แก้ไขและลบ", (path) => {
+describe.each([
+  ["/api/v1/product-categories", { slug: "a" }],
+  ["/api/v1/product-tags", {}],
+])("%s แก้ไขและลบ", (path, extra) => {
   it("แก้ไขตอบ { data } ลบตอบ 204", async () => {
-    const created = await agent.post(path).send({ name: "ก" }).expect(201)
+    const created = await agent
+      .post(path)
+      .send({ name: "ก", ...extra })
+      .expect(201)
     const url = `${path}/${created.body.data.id}`
 
-    const updated = await agent.put(url).send({ name: "ข", status: "INACTIVE" }).expect(200)
+    const updated = await agent
+      .put(url)
+      .send({ name: "ข", status: "INACTIVE", ...extra })
+      .expect(200)
     expect(updated.body).toEqual({
       data: expect.objectContaining({ name: "ข", status: "INACTIVE" }),
     })
@@ -92,7 +101,10 @@ describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("%s แก
   })
 
   it("id ที่ไม่ใช่ uuid ตอบ 400", async () => {
-    await agent.put(`${path}/abc`).send({ name: "ก" }).expect(400)
+    await agent
+      .put(`${path}/abc`)
+      .send({ name: "ก", ...extra })
+      .expect(400)
     await agent.delete(`${path}/abc`).expect(400)
   })
 })
