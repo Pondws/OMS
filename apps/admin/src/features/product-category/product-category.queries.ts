@@ -1,5 +1,14 @@
-import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  mutationOptions,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
+// ไม่ผ่าน index ของ product เพราะฟอร์มสินค้า import โมดูลนี้อยู่ จะวนกัน
+import { PRODUCT } from "@/features/product/product.const"
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import { uploadImageApi } from "@/lib/upload-image-api"
 import type { MoveDirection } from "@/types/move-direction-type"
@@ -76,18 +85,27 @@ export function useMoveProductCategory() {
   })
 }
 
-export function useDeleteProductCategory() {
-  const queryClient = useQueryClient()
+export const deleteProductCategoryMutation = (queryClient: QueryClient) => {
+  const invalidate = (moveTo?: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists }),
+      moveTo && queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.all }),
+    ])
 
-  return useMutation({
-    mutationFn: ({ id }: { id: string; detach: boolean }) => productCategoryApi.deleteById(id),
-    onSuccess: (_data, { id }) => {
+  return mutationOptions({
+    mutationFn: ({ id, moveTo }: { id: string; detach: boolean; moveTo?: string }) =>
+      productCategoryApi.deleteById(id, moveTo),
+    onSuccess: (_data, { id, moveTo }) => {
       queryClient.removeQueries({ queryKey: PRODUCT_CATEGORY.queryKey.detail(id) })
-      return queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+      return invalidate(moveTo)
     },
     // จำนวนสินค้าในตารางอาจเก่า หรือ API อาจลบไปแล้วแม้จะหมดเวลา
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+    onError: (_error, { moveTo }) => {
+      void invalidate(moveTo)
     },
   })
+}
+
+export function useDeleteProductCategory() {
+  return useMutation(deleteProductCategoryMutation(useQueryClient()))
 }

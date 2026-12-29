@@ -102,5 +102,5 @@ export function useRowActions({ config, rows, canDetach, setStatus, remove }: Op
       triggerRef.current?.isConnected ? triggerRef.current : containerRef.current,
   }
 
-  return { actions, dialogProps, containerRef }
+  return { actions, item, dialogProps, containerRef }
 }

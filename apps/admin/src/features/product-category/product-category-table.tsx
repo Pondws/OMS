@@ -7,12 +7,12 @@ import { Plus } from "lucide-react"
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
 import { DatePicker } from "@/components/shared/date-picker"
-import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 import type { PaginationType } from "@/types/pagination-type"
 
+import { DeleteCategoryDialog } from "./delete-category-dialog"
 import { productCategoryColumns } from "./product-category.columns"
 import { PRODUCT_CATEGORY } from "./product-category.const"
 import {
@@ -37,12 +37,13 @@ export function ProductCategoryTable() {
     query: productCategoryQueries.list,
   })
 
-  const { actions, dialogProps, containerRef } = useRowActions({
+  const remove = useDeleteProductCategory()
+  const { actions, item, dialogProps, containerRef } = useRowActions({
     config: PRODUCT_CATEGORY,
     rows: tableProps.data,
     canDetach: false,
     setStatus: useSetProductCategoryStatus(),
-    remove: useDeleteProductCategory(),
+    remove,
   })
   const onMove = useMoveCategory(containerRef)
   const columns = useMemo(() => productCategoryColumns(actions, onMove), [actions, onMove])
@@ -88,7 +89,9 @@ export function ProductCategoryTable() {
         onRowClick={(row) => router.push(PRODUCT_CATEGORY.path.edit(row.id))}
       />
 
-      {dialogProps && <DeleteDialog {...dialogProps} />}
+      {item && dialogProps && (
+        <DeleteCategoryDialog item={item} dialogProps={dialogProps} remove={remove} />
+      )}
     </div>
   )
 }

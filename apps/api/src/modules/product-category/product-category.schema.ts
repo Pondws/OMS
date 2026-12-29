@@ -26,6 +26,8 @@ export const productCategorySchema = {
     imagePath: categoryImagePathSchema,
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
   }),
+  /** moveTo = ย้ายสินค้าทั้งหมดไปหมวดนี้ก่อนลบ */
+  delete: z.strictObject({ moveTo: z.uuid("หมวดปลายทางไม่ถูกต้อง").toLowerCase().optional() }),
   move: z.strictObject({ direction: z.enum(["UP", "DOWN"]) }),
   get: listQuerySchema
     .extend({
@@ -37,5 +39,6 @@ export const productCategorySchema = {
 
 export type CreateProductCategory = z.infer<typeof productCategorySchema.create>
 export type UpdateProductCategory = z.infer<typeof productCategorySchema.update>
+export type DeleteProductCategory = z.infer<typeof productCategorySchema.delete>
 export type MoveProductCategory = z.infer<typeof productCategorySchema.move>
 export type GetProductCategory = z.infer<typeof productCategorySchema.get>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useRef, type ReactNode } from "react"
 
 import {
   AlertDialog,
@@ -22,10 +22,14 @@ export type DeleteDialogProps = {
   isPending: boolean
   /** ไม่ส่ง = ลบไม่ได้ จึงไม่มีปุ่มลบ */
   deleteText?: string
+  /** ยังลบไม่ได้จนกว่าจะกรอกข้อมูลใน `children` ครบ */
+  deleteDisabled?: boolean
   onDelete: () => void
   /** ไม่ส่ง = ไม่เสนอปิดใช้งานแทน */
   onDeactivate?: () => void
   onClose: () => void
+  /** ช่องที่ต้องกรอกก่อนลบ */
+  children?: ReactNode
   /** element ที่ได้โฟกัสเมื่อปิดกล่อง */
   getReturnFocus: () => HTMLElement | null
 }
@@ -37,9 +41,11 @@ export function DeleteDialog({
   error,
   isPending,
   deleteText,
+  deleteDisabled = false,
   onDelete,
   onDeactivate,
   onClose,
+  children,
   getReturnFocus,
 }: DeleteDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -63,6 +69,8 @@ export function DeleteDialog({
           </p>
         )}
 
+        {children}
+
         <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel ref={cancelRef} disabled={isPending}>
             {deleteText ? "ยกเลิก" : "ปิด"}
@@ -73,7 +81,11 @@ export function DeleteDialog({
             </AlertDialogAction>
           )}
           {deleteText && (
-            <AlertDialogAction variant="destructive" disabled={isPending} onClick={onDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isPending || deleteDisabled}
+              onClick={onDelete}
+            >
               {deleteText}
             </AlertDialogAction>
           )}

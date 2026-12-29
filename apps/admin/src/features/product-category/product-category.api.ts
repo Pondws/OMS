@@ -56,7 +56,8 @@ export const productCategoryApi = {
     })
     return res.data.data
   },
-  deleteById: async (id: string) => {
-    await apiClient.delete(`${PREFIX_PRODUCT_CATEGORY}/${id}`)
+  /** moveTo = ย้ายสินค้าทั้งหมดไปหมวดนี้ก่อนลบ */
+  deleteById: async (id: string, moveTo?: string) => {
+    await apiClient.delete(`${PREFIX_PRODUCT_CATEGORY}/${id}`, { params: { moveTo } })
   },
 }

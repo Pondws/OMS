@@ -36,7 +36,7 @@ export const productCategoryController = {
     res.json({ data })
   },
   delete: async (_req: Request, res: Response) => {
-    await productCategoryService.delete(res.locals.params.id)
+    await productCategoryService.delete(res.locals.params.id, res.locals.query)
     res.status(204).end()
   },
 }

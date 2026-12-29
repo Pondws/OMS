@@ -51,6 +51,6 @@ productCategoryRouter.patch(
 )
 productCategoryRouter.delete(
   "/:id",
-  validate({ params: idParamsSchema }),
+  validate({ params: idParamsSchema, query: productCategorySchema.delete }),
   productCategoryController.delete,
 )
