@@ -1,7 +1,8 @@
 import axios from "axios"
 
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BACKEND_URL,
+  // ตัด / ท้ายออกก่อน ไม่งั้นได้ //api/v1 ซึ่ง API ตอบ 404
+  baseURL: `${process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "") ?? ""}/api/v1`,
   withCredentials: true,
   timeout: 15_000,
   // API อาจบันทึกไปแล้วแม้หน้าเว็บจะเลิกรอ

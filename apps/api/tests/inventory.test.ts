@@ -11,7 +11,8 @@ beforeAll(async () => {
 })
 beforeEach(resetShop)
 
-const adjust = (body: Record<string, unknown>) => agent.post("/inventory/adjustments").send(body)
+const adjust = (body: Record<string, unknown>) =>
+  agent.post("/api/v1/inventory/adjustments").send(body)
 
 describe("POST /inventory/adjustments", () => {
   it.each([
@@ -69,12 +70,12 @@ describe("GET /inventory", () => {
     await createSku(1, "A", old)
 
     const pages = await Promise.all(
-      [1, 2, 3].map((page) => agent.get("/inventory").query({ page, limit: 1 })),
+      [1, 2, 3].map((page) => agent.get("/api/v1/inventory").query({ page, limit: 1 })),
     )
     expect(pages.map((p) => p.body.data[0].sku)).toEqual(["C", "A", "B"])
   })
 
   it("ไม่พบ SKU ตอบ 404", async () => {
-    await agent.get(`/inventory/${randomUUID()}`).expect(404)
+    await agent.get(`/api/v1/inventory/${randomUUID()}`).expect(404)
   })
 })

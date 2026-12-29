@@ -43,9 +43,13 @@ const seed = async () => {
 }
 
 describe.each([
-  ["/product-categories", { productCount: 2 }, { productCount: 0 }],
-  ["/product-tags", { productCount: 2 }, { productCount: 0 }],
-  ["/variant-attributes", { productCount: 2, optionCount: 3 }, { productCount: 0, optionCount: 0 }],
+  ["/api/v1/product-categories", { productCount: 2 }, { productCount: 0 }],
+  ["/api/v1/product-tags", { productCount: 2 }, { productCount: 0 }],
+  [
+    "/api/v1/variant-attributes",
+    { productCount: 2, optionCount: 3 },
+    { productCount: 0, optionCount: 0 },
+  ],
 ])("GET %s", (path, used, empty) => {
   it("นับเฉพาะสินค้าที่ยังไม่ถูกลบ", async () => {
     await seed()

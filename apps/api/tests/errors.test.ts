@@ -14,19 +14,30 @@ beforeEach(resetShop)
 
 describe("ไม่ได้ล็อกอิน", () => {
   it.each([
-    ["get", "/inventory"],
-    ["post", "/inventory/adjustments"],
-    ["post", "/products"],
-    ["get", "/product-categories"],
-    ["get", "/product-tags"],
-    ["get", "/variant-attributes"],
-    ["post", "/upload-image"],
+    ["get", "/api/v1/inventory"],
+    ["post", "/api/v1/inventory/adjustments"],
+    ["post", "/api/v1/products"],
+    ["get", "/api/v1/product-categories"],
+    ["get", "/api/v1/product-tags"],
+    ["get", "/api/v1/variant-attributes"],
+    ["post", "/api/v1/upload-image"],
   ] as const)("%s %s ตอบ 401", async (method, path) => {
     await request(app)[method](path).expect(401)
   })
 })
 
-describe.each(["/product-categories", "/product-tags"])("%s", (path) => {
+it.each([
+  ["get", "/inventory"],
+  ["post", "/products"],
+  ["get", "/product-categories"],
+  ["get", "/product-tags"],
+  ["get", "/variant-attributes"],
+  ["post", "/upload-image"],
+] as const)("path เดิม %s %s ตอบ 404 แม้ล็อกอินแล้ว", async (method, path) => {
+  await agent[method](path).expect(404)
+})
+
+describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("%s", (path) => {
   it("ชื่อซ้ำตอบ 409 ทั้งตอนสร้างและแก้ไข", async () => {
     await agent.post(path).send({ name: "ก" }).expect(201)
     const other = await agent.post(path).send({ name: "ข" }).expect(201)
@@ -70,12 +81,12 @@ describe.each(["/product-categories", "/product-tags"])("%s", (path) => {
   })
 })
 
-describe("/variant-attributes", () => {
+describe("/api/v1/variant-attributes", () => {
   it("ชื่อซ้ำตอบ 409 และไม่พบรายการตอบ 404", async () => {
     const body = { name: "ขนาด", options: [{ name: "1 ปอนด์", colorHex: null }] }
-    await agent.post("/variant-attributes").send(body).expect(201)
-    await agent.post("/variant-attributes").send(body).expect(409)
-    await agent.get(`/variant-attributes/${randomUUID()}`).expect(404)
+    await agent.post("/api/v1/variant-attributes").send(body).expect(201)
+    await agent.post("/api/v1/variant-attributes").send(body).expect(409)
+    await agent.get(`/api/v1/variant-attributes/${randomUUID()}`).expect(404)
   })
 })
 
@@ -84,7 +95,7 @@ describe("DELETE /product-categories/:id", () => {
     await createSku(1)
     const category = await prisma.productCategory.findFirstOrThrow()
 
-    const res = await agent.delete(`/product-categories/${category.id}`)
+    const res = await agent.delete(`/api/v1/product-categories/${category.id}`)
 
     expect(res.status).toBe(409)
     expect(res.body.message).toBe("ยังมีสินค้าใช้หมวดหมู่นี้อยู่")
@@ -93,14 +104,14 @@ describe("DELETE /product-categories/:id", () => {
 
   it("ไม่มีสินค้าแล้วลบได้", async () => {
     const category = await createCategory()
-    await agent.delete(`/product-categories/${category.id}`).expect(204)
+    await agent.delete(`/api/v1/product-categories/${category.id}`).expect(204)
     expect(await prisma.productCategory.count()).toBe(0)
   })
 })
 
 it("JSON ผิดรูปแบบตอบ 400", async () => {
   const res = await agent
-    .post("/product-tags")
+    .post("/api/v1/product-tags")
     .set("Content-Type", "application/json")
     .send('{"name":')
   expect(res.status).toBe(400)
