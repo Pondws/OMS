@@ -94,6 +94,7 @@ describe("CHECK", () => {
     [{ slug: "" }, "slug ไม่ถูกต้อง"],
     [{ slug: "fruit--cake" }, "slug ไม่ถูกต้อง"],
     [{ slug: "cake-" }, "slug ไม่ถูกต้อง"],
+    [{ slug: "cake\n" }, "slug ไม่ถูกต้อง"],
     [{ imagePath: "" }, "รูปไม่ถูกต้อง"],
     [{ imagePath: imagePath() }, "รูปไม่ถูกต้อง"],
     [{ imagePath: "product-categories/cake.webp" }, "รูปไม่ถูกต้อง"],
@@ -130,7 +131,7 @@ describe("CHECK", () => {
     })
   })
 
-  it.each(["", "size", "SI ZE", "SI-ZE", "ขนาด", "A".repeat(21)])(
+  it.each(["", "size", "SI ZE", "SI-ZE", "ขนาด", "SIZE\n", "A".repeat(21)])(
     "รหัสคุณลักษณะ %j ถูกปฏิเสธ",
     async (code) => {
       const data = { name: "ขนาด", code }
@@ -141,7 +142,7 @@ describe("CHECK", () => {
     },
   )
 
-  it.each(["", "2lb", "2 LB", "2_LB", "ปอนด์", "A".repeat(11)])(
+  it.each(["", "2lb", "2 LB", "2_LB", "ปอนด์", "2LB\n", "A".repeat(11)])(
     "รหัสตัวเลือก %j ถูกปฏิเสธ",
     async (code) => {
       const { id: attributeId } = await prisma.variantAttribute.create({ data: { name: "ขนาด" } })
