@@ -44,6 +44,7 @@ const stockWhere = {
 
 const buildInventoryWhere = (q: GetInventory) => {
   return {
+    deletedAt: null,
     product: {
       deletedAt: null,
       ...(q.categoryId && { categoryId: q.categoryId }),
@@ -79,6 +80,7 @@ export const inventoryService = {
     const data = await prisma.productSku.findFirst({
       where: {
         id,
+        deletedAt: null,
         product: { deletedAt: null },
       },
       select: inventoryDetailSelect,

@@ -9,7 +9,12 @@ const productInclude = {
   category: { select: { id: true, name: true } },
   tags: { select: { id: true, name: true } },
   attributes: { orderBy: { sortOrder: "asc" } },
-  skus: { include: { values: { select: { optionId: true } } } },
+  skus: {
+    where: { deletedAt: null },
+    orderBy: { sortOrder: "asc" },
+    omit: { deletedAt: true, sortOrder: true },
+    include: { values: { select: { optionId: true } } },
+  },
   images: { where: { groupId: null }, orderBy: { sortOrder: "asc" } }, // เฉพาะรูปหลัก
   imageGroups: {
     include: {
@@ -29,7 +34,7 @@ const toImage = (img: { id: string; path: string; alt: string | null; sortOrder:
   sortOrder: img.sortOrder,
 })
 
-const toProductResponse = (p: ProductWithRelations) => ({
+const toProductResponse = ({ skuPrefix: _skuPrefix, ...p }: ProductWithRelations) => ({
   ...p,
   images: p.images.map(toImage),
   imageGroups: p.imageGroups.map((g) => ({
@@ -116,12 +121,13 @@ export const productService = {
             })),
           },
           skus: {
-            create: body.skus.map((s) => ({
+            create: body.skus.map((s, sortOrder) => ({
               sku: s.sku,
               price: s.price,
               compareAtPrice: s.compareAtPrice ?? null,
               stock: s.initialStock,
               status: s.status,
+              sortOrder,
               weightGrams: s.weightGrams ?? null,
               lengthCm: s.lengthCm ?? null,
               widthCm: s.widthCm ?? null,

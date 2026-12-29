@@ -85,6 +85,43 @@ describe("POST /products", () => {
     expect(list.body.data[0].variantLabel).toBe("แดง / 1 ปอนด์")
   })
 
+  it("เก็บลำดับ SKU ตามที่ส่งมา และไม่ส่งคอลัมน์ที่ยังไม่เปิดให้ใช้", async () => {
+    const category = await createCategory()
+    const attribute = await prisma.variantAttribute.create({
+      data: { name: "ขนาด", options: { create: [{ name: "ก" }, { name: "ข" }, { name: "ค" }] } },
+      include: { options: true },
+    })
+    const optionIds = attribute.options.map((o) => o.id)
+    const codes = ["B", "C", "A"]
+
+    const res = await agent
+      .post("/api/v1/products")
+      .send(
+        productBody(category.id, {
+          attributes: [{ attributeId: attribute.id, optionIds }],
+          skus: codes.map((sku, i) => ({
+            sku,
+            price: "350.00",
+            initialStock: 0,
+            optionIds: [optionIds[i]],
+          })),
+        }),
+      )
+      .expect(201)
+
+    expect(res.body.data.skus.map((s: { sku: string }) => s.sku)).toEqual(codes)
+    expect(res.body.data).not.toHaveProperty("skuPrefix")
+    expect(res.body.data.skus[0]).not.toHaveProperty("sortOrder")
+    expect(res.body.data.skus[0]).not.toHaveProperty("deletedAt")
+
+    const saved = await prisma.productSku.findMany({ orderBy: { sortOrder: "asc" } })
+    expect(saved.map(({ sku, sortOrder }) => [sku, sortOrder])).toEqual([
+      ["B", 0],
+      ["C", 1],
+      ["A", 2],
+    ])
+  })
+
   it("หมวดหมู่ไม่มีจริงตอบ 400", async () => {
     const res = await agent.post("/api/v1/products").send(productBody(randomUUID()))
     expect(res.status).toBe(400)

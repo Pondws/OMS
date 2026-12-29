@@ -85,6 +85,23 @@ describe("CHECK", () => {
     await create("ดำ", null)
   })
 
+  it("รหัสนำหน้า SKU ผิดรูปแบบถูกปฏิเสธ แต่ว่างหรือซ้ำกันได้", async () => {
+    const [first, second] = [await createSku(1, "A"), await createSku(1, "B")]
+    const setPrefix = (id: string, skuPrefix: string | null) =>
+      prisma.product.update({ where: { id }, data: { skuPrefix } })
+
+    for (const value of ["", "ck", "CK_STR", "-CK", "CK-", "CK--STR", "เค้ก", "A".repeat(21)]) {
+      expect(await errorOf(setPrefix(first.productId, value)), value).toEqual({
+        status: 400,
+        message: "รหัสนำหน้า SKU ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว",
+      })
+    }
+    for (const value of [null, "CK-STR", "A".repeat(20)]) {
+      await setPrefix(first.productId, value)
+      await setPrefix(second.productId, value)
+    }
+  })
+
   it("path ของรูปผิดรูปแบบถูกปฏิเสธ", async () => {
     const { productId } = await createSku(1)
     const data = image(productId, { path: `avatars/${randomUUID()}.webp` })
@@ -248,6 +265,39 @@ describe("migration add_master_data_columns", () => {
       { name: "กลาง id น้อย", sortOrder: 2, updatedAt },
       { name: "กลาง id มาก", sortOrder: 3, updatedAt },
       { name: "ใหม่สุด", sortOrder: 4, updatedAt },
+    ])
+  })
+})
+
+describe("migration add_product_sku_columns", () => {
+  it("เรียง SKU เดิมจาก 0 ในแต่ละสินค้าตามรหัส SKU", async () => {
+    const sql = readFileSync(
+      new URL(
+        "../prisma/migrations/20261229120000_add_product_sku_columns/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+    const backfill = sql.match(/^UPDATE "product_sku"[^;]+;/m)?.[0]
+    if (!backfill) throw new Error("ไม่พบคำสั่งตั้งลำดับ SKU ในไฟล์ migration")
+
+    const { productId } = await createSku(1, "A3")
+    await prisma.productSku.createMany({
+      data: ["A1", "A2"].map((sku) => ({ productId, sku, price: "1.00" })),
+    })
+    await createSku(1, "B1")
+
+    await prisma.$executeRawUnsafe(backfill)
+
+    const rows = await prisma.productSku.findMany({
+      orderBy: { sku: "asc" },
+      select: { sku: true, sortOrder: true, deletedAt: true },
+    })
+    expect(rows).toEqual([
+      { sku: "A1", sortOrder: 0, deletedAt: null },
+      { sku: "A2", sortOrder: 1, deletedAt: null },
+      { sku: "A3", sortOrder: 2, deletedAt: null },
+      { sku: "B1", sortOrder: 0, deletedAt: null },
     ])
   })
 })

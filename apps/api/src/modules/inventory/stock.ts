@@ -15,7 +15,7 @@ export type StockChange = {
 /** ปรับสต็อกพร้อมบันทึกประวัติ ต้องเรียกใน transaction */
 export const changeStock = async (tx: Prisma.TransactionClient, change: StockChange) => {
   const [sku] = await tx.$queryRaw<{ stock: number; deletedAt: Date | null }[]>`
-    SELECT s.stock, p.deleted_at AS "deletedAt"
+    SELECT s.stock, COALESCE(s.deleted_at, p.deleted_at) AS "deletedAt"
     FROM product_sku s
     JOIN product p ON p.id = s.product_id
     WHERE s.id = ${change.skuId}::uuid
