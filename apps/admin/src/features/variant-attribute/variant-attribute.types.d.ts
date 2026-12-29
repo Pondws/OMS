@@ -1,42 +1,26 @@
 import { Status } from "@/types/status-type"
 
+import type {
+  DisplayTypeResponse,
+  ListItemResponse,
+  OptionResponse,
+  VariantAttributeDetailResponse,
+  VariantAttributeResponse,
+} from "./variant-attribute.response"
+
 export namespace VariantAttributeType {
   /** รูปแบบการแสดงในหน้าร้าน */
-  export type DisplayType = "TEXT" | "CIRCLE"
+  export type DisplayType = DisplayTypeResponse
 
   /** ค่าของตัวเลือก เช่น แดง, M (ที่ API ส่งกลับมา) */
-  export interface Option {
-    id: string
-    name: string
-    /** มีค่าเมื่อ type = "CIRCLE" */
-    colorHex: string | null
-    sortOrder: number
-  }
+  export type Option = OptionResponse
 
-  export interface VariantAttribute {
-    id: string
-    name: string
-    type: DisplayType
-    status: Status
-    options: Option[]
-    createdAt: string
-    updatedAt: string
-  }
+  export type VariantAttribute = VariantAttributeResponse
 
-  /** รายตัวบอกด้วยว่าตัวเลือกไหนลบไม่ได้ */
-  export interface VariantAttributeDetail extends Omit<VariantAttribute, "options"> {
-    options: (Option & {
-      /** มี SKU หรือกลุ่มรูปใช้อยู่ รวมสินค้าที่ลบแล้ว */
-      inUse: boolean
-    })[]
-  }
+  export type VariantAttributeDetail = VariantAttributeDetailResponse
 
   /** รายการไม่มี `options` มีแค่จำนวน */
-  export interface ListItem extends Omit<VariantAttribute, "options"> {
-    optionCount: number
-    /** ไม่นับสินค้าที่ถูกลบ */
-    productCount: number
-  }
+  export type ListItem = ListItemResponse
 
   export interface OptionForm {
     /** ไม่ส่ง = สร้างตัวเลือกใหม่ */

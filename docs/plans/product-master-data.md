@@ -109,13 +109,13 @@ PR 4 และ 5 สลับลำดับได้ ส่วน 6, 7, 8 ต�
 
 ## PR 2: เมนูแถวของคุณลักษณะ (`feat/variant-attribute-row-menu`)
 
-- [ ] `PATCH /variant-attributes/:id/status` ใช้ `updateStatusSchema` เดิม
-- [ ] `DELETE /variant-attributes/:id` ตอบ 204 หรือ 409 `มีสินค้า 2 ชิ้นใช้คุณลักษณะนี้อยู่`
+- [x] `PATCH /variant-attributes/:id/status` ใช้ `updateStatusSchema` เดิม
+- [x] `DELETE /variant-attributes/:id` ตอบ 204 หรือ 409 `มีสินค้า 2 ชิ้นใช้คุณลักษณะนี้อยู่`
       ถ้าเหลือแต่สินค้าที่ลบแล้ว ให้บอกเหตุผลต่างกันเหมือนหมวดหมู่
-- [ ] ตารางใช้ `RowMenu`, `useRowActions` (`canDetach: false`) และ `DeleteDialog` เดิม
-- [ ] ตรวจคำตอบของ API คุณลักษณะด้วย Zod ใน `variant-attribute.api.ts` และสร้าง type จาก schema นั้น
+- [x] ตารางใช้ `RowMenu`, `useRowActions` (`canDetach: false`) และ `DeleteDialog` เดิม
+- [x] ตรวจคำตอบของ API คุณลักษณะด้วย Zod ใน `variant-attribute.api.ts` และสร้าง type จาก schema นั้น
       ถ้าคำตอบผิดรูปแบบ หน้าจอแสดง `error-state` ภาษาไทย ไม่ใช่ข้อความของ Zod
-- [ ] เพิ่ม `/variant-attributes` ในเทสต์ `row-actions.test.ts` และเทสต์ลบ: ไม่มีใครใช้, มีสินค้าใช้, เหลือแต่สินค้าที่ลบแล้ว
+- [x] เพิ่ม `/variant-attributes` ในเทสต์ `row-actions.test.ts` และเทสต์ลบ: ไม่มีใครใช้, มีสินค้าใช้, เหลือแต่สินค้าที่ลบแล้ว
 
 เสร็จเมื่อ: คุณลักษณะมีเมนูครบเหมือนหมวดหมู่และแท็ก และใช้ด้วยคีย์บอร์ดได้
 

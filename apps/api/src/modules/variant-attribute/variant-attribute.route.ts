@@ -2,6 +2,7 @@ import { Router } from "express"
 
 import { validate } from "../../middlewares/validate"
 import { idParamsSchema } from "../../shared/schemas/params.schema"
+import { updateStatusSchema } from "../../shared/schemas/status"
 import { variantAttributeController } from "./variant-attribute.controller"
 import { variantAttributeSchema } from "./variant-attribute.schema"
 
@@ -31,4 +32,14 @@ variantAttributeRouter.put(
   "/:id",
   validate({ params: idParamsSchema, body: variantAttributeSchema.update }),
   variantAttributeController.update,
+)
+variantAttributeRouter.patch(
+  "/:id/status",
+  validate({ params: idParamsSchema, body: updateStatusSchema }),
+  variantAttributeController.updateStatus,
+)
+variantAttributeRouter.delete(
+  "/:id",
+  validate({ params: idParamsSchema }),
+  variantAttributeController.delete,
 )

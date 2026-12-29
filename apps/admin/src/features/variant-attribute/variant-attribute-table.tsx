@@ -1,16 +1,23 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useMemo } from "react"
 import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
+import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
+import { useRowActions } from "@/hooks/use-row-actions"
 
 import { variantAttributeColumns } from "./variant-attribute.columns"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
-import { variantAttributeQueries } from "./variant-attribute.queries"
+import {
+  useDeleteVariantAttribute,
+  useSetVariantAttributeStatus,
+  variantAttributeQueries,
+} from "./variant-attribute.queries"
 
 const defaultValues = { page: 1, limit: 10, startDate: "", endDate: "" }
 
@@ -23,8 +30,21 @@ export function VariantAttributeTable() {
     keepPrevious: true,
   })
 
+  const { actions, dialogProps, containerRef } = useRowActions({
+    config: VARIANT_ATTRIBUTE,
+    rows: tableProps.data,
+    canDetach: false,
+    setStatus: useSetVariantAttributeStatus(),
+    remove: useDeleteVariantAttribute(),
+  })
+  const columns = useMemo(() => variantAttributeColumns(actions), [actions])
+
   return (
-    <div className="flex h-full flex-col overflow-hidden p-4">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="flex h-full flex-col overflow-hidden p-4 outline-none"
+    >
       <Header
         title={VARIANT_ATTRIBUTE.name}
         actionButton={
@@ -36,7 +56,7 @@ export function VariantAttributeTable() {
       />
 
       <DataTable
-        columns={variantAttributeColumns}
+        columns={columns}
         {...tableProps}
         emptyTitle={`ยังไม่มี${VARIANT_ATTRIBUTE.name}`}
         emptyAction={
@@ -47,6 +67,8 @@ export function VariantAttributeTable() {
         }
         onRowClick={(row) => router.push(VARIANT_ATTRIBUTE.path.edit(row.id))}
       />
+
+      {dialogProps && <DeleteDialog {...dialogProps} />}
     </div>
   )
 }

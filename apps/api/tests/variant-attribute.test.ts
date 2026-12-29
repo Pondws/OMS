@@ -364,3 +364,28 @@ describe("GET /variant-attributes/:id", () => {
     expect(options[0]).not.toHaveProperty("_count")
   })
 })
+
+describe("PATCH /variant-attributes/:id/status กับฟอร์มที่เปิดค้างไว้", () => {
+  it.each([
+    ["ปกติ", 0],
+    // เครื่องที่บันทึกก่อนหน้านาฬิกาเดินเร็วกว่า
+    ["updatedAt เดิมอยู่ในอนาคต", 60_000],
+  ])("updatedAt ใหม่กว่าเดิม และ PUT ด้วยค่าเดิมได้ 409: %s", async (_label, ahead) => {
+    const created = await createAttribute(["S"])
+    await prisma.variantAttribute.update({
+      where: { id: created.id },
+      data: { updatedAt: new Date(Date.now() + ahead) },
+    })
+    const loaded: Attribute = await detailOf(created.id)
+
+    const res = await agent
+      .patch(`${PATH}/${loaded.id}/status`)
+      .send({ status: "INACTIVE" })
+      .expect(200)
+
+    expect(Date.parse(res.body.data.updatedAt)).toBeGreaterThan(Date.parse(loaded.updatedAt))
+    const stale = await put(loaded).expect(409)
+    expect(stale.body.message).toBe(STALE_MESSAGE)
+    expect((await detailOf(loaded.id)).status).toBe("INACTIVE")
+  })
+})
