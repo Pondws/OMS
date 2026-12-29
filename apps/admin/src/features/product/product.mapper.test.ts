@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { slugify, toPayload } from "./product.mapper"
+import { toPayload } from "./product.mapper"
 import type { ProductFormValues } from "./product.schema"
 
 const image = (name: string) => ({ path: `products/${name}.webp`, url: `https://x.test/${name}` })
@@ -72,12 +72,5 @@ describe("toPayload", () => {
         },
       ],
     })
-  })
-})
-
-describe("slugify", () => {
-  it("เหลือเฉพาะ a-z, 0-9 และ -", () => {
-    expect(slugify("  Orange  Cake -- 2 Pound! ")).toBe("orange-cake-2-pound")
-    expect(slugify("เค้กส้ม")).toBe("")
   })
 })

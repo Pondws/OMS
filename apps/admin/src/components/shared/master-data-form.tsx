@@ -14,7 +14,7 @@ import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { StatusSelect } from "@/components/shared/status-select"
 import { Button } from "@/components/ui/button"
 import type { ModuleConfig } from "@/lib/define-module"
-import { handleError } from "@/lib/handle-error"
+import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
 
 type Props<TForm extends FieldValues> = {
@@ -26,6 +26,10 @@ type Props<TForm extends FieldValues> = {
   /** แต่ละโมดูลเรียก useForm เอง เพราะ schema และ field ต่างกัน */
   form: UseFormReturn<TForm>
   title: string
+  /** ช่องที่ API บอกได้ว่าค่าซ้ำ จะแสดงข้อความที่ช่องนั้นแทน toast ต้องเป็นช่องที่ register ไว้ */
+  conflictFields?: Path<TForm>[]
+  /** บันทึกไม่ได้จนกว่าจะอัปโหลดเสร็จ */
+  isUploading?: boolean
   /** field ของโมดูล ยกเว้นสถานะที่อยู่บนหัวการ์ด */
   children: ReactNode
 }
@@ -38,6 +42,8 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   save: { mutate, isPending },
   form,
   title,
+  conflictFields = [],
+  isUploading = false,
   children,
 }: Props<TForm>) {
   const router = useRouter()
@@ -45,6 +51,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { isDirty },
   } = form
 
@@ -64,7 +71,13 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
         toast.success("บันทึกข้อมูลสำเร็จ")
         backToList()
       },
-      onError: (error) => toast.error(handleError(error)),
+      onError: (error) => {
+        for (const field of isConflictError(error) ? conflictFields : []) {
+          const message = getFieldError(error, field)
+          if (message) return setError(field, { message }, { shouldFocus: true })
+        }
+        toast.error(handleError(error))
+      },
     })
 
   return (
@@ -79,11 +92,11 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
           <Button
             type="submit"
             className="px-8"
-            disabled={!isReady || !isDirty || isPending}
+            disabled={!isReady || !isDirty || isPending || isUploading}
             onClick={handleSubmit(onSubmit)}
           >
             <Save />
-            บันทึก
+            {isUploading ? "กำลังอัปโหลดรูป..." : "บันทึก"}
           </Button>
         </>
       }

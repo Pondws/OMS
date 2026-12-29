@@ -1,5 +1,7 @@
 import { apiClient } from "./api-client"
 
+export const MAX_IMAGE_MB = 5 // ตรงกับ upload-image.middleware.ts ของ API
+
 export const uploadImageApi = async (folder: string, files: File[]) => {
   const form = new FormData()
   form.append("folder", folder)

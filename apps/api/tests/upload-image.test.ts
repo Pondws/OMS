@@ -12,7 +12,14 @@ import {
 
 import { findUnusedImages } from "../src/jobs/unused-images"
 import { imageBucket } from "../src/lib/image-storage"
-import { createCategory, imagePath, login, prisma, resetShop } from "./helpers/db"
+import {
+  categoryImagePath,
+  createCategory,
+  imagePath,
+  login,
+  prisma,
+  resetShop,
+} from "./helpers/db"
 
 let agent: Awaited<ReturnType<typeof login>>["agent"]
 
@@ -36,10 +43,10 @@ afterEach(() => vi.restoreAllMocks())
 const picture = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: "#c08040" } })
 
-const send = (files: Buffer[], contentType = "image/jpeg") =>
+const send = (files: Buffer[], contentType = "image/jpeg", folder = "products") =>
   files.reduce(
     (req, file, i) => req.attach("images", file, { filename: `รูป${i}.jpg`, contentType }),
-    agent.post("/api/v1/upload-image").field("folder", "products"),
+    agent.post("/api/v1/upload-image").field("folder", folder),
   )
 
 describe("POST /upload-image", () => {
@@ -65,6 +72,13 @@ describe("POST /upload-image", () => {
       [800, 1600],
       [200, 400],
     ])
+  })
+
+  it("รูปหมวดหมู่เก็บในโฟลเดอร์ product-categories", async () => {
+    const file = await picture(10, 10).jpeg().toBuffer()
+    const res = await send([file], "image/jpeg", "product-categories").expect(200)
+    expect(res.body.data[0].path).toMatch(/^product-categories\/[0-9a-f-]{36}\.webp$/)
+    expect(upload.mock.calls[0][0]).toBe(res.body.data[0].path)
   })
 
   it("ไม่ขยายรูปที่เล็กอยู่แล้ว", async () => {
@@ -116,7 +130,12 @@ describe("findUnusedImages", () => {
   it("คืนเฉพาะรูปที่เก่ากว่า 24 ชั่วโมงและไม่มีใครใช้ โดยไม่ลบ", async () => {
     await resetShop()
     const [used, unused, recent] = [imagePath(), imagePath(), imagePath()]
+    const [categoryUsed, categoryUnused] = [categoryImagePath(), categoryImagePath()]
     const category = await createCategory()
+    await prisma.productCategory.update({
+      where: { id: category.id },
+      data: { imagePath: categoryUsed },
+    })
     await prisma.product.create({
       data: {
         name: "เค้ก",
@@ -128,7 +147,7 @@ describe("findUnusedImages", () => {
 
     const now = new Date("2026-01-03T00:00:00Z")
     const file = (path: string, created_at: string | null) => ({
-      name: path.replace("products/", ""),
+      name: path.replace(/^.+\//, ""),
       created_at,
     })
     const small = (path: string) => path.replace(".webp", "-sm.webp")
@@ -144,9 +163,24 @@ describe("findUnusedImages", () => {
         ],
         error: null,
       } as never)
+      .mockResolvedValueOnce({
+        data: [categoryUsed, small(categoryUsed), categoryUnused, small(categoryUnused)].map((p) =>
+          file(p, old),
+        ),
+        error: null,
+      } as never)
 
-    expect(await findUnusedImages(now)).toEqual([unused, small(unused)])
-    expect(list).toHaveBeenCalledTimes(2)
+    expect(await findUnusedImages(now)).toEqual([
+      unused,
+      small(unused),
+      categoryUnused,
+      small(categoryUnused),
+    ])
+    expect(list.mock.calls.map(([folder]) => folder)).toEqual([
+      "products",
+      "products",
+      "product-categories",
+    ])
     expect(remove).not.toHaveBeenCalled()
   })
 })

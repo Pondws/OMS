@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { productCategoryFormSchema } from "./product-category.schema"
 
-const parseName = (name: string) => productCategoryFormSchema.safeParse({ name, status: "ACTIVE" })
+const values = { name: "ก", slug: "a", slugEdited: false, status: "ACTIVE", image: null }
+const parseName = (name: string) => productCategoryFormSchema.safeParse({ ...values, name })
 const errorOf = (name: string) => parseName(name).error?.issues.map((issue) => issue.message)
 
 describe("productCategoryFormSchema", () => {
@@ -17,5 +18,10 @@ describe("productCategoryFormSchema", () => {
 
   it("ตัดช่องว่างหัวท้ายของชื่อ", () => {
     expect(parseName(" ก ").data?.name).toBe("ก")
+  })
+
+  it("ต้องกรอก slug แม้ชื่อเป็นภาษาไทย", () => {
+    const { error } = productCategoryFormSchema.safeParse({ ...values, name: "เค้ก", slug: "" })
+    expect(error?.issues[0]).toMatchObject({ path: ["slug"], message: "กรุณากรอก slug" })
   })
 })

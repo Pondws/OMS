@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { Helper } from "@/lib/helper-function"
+import { slugSchema } from "@/lib/slug"
 import { multilineTextSchema, requiredTextSchema } from "@/lib/text-schema"
 
 import {
@@ -83,12 +84,7 @@ const skuSchema = z
 export const productSchema = z
   .object({
     name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200, "ชื่อยาวได้ไม่เกิน 200 ตัวอักษร"),
-    slug: z
-      .string()
-      .trim()
-      .min(1, "กรุณากรอก slug")
-      .max(120)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และ - เท่านั้น"),
+    slug: slugSchema,
     description: multilineTextSchema().max(5000, "รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     category: optionSchema.nullable().refine((c): boolean => c !== null, "กรุณาเลือกหมวดหมู่สินค้า"),

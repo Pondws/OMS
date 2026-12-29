@@ -1,15 +1,6 @@
 import type { ProductFormValues, ProductImage } from "./product.schema"
 import type { ProductType } from "./product.types"
 
-export function slugify(name: string) {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/[\s-]+/g, "-")
-    .replace(/^-|-$/g, "")
-}
-
 // TODO: ทำตอน get by id (attributes, imageGroups, skus)
 export const toFormValues = (product: ProductType.ProductDetail) => ({
   name: product.name,

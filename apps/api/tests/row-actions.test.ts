@@ -11,7 +11,7 @@ beforeAll(async () => {
 beforeEach(resetShop)
 
 describe.each([
-  ["/api/v1/product-categories", {}],
+  ["/api/v1/product-categories", { slug: "a" }],
   ["/api/v1/product-tags", {}],
   [
     "/api/v1/variant-attributes",

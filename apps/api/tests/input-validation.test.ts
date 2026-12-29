@@ -35,7 +35,7 @@ const attributeBody = (overrides: Record<string, unknown> = {}) => ({
 })
 
 const masterData: [string, (code?: string) => object][] = [
-  ["/api/v1/product-categories", () => ({})],
+  ["/api/v1/product-categories", (code = "A") => ({ slug: code.toLowerCase().replace("_", "-") })],
   ["/api/v1/product-tags", () => ({})],
   ["/api/v1/variant-attributes", (code = "COLOR") => ({ code, options: [option()] })],
 ]
@@ -103,15 +103,33 @@ describe.each(masterData)("%s", (path, restOf) => {
   })
 })
 
-describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("PUT %s/:id", (path) => {
+describe.each([
+  ["/api/v1/product-categories", (slug: string) => ({ slug })],
+  ["/api/v1/product-tags", () => ({})],
+])("PUT %s/:id", (path, extra) => {
   it("เปลี่ยนตัวพิมพ์ของชื่อตัวเองได้ แต่ซ้ำกับรายการอื่นไม่ได้", async () => {
-    const { body } = await agent.post(path).send({ name: "Cake" }).expect(201)
-    await agent.post(path).send({ name: "Bread" }).expect(201)
+    const { body } = await agent
+      .post(path)
+      .send({ name: "Cake", ...extra("a") })
+      .expect(201)
+    await agent
+      .post(path)
+      .send({ name: "Bread", ...extra("b") })
+      .expect(201)
 
     const url = `${path}/${body.data.id}`
-    await agent.put(url).send({ name: "CAKE" }).expect(200)
-    await agent.put(url).send({ name: "bread" }).expect(409)
-    await agent.put(url).send({ name: "CAKE", extra: 1 }).expect(400)
+    await agent
+      .put(url)
+      .send({ name: "CAKE", ...extra("a") })
+      .expect(200)
+    await agent
+      .put(url)
+      .send({ name: "bread", ...extra("a") })
+      .expect(409)
+    await agent
+      .put(url)
+      .send({ name: "CAKE", ...extra("a"), extra: 1 })
+      .expect(400)
   })
 })
 

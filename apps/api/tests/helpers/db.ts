@@ -43,6 +43,8 @@ export const createCategory = (name = "เค้ก") => prisma.productCategory.
 
 export const imagePath = () => `products/${randomUUID()}.webp`
 
+export const categoryImagePath = () => `product-categories/${randomUUID()}.webp`
+
 const CHOCOLATE_IMAGE = imagePath()
 
 export const productBody = (categoryId: string, overrides: Record<string, unknown> = {}) => ({

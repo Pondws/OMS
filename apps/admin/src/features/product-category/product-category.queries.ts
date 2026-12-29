@@ -1,11 +1,14 @@
 import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
+import { uploadImageApi } from "@/lib/upload-image-api"
 import type { PaginationType } from "@/types/pagination-type"
 import type { Status } from "@/types/status-type"
 
 import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
+import { toPayload } from "./product-category.mapper"
+import type { ProductCategoryFormValues } from "./product-category.schema"
 import type { ProductCategoryType } from "./product-category.types"
 
 export const productCategoryQueries = {
@@ -27,12 +30,23 @@ export function useSaveProductCategory(id?: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: ProductCategoryType.ProductCategoryForm) =>
-      id ? productCategoryApi.update(id, data) : productCategoryApi.create(data),
+    mutationFn: (values: ProductCategoryFormValues) =>
+      id
+        ? productCategoryApi.update(id, toPayload(values))
+        : productCategoryApi.create(toPayload(values)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.all }),
     // API อาจบันทึกไปแล้วแม้จะหมดเวลา ไม่ล้าง detail เพราะจะไปทับฟอร์มที่กำลังกรอก
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: PRODUCT_CATEGORY.queryKey.lists })
+    },
+  })
+}
+
+export function useUploadProductCategoryImage() {
+  return useMutation({
+    mutationFn: async (file: File): Promise<ProductCategoryType.Image> => {
+      const [image] = await uploadImageApi("product-categories", [file])
+      return image
     },
   })
 }

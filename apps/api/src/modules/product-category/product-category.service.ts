@@ -1,5 +1,6 @@
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
+import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
@@ -13,11 +14,14 @@ import {
 
 // คอลัมน์ที่ยังไม่เปิดให้ใช้ผ่าน API
 const omit = {
-  slug: true,
-  imagePath: true,
   parentId: true,
   sortOrder: true,
 } satisfies Prisma.ProductCategoryOmit
+
+const toResponse = <T extends { imagePath: string | null }>({ imagePath, ...category }: T) => ({
+  ...category,
+  image: imagePath ? { path: imagePath, url: imageUrl(imagePath) } : null,
+})
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
@@ -32,10 +36,7 @@ export const productCategoryService = {
   create: async (payload: CreateProductCategory) => {
     await assertNameAvailable(payload.name)
 
-    return prisma.productCategory.create({
-      data: payload,
-      omit,
-    })
+    return toResponse(await prisma.productCategory.create({ data: payload, omit }))
   },
   getAll: async (query: GetProductCategory) => {
     const { page, limit, dateType, startDate, endDate, name, status } = query
@@ -82,7 +83,10 @@ export const productCategoryService = {
     ])
 
     return {
-      data: data.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
+      data: data.map(({ _count, ...item }) => ({
+        ...toResponse(item),
+        productCount: _count.products,
+      })),
       meta: getPaginationMeta(page, limit, total),
     }
   },
@@ -95,7 +99,7 @@ export const productCategoryService = {
     })
     if (!result) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
 
-    return result
+    return toResponse(result)
   },
   getOptions: async (query: GetSearchOptions) => {
     const { search, limit } = query
@@ -132,16 +136,10 @@ export const productCategoryService = {
   update: async (id: string, payload: UpdateProductCategory) => {
     await assertNameAvailable(payload.name, id)
 
-    return prisma.productCategory.update({
-      where: {
-        id,
-      },
-      data: payload,
-      omit,
-    })
+    return toResponse(await prisma.productCategory.update({ where: { id }, data: payload, omit }))
   },
-  updateStatus: (id: string, payload: UpdateStatus) => {
-    return prisma.productCategory.update({ where: { id }, data: payload, omit })
+  updateStatus: async (id: string, payload: UpdateStatus) => {
+    return toResponse(await prisma.productCategory.update({ where: { id }, data: payload, omit }))
   },
   delete: async (id: string) => {
     // สินค้าที่ลบแล้วยังอ้างถึงหมวดหมู่ในฐานข้อมูล จึงลบหมวดหมู่ไม่ได้เช่นกัน
