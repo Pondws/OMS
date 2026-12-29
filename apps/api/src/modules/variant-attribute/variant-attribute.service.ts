@@ -1,6 +1,7 @@
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
+import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
@@ -45,16 +46,16 @@ const toDetailResponse = (attribute: AttributeDetail) => ({
 })
 
 /** ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่ */
-const lockForUpdate = async (tx: Prisma.TransactionClient, id: string, updatedAt: Date) => {
+const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
   await tx.$queryRaw`SELECT id FROM variant_attribute WHERE id = ${id}::uuid FOR UPDATE`
   const current = await tx.variantAttribute.findUnique({ where: { id }, include: detailInclude })
 
   if (!current) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
-  if (current.updatedAt.getTime() !== updatedAt.getTime()) {
-    throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
-  }
   return current
 }
+
+// ต้องมากกว่าค่าเดิมเสมอ แม้นาฬิกาแต่ละเครื่องไม่ตรงกัน ไม่งั้นตรวจไม่พบว่ามีคนแก้ไปแล้ว
+const nextUpdatedAt = (current: Date) => new Date(Math.max(Date.now(), current.getTime() + 1))
 
 const saveOptions = async (
   tx: Prisma.TransactionClient,
@@ -201,7 +202,10 @@ export const variantAttributeService = {
     const { name, status, type, options, updatedAt } = payload
 
     const result = await prisma.$transaction(async (tx) => {
-      const current = await lockForUpdate(tx, id, updatedAt)
+      const current = await lockForUpdate(tx, id)
+      if (current.updatedAt.getTime() !== updatedAt.getTime()) {
+        throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+      }
       await assertNameAvailable(name, id, tx)
       await saveOptions(tx, current, options)
 
@@ -211,14 +215,35 @@ export const variantAttributeService = {
           name,
           status,
           type,
-          // ต้องมากกว่าค่าเดิมเสมอ แม้นาฬิกาแต่ละเครื่องไม่ตรงกัน ไม่งั้นตรวจไม่พบว่ามีคนแก้ไปแล้ว
-          updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+          updatedAt: nextUpdatedAt(current.updatedAt),
         },
         include: detailInclude,
       })
     })
 
     return toDetailResponse(result)
+  },
+  updateStatus: (id: string, { status }: UpdateStatus) => {
+    return prisma.$transaction(async (tx) => {
+      const current = await lockForUpdate(tx, id)
+      // ฟอร์มแก้ไขที่เปิดค้างไว้ต้องได้ 409 ไม่งั้นจะบันทึกทับสถานะที่เพิ่งเปลี่ยน
+      return tx.variantAttribute.update({
+        where: { id },
+        data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
+      })
+    })
+  },
+  delete: async (id: string) => {
+    // สินค้าที่ลบแล้วยังอ้างถึงคุณลักษณะในฐานข้อมูล จึงลบคุณลักษณะไม่ได้เช่นกัน
+    const where = { attributes: { some: { attributeId: id } } }
+    const liveCount = await prisma.product.count({ where: { ...where, deletedAt: null } })
+    if (liveCount > 0) throw new AppError(409, `มีสินค้า ${liveCount} ชิ้นใช้คุณลักษณะนี้อยู่`)
+    if (await prisma.product.findFirst({ where, select: { id: true } })) {
+      throw new AppError(409, "ลบไม่ได้ เพราะยังมีสินค้าที่ลบไปแล้วผูกกับคุณลักษณะนี้")
+    }
+
+    // ตัวเลือกถูกลบตามด้วย cascade ถ้ามีสินค้าเพิ่งเลือกใช้ foreign key จะกันไว้
+    await prisma.variantAttribute.delete({ where: { id } })
   },
   getOptions: async (query: GetVariantAttributeOptions) => {
     const { search } = query

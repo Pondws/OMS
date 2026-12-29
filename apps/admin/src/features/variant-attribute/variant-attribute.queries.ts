@@ -2,6 +2,7 @@ import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import type { PaginationType } from "@/types/pagination-type"
+import type { Status } from "@/types/status-type"
 
 import { variantAttributeApi } from "./variant-attribute.api"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
@@ -30,6 +31,35 @@ export function useSaveVariantAttribute(id?: string) {
       id ? variantAttributeApi.update(id, data) : variantAttributeApi.create(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.all }),
     // API อาจบันทึกไปแล้วแม้จะหมดเวลา ไม่ล้าง detail เพราะจะไปทับฟอร์มที่กำลังกรอก
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
+    },
+  })
+}
+
+export function useSetVariantAttributeStatus() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: Status }) =>
+      variantAttributeApi.updateStatus(id, status),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.all }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
+    },
+  })
+}
+
+export function useDeleteVariantAttribute() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id }: { id: string; detach: boolean }) => variantAttributeApi.deleteById(id),
+    onSuccess: (_data, { id }) => {
+      queryClient.removeQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.detail(id) })
+      return queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
+    },
+    // จำนวนสินค้าในตารางอาจเก่า หรือ API อาจลบไปแล้วแม้จะหมดเวลา
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
     },
