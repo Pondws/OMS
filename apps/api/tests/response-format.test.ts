@@ -55,7 +55,11 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
       expect(row).toHaveProperty("id", id)
       // ตัวเลือกส่ง sortOrder อยู่แล้ว จึงตรวจเฉพาะชั้นนอก
       expect(row).not.toHaveProperty("sortOrder")
-      expect(JSON.stringify(row)).not.toMatch(/"(slug|imagePath|parentId|color|description|code)":/)
+      // สีและคำอธิบายเปิดให้ใช้เฉพาะแท็ก
+      const hidden = path.endsWith("product-tags")
+        ? /"(slug|imagePath|parentId|code)":/
+        : /"(slug|imagePath|parentId|color|description|code)":/
+      expect(JSON.stringify(row)).not.toMatch(hidden)
     }
   })
 

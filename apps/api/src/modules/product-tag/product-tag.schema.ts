@@ -1,16 +1,39 @@
 import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
-import { requiredTextSchema } from "../../shared/schemas/text"
+import { multilineTextSchema, requiredTextSchema } from "../../shared/schemas/text"
+
+// ต้องตรงกับ product-tag.colors.ts ของ admin
+const color = z.enum([
+  "#F9DDE4",
+  "#FBEFC2",
+  "#FBE0CF",
+  "#DDEDD5",
+  "#DCE7F5",
+  "#E7DFF3",
+  "#D5EEE7",
+  "#ECEBE7",
+])
+
+// ไม่ส่ง = คงค่าเดิม ส่วนค่าว่างหรือ null = ล้าง
+const description = multilineTextSchema()
+  .max(120)
+  .transform((value) => value || null)
+  .nullable()
+  .optional()
 
 export const productTagSchema = {
   create: z.strictObject({
     name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+    color: color.optional(),
+    description,
   }),
   update: z.strictObject({
     name: requiredTextSchema().max(100),
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+    color: color.optional(),
+    description,
   }),
   /** detach = ยอมให้แท็กหลุดจากสินค้าที่ใช้อยู่ */
   delete: z.strictObject({ detach: z.stringbool().default(false) }),

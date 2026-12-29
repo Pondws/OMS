@@ -1,12 +1,17 @@
 import { Status } from "@/types/status-type"
 
+import type { TagColor } from "./product-tag.colors"
+
 export namespace ProductTagType {
   export interface ProductTagForm {
     name: string
     status: Status
+    color: TagColor
+    description: string
   }
-  export interface ProductTag extends ProductTagForm {
+  export interface ProductTag extends Omit<ProductTagForm, "description"> {
     id: string
+    description: string | null
     createdAt: string
     updatedAt: string
   }
