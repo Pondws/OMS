@@ -1,8 +1,8 @@
-/**
- * เงื่อนไข "เท่ากันโดยไม่สนตัวพิมพ์" ของ Prisma
- * Prisma แปลงเป็น `ILIKE` จึงต้อง escape `%` `_` และ `\` ไม่งั้นจะไปตรงกับอักขระอื่น
- */
+/** Prisma แปลงการเทียบแบบไม่สนตัวพิมพ์เป็น `ILIKE` ถ้าไม่ escape `%` `_` และ `\` จะไปตรงกับอักขระอื่น */
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&")
+
+/** เงื่อนไข "เท่ากันโดยไม่สนตัวพิมพ์" ของ Prisma */
 export const equalsInsensitive = (value: string) => ({
-  equals: value.replace(/[\\%_]/g, "\\$&"),
+  equals: escapeLike(value),
   mode: "insensitive" as const,
 })

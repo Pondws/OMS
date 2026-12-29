@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
+import { INVENTORY } from "@/features/inventory"
 import { PRODUCT_CATEGORY } from "@/features/product-category"
 import { PRODUCT_TAG } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE } from "@/features/variant-attribute"
@@ -16,6 +17,11 @@ import { toFormValues } from "./product.mapper"
 import type { ProductType } from "./product.types"
 
 export const productQueries = {
+  list: (params: ProductType.ListParams) =>
+    queryOptions({
+      queryKey: PRODUCT.queryKey.list(params),
+      queryFn: () => productApi.getAll(params),
+    }),
   detail: (id?: string) =>
     queryOptions({
       queryKey: PRODUCT.queryKey.detail(id ?? ""),
@@ -23,12 +29,16 @@ export const productQueries = {
     }),
 }
 
-/** รายการเหล่านี้แสดงจำนวนสินค้า ต้องเรียกทุกครั้งที่สินค้าเปลี่ยน */
-export const invalidateProductCounts = (queryClient: QueryClient) =>
+/** รายการเหล่านี้แสดงสินค้าหรือจำนวนสินค้า ต้องเรียกทุกครั้งที่สินค้าเปลี่ยน */
+export const invalidateProductLists = (queryClient: QueryClient) =>
   Promise.all(
-    [PRODUCT_CATEGORY, PRODUCT_TAG, VARIANT_ATTRIBUTE].map(({ queryKey }) =>
-      queryClient.invalidateQueries({ queryKey: queryKey.lists }),
-    ),
+    [
+      PRODUCT.queryKey.lists,
+      PRODUCT_CATEGORY.queryKey.lists,
+      PRODUCT_TAG.queryKey.lists,
+      VARIANT_ATTRIBUTE.queryKey.lists,
+      INVENTORY.queryKey.all,
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )
 
 /** มี id = แก้ไข ไม่มี = สร้าง */
@@ -41,11 +51,11 @@ export function useSaveProduct(id?: string) {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.all }),
-        invalidateProductCounts(queryClient),
+        invalidateProductLists(queryClient),
       ]),
     // API อาจบันทึกไปแล้วแม้จะหมดเวลา
     onError: () => {
-      void invalidateProductCounts(queryClient)
+      void invalidateProductLists(queryClient)
     },
   })
 }

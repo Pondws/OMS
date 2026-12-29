@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { apiClient } from "@/lib/api-client"
+
+import { productApi } from "./product.api"
+
+const item = {
+  id: "a",
+  name: "เค้กส้ม",
+  status: "ACTIVE",
+  coverUrl: "https://example.com/a.webp",
+  category: { id: "c", name: "เค้ก" },
+  skuCount: 2,
+  minPrice: "690.00",
+  maxPrice: "1040.00",
+  totalStock: 5,
+  updatedAt: "2026-01-02T00:00:00.123Z",
+}
+const withoutSku = { ...item, coverUrl: null, skuCount: 0, minPrice: null, maxPrice: null }
+const meta = { total: 2, totalPages: 1 }
+
+const respond = (body: unknown) => vi.spyOn(apiClient, "get").mockResolvedValue({ data: body })
+
+afterEach(() => vi.restoreAllMocks())
+
+describe("productApi.getAll", () => {
+  it("ส่งตัวกรองไปกับคำขอ และคืนข้อมูลเมื่อรูปแบบถูก", async () => {
+    const get = respond({ data: [item, withoutSku], meta })
+    const params = { page: 1, limit: 10, search: "ส้ม", categoryId: "c", status: "ACTIVE" as const }
+
+    await expect(productApi.getAll(params)).resolves.toStrictEqual({
+      data: [item, withoutSku],
+      meta,
+    })
+    expect(get).toHaveBeenCalledWith("/products", { params })
+  })
+
+  it.each([
+    ["ราคาเป็นตัวเลข", { data: [{ ...item, minPrice: 690 }], meta }],
+    ["ไม่มีสต็อก", { data: [{ ...item, totalStock: undefined }], meta }],
+    ["ไม่ใช่ JSON ของ API", "<html></html>"],
+  ])("รูปแบบผิด (%s) เป็น error", async (_label, body) => {
+    respond(body)
+    await expect(productApi.getAll({})).rejects.toThrow()
+  })
+})

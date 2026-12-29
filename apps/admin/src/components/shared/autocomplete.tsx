@@ -37,6 +37,8 @@ type OptionsLoader<TData> = (
 
 type BaseProps<TData> = {
   label?: string
+  /** ชื่อของช่องเมื่อไม่มี `label` ใช้ได้เฉพาะแบบเลือกค่าเดียว */
+  ariaLabel?: string
   /**
    * - Array    → const options, filtered in the browser
    * - Function → API search, called with the (debounced) search text
@@ -76,6 +78,7 @@ const getValue = (item: AutocompleteOption) => item.value
 export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
   const {
     label,
+    ariaLabel,
     options,
     exclude = [],
     placeholder = "เลือกรายการ",
@@ -177,6 +180,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         ) : (
           <div ref={anchor}>
             <ComboboxInput
+              aria-label={ariaLabel}
               placeholder={placeholder}
               className="w-full"
               disabled={disabled}

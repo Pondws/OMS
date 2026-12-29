@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { listQuerySchema } from "../../shared/schemas/list-query"
 import { slugSchema } from "../../shared/schemas/slug"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
@@ -161,4 +162,11 @@ export const productBodySchema = z
     if (new Set(paths).size !== paths.length) issue(["images"], "ใช้รูปเดียวกันซ้ำ")
   })
 
+export const getProductsQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
+  search: textSchema().max(200).optional(),
+  categoryId: z.uuid().optional(),
+  status: statusSchema.optional(),
+})
+
+export type GetProducts = z.infer<typeof getProductsQuerySchema>
 export type ProductBody = z.infer<typeof productBodySchema>
