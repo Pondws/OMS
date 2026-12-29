@@ -200,8 +200,7 @@ describe("ย้ายสินค้าแล้วลบ พร้อมกั
       ])
 
       expect(removed.status).toBe(204)
-      // 500 คือหมวดถูกลบไประหว่างสร้าง ดู docs/known-issues.md
-      for (const { status } of created) expect(status).toBeOneOf([201, 400, 500])
+      for (const { status } of created) expect(status).toBeOneOf([201, 400, 409])
       const ids = created.filter(({ status }) => status === 201).map(({ body }) => body.data.id)
       const saved = await prisma.product.findMany({ where: { id: { in: [existing.id, ...ids] } } })
       expect(saved.map(({ categoryId }) => categoryId)).toEqual([to, ...ids.map(() => to)])

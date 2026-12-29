@@ -1,93 +1,102 @@
+import { randomUUID } from "node:crypto"
+
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
-import { equalsInsensitive } from "../../utils/equals-insensitive"
+import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { productInclude, toProductResponse } from "./product.detail"
 import { buildProductWhere, productListSelect, toProductListItem } from "./product.list"
-import { GetProducts, ProductBody } from "./product.schema"
+import { assertReferences, lockReferences } from "./product.references"
+import { GetProducts, ProductBody, UpdateProductBody } from "./product.schema"
+import { createSkus, lockSkus, saveSkus } from "./product.skus"
 
-const productInclude = {
-  category: { select: { id: true, name: true } },
-  tags: { select: { id: true, name: true } },
-  attributes: { orderBy: { sortOrder: "asc" } },
-  skus: {
-    where: { deletedAt: null },
-    orderBy: { sortOrder: "asc" },
-    omit: { deletedAt: true, sortOrder: true },
-    include: { values: { select: { optionId: true } } },
-  },
-  images: { where: { groupId: null }, orderBy: { sortOrder: "asc" } }, // เฉพาะรูปหลัก
-  imageGroups: {
-    include: {
-      values: { select: { optionId: true } },
-      images: { orderBy: { sortOrder: "asc" } },
-    },
-  },
-} satisfies Prisma.ProductInclude
+const PRODUCT_NOT_FOUND = "ไม่พบสินค้านี้"
 
-type ProductWithRelations = Prisma.ProductGetPayload<{ include: typeof productInclude }>
-
-const toImage = (img: { id: string; path: string; alt: string | null; sortOrder: number }) => ({
-  id: img.id,
-  path: img.path,
-  url: imageUrl(img.path),
-  alt: img.alt,
-  sortOrder: img.sortOrder,
-})
-
-const toProductResponse = ({ skuPrefix: _skuPrefix, ...p }: ProductWithRelations) => ({
-  ...p,
-  images: p.images.map(toImage),
-  imageGroups: p.imageGroups.map((g) => ({
-    id: g.id,
-    optionIds: g.values.map((v) => v.optionId),
-    images: g.images.map(toImage),
-  })),
-  skus: p.skus.map(({ values, ...s }) => ({
-    ...s,
-    optionIds: values.map((v) => v.optionId),
-  })),
-})
-
-export const assertReferences = async (body: ProductBody) => {
-  const category = await prisma.productCategory.findUnique({
-    where: { id: body.categoryId },
-    select: { status: true, parent: { select: { status: true } } },
+const assertSlugAvailable = async (
+  tx: Prisma.TransactionClient,
+  slug: string,
+  exceptId?: string,
+) => {
+  const duplicate = await tx.product.findFirst({
+    where: { slug, id: { not: exceptId } },
+    select: { deletedAt: true },
   })
-  if (!category) throw new AppError(400, "ไม่พบหมวดหมู่นี้")
-  if (category.status !== "ACTIVE") throw new AppError(400, "หมวดหมู่นี้ถูกปิดใช้งาน")
-  if (category.parent && category.parent.status !== "ACTIVE") {
-    throw new AppError(400, "หมวดหลักของหมวดหมู่นี้ถูกปิดใช้งาน")
+  if (duplicate) {
+    throw new AppError(409, duplicate.deletedAt ? "slug นี้เคยใช้กับสินค้าที่ลบไปแล้ว" : "slug นี้ถูกใช้แล้ว")
   }
+}
 
-  if (body.tagIds.length) {
-    const tags = await prisma.productTag.findMany({
-      where: { id: { in: body.tagIds } },
-      select: { status: true },
-    })
-    if (tags.length !== body.tagIds.length) throw new AppError(400, "มีแท็กที่ไม่มีอยู่จริง")
-    if (tags.some((t) => t.status !== "ACTIVE")) throw new AppError(400, "มีแท็กที่ถูกปิดใช้งาน")
-  }
+const assertImagesAvailable = async (
+  tx: Prisma.TransactionClient,
+  body: Pick<ProductBody, "images" | "imageGroups">,
+  exceptId?: string,
+) => {
+  const paths = [...body.images, ...body.imageGroups.flatMap((g) => g.images)].map((i) => i.path)
+  const taken = await tx.productImage.count({
+    where: { path: { in: paths }, productId: { not: exceptId } },
+  })
+  if (taken > 0) throw new AppError(409, "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่")
+}
 
-  if (body.attributes.length) {
-    const variantAttributes = await prisma.variantAttribute.findMany({
-      where: { id: { in: body.attributes.map((o) => o.attributeId) }, status: "ACTIVE" },
-      select: { id: true, options: { select: { id: true } } },
-    })
+const insertAttributes = (
+  tx: Prisma.TransactionClient,
+  productId: string,
+  attributes: ProductBody["attributes"],
+) =>
+  tx.productAttribute.createMany({
+    data: attributes.map(({ attributeId, showImage }, sortOrder) => ({
+      productId,
+      attributeId,
+      showImage,
+      sortOrder,
+    })),
+  })
 
-    const valuesOf = new Map(
-      variantAttributes.map((a) => [a.id, new Set(a.options.map((o) => o.id))]),
-    )
+const insertImages = async (
+  tx: Prisma.TransactionClient,
+  productId: string,
+  { images, imageGroups }: Pick<ProductBody, "images" | "imageGroups">,
+) => {
+  const groups = imageGroups
+    .filter((g) => g.images.length > 0)
+    .map((g) => ({ ...g, id: randomUUID() }))
+  await tx.productImageGroup.createMany({ data: groups.map(({ id }) => ({ id, productId })) })
+  await tx.productImageGroupValue.createMany({
+    data: groups.flatMap((g) => g.optionIds.map((optionId) => ({ groupId: g.id, optionId }))),
+  })
 
-    for (const o of body.attributes) {
-      const allowed = valuesOf.get(o.attributeId)
-      if (!allowed) throw new AppError(400, "มีตัวเลือกสินค้าที่ไม่มีอยู่จริง หรือถูกปิดใช้งาน")
-      if (!o.optionIds.every((id) => allowed.has(id))) {
-        throw new AppError(400, "มีค่าที่ไม่ได้อยู่ในตัวเลือกนี้")
-      }
-    }
-  }
+  const toRow = (img: ProductBody["images"][number], groupId: string | null) => ({
+    productId,
+    groupId,
+    path: img.path,
+    url: imageUrl(img.path), // คอลัมน์เดิมยังห้ามว่าง
+    alt: img.alt ?? null,
+    sortOrder: img.sortOrder,
+  })
+  await tx.productImage.createMany({
+    data: [
+      ...images.map((img) => toRow(img, null)),
+      ...groups.flatMap((g) => g.images.map((img) => toRow(img, g.id))),
+    ],
+  })
+}
+
+const lockProduct = async (tx: Prisma.TransactionClient, id: string) => {
+  await tx.$queryRaw`SELECT id FROM product WHERE id = ${id}::uuid FOR UPDATE`
+  const product = await tx.product.findFirst({
+    where: { id, deletedAt: null },
+    select: {
+      id: true,
+      categoryId: true,
+      updatedAt: true,
+      tags: { select: { id: true } },
+      attributes: { select: { attributeId: true } },
+    },
+  })
+  if (!product) throw new AppError(404, PRODUCT_NOT_FOUND)
+  return product
 }
 
 export const productService = {
@@ -111,96 +120,81 @@ export const productService = {
       meta: getPaginationMeta(query.page, query.limit, total),
     }
   },
-  create: async (userId: string, body: ProductBody) => {
-    await assertReferences(body)
-
-    const duplicateSku = await prisma.productSku.findFirst({
-      where: { OR: body.skus.map((s) => ({ sku: equalsInsensitive(s.sku) })) },
-      select: { id: true },
+  getById: async (id: string) => {
+    const product = await prisma.product.findFirst({
+      where: { id, deletedAt: null },
+      include: productInclude,
     })
-    if (duplicateSku) throw new AppError(409, "รหัส SKU นี้ถูกใช้แล้ว")
+    if (!product) throw new AppError(404, PRODUCT_NOT_FOUND)
 
-    const groups = body.imageGroups.filter((g) => g.images.length > 0)
-
-    const paths = [...body.images, ...groups.flatMap((g) => g.images)].map((i) => i.path)
-    const taken = await prisma.productImage.count({ where: { path: { in: paths } } })
-    if (taken > 0) throw new AppError(409, "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่")
-
+    return toProductResponse(product)
+  },
+  create: async (userId: string, body: ProductBody) => {
     const product = await prisma.$transaction(async (tx) => {
-      const created = await tx.product.create({
+      await lockReferences(tx, body)
+      await assertReferences(tx, body)
+      await assertSlugAvailable(tx, body.slug)
+      await assertImagesAvailable(tx, body)
+
+      const { id } = await tx.product.create({
         data: {
           name: body.name,
           slug: body.slug,
           description: body.description ?? null,
           status: body.status,
           categoryId: body.categoryId,
-          tags: { connect: body.tagIds.map((id) => ({ id })) },
-          attributes: {
-            create: body.attributes.map((o, index) => ({
-              attributeId: o.attributeId,
-              showImage: o.showImage,
-              sortOrder: index,
-            })),
-          },
-          skus: {
-            create: body.skus.map((s, sortOrder) => ({
-              sku: s.sku,
-              price: s.price,
-              compareAtPrice: s.compareAtPrice ?? null,
-              stock: s.initialStock,
-              status: s.status,
-              sortOrder,
-              weightGrams: s.weightGrams ?? null,
-              lengthCm: s.lengthCm ?? null,
-              widthCm: s.widthCm ?? null,
-              heightCm: s.heightCm ?? null,
-              values: { create: s.optionIds.map((optionId) => ({ optionId })) },
-            })),
-          },
-          images: {
-            create: body.images.map((img) => ({
-              path: img.path,
-              url: imageUrl(img.path), // คอลัมน์เดิมยังห้ามว่าง
-              alt: img.alt ?? null,
-              sortOrder: img.sortOrder,
-            })),
-          },
+          tags: { connect: body.tagIds.map((tagId) => ({ id: tagId })) },
         },
-        select: { id: true, skus: { select: { id: true, stock: true } } },
+        select: { id: true },
       })
+      await insertAttributes(tx, id, body.attributes)
+      await createSkus(tx, { productId: id, userId, skus: body.skus })
+      await insertImages(tx, id, body)
 
-      await tx.stockMovement.createMany({
-        data: created.skus
-          .filter((s) => s.stock > 0)
-          .map((s) => ({
-            skuId: s.id,
-            delta: s.stock,
-            stockAfter: s.stock,
-            reason: "INITIAL" as const,
-            createdById: userId,
-          })),
-      })
+      return tx.product.findUniqueOrThrow({ where: { id }, include: productInclude })
+    })
 
-      for (const g of groups) {
-        await tx.productImageGroup.create({
-          data: {
-            productId: created.id,
-            values: { create: g.optionIds.map((optionId) => ({ optionId })) },
-            images: {
-              create: g.images.map((img) => ({
-                productId: created.id,
-                path: img.path,
-                url: imageUrl(img.path), // คอลัมน์เดิมยังห้ามว่าง
-                alt: img.alt ?? null,
-                sortOrder: img.sortOrder,
-              })),
-            },
-          },
-        })
+    return toProductResponse(product)
+  },
+  update: async (userId: string, id: string, body: UpdateProductBody) => {
+    const product = await prisma.$transaction(async (tx) => {
+      await lockReferences(tx, body)
+      const current = await lockProduct(tx, id)
+      if (current.updatedAt.getTime() !== body.updatedAt.getTime()) {
+        throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
       }
+      const productId = current.id
+      const currentSkus = await lockSkus(tx, productId)
+      const liveSkus = currentSkus.filter((s) => !s.deletedAt)
 
-      return tx.product.findUniqueOrThrow({
-        where: { id: created.id },
+      await assertReferences(tx, body, {
+        categoryId: current.categoryId,
+        tagIds: new Set(current.tags.map((t) => t.id)),
+        attributeIds: new Set(current.attributes.map((a) => a.attributeId)),
+        optionIds: new Set(liveSkus.flatMap((s) => s.values.map((v) => v.optionId))),
+      })
+      await assertSlugAvailable(tx, body.slug, productId)
+      await assertImagesAvailable(tx, body, productId)
+
+      await saveSkus(tx, { productId, userId, current: currentSkus, skus: body.skus })
+      await tx.productAttribute.deleteMany({ where: { productId } })
+      await insertAttributes(tx, productId, body.attributes)
+      // ลำดับรูปห้ามซ้ำ จึงลบแล้วสร้างใหม่แทนการแก้ทีละแถว
+      await tx.productImage.deleteMany({ where: { productId } })
+      await tx.productImageGroup.deleteMany({ where: { productId } })
+      await insertImages(tx, productId, body)
+
+      return tx.product.update({
+        where: { id: productId },
+        data: {
+          name: body.name,
+          slug: body.slug,
+          description: body.description ?? null,
+          status: body.status,
+          categoryId: body.categoryId,
+          tags: { set: body.tagIds.map((tagId) => ({ id: tagId })) },
+          updatedAt: nextUpdatedAt(current.updatedAt),
+        },
         include: productInclude,
       })
     })

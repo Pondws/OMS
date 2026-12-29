@@ -3,6 +3,7 @@ import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
+import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import {
   CreateVariantAttribute,
@@ -76,9 +77,6 @@ const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
   if (!current) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
   return current
 }
-
-// ต้องมากกว่าค่าเดิมเสมอ แม้นาฬิกาแต่ละเครื่องไม่ตรงกัน ไม่งั้นตรวจไม่พบว่ามีคนแก้ไปแล้ว
-const nextUpdatedAt = (current: Date) => new Date(Math.max(Date.now(), current.getTime() + 1))
 
 // รหัสที่ยังว่างเติมได้แม้มีสินค้าใช้อยู่ เพราะยังไม่มีอะไรอ้างถึงรหัสนั้น
 const isCodeChanged = (current: { code: string | null }, code: string) =>
@@ -292,6 +290,14 @@ export const variantAttributeService = {
     if (liveCount > 0) throw new AppError(409, `มีสินค้า ${liveCount} ชิ้นใช้คุณลักษณะนี้อยู่`)
     if (await prisma.product.findFirst({ where, select: { id: true } })) {
       throw new AppError(409, "ลบไม่ได้ เพราะยังมีสินค้าที่ลบไปแล้วผูกกับคุณลักษณะนี้")
+    }
+    // เอาคุณลักษณะออกจากสินค้าแล้ว แต่ SKU เดิมที่ลบไปยังเก็บตัวเลือกไว้
+    const usedBySku = await prisma.productSkuValue.findFirst({
+      where: { option: { attributeId: id } },
+      select: { skuId: true },
+    })
+    if (usedBySku) {
+      throw new AppError(409, "ลบไม่ได้ เพราะยังมี SKU ที่ลบไปแล้วผูกกับคุณลักษณะนี้")
     }
 
     // ตัวเลือกถูกลบตามด้วย cascade ถ้ามีสินค้าเพิ่งเลือกใช้ foreign key จะกันไว้

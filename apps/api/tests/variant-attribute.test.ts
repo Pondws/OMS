@@ -1,8 +1,15 @@
 import { randomUUID } from "node:crypto"
-import { setTimeout as sleep } from "node:timers/promises"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { createCategory, imagePath, login, prisma, productBody, resetShop } from "./helpers/db"
+import {
+  createCategory,
+  imagePath,
+  login,
+  prisma,
+  productBody,
+  resetShop,
+  waitUntilBlocked,
+} from "./helpers/db"
 
 const PATH = "/api/v1/variant-attributes"
 const STALE_MESSAGE = "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่"
@@ -544,21 +551,6 @@ describe("รหัสของคุณลักษณะและตัวเ�
     expect(detail).toMatchObject({ inUse: true, options: [{ code: "NEW", inUse: true }] })
   })
 })
-
-/** รอจนคำขออื่นติดล็อกของ transaction ที่เปิดอยู่ */
-const waitUntilBlocked = async () => {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-      ) AS blocked
-    `
-    if (blocked) return
-    await sleep(50)
-  }
-  throw new Error("ไม่มีคำขอที่ติดล็อก")
-}
 
 describe("GET /variant-attributes/:id", () => {
   it.each([

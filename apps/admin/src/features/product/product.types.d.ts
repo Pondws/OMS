@@ -1,4 +1,3 @@
-import { VariantAttributeType } from "@/features/variant-attribute"
 import { Status } from "@/types/status-type"
 
 import type { ListItemResponse } from "./product.response"
@@ -36,13 +35,13 @@ export namespace ProductType {
     status: Status
     category: { id: string; name: string }
     tags: { id: string; name: string }[]
-    // TODO: ตอนทำ get by id ต้องให้ backend ส่งรูปแบบนี้ (ตอนนี้ backend ยังส่ง ProductAttribute ดิบ)
     attributes: {
       attributeId: string
       name: string
-      type: VariantAttributeType.DisplayType
+      status: Status
       showImage: boolean
-      values: { id: string; name: string; colorHex: string | null; sortOrder: number }[]
+      /** ทุกตัวเลือกของคุณลักษณะ ตัวที่สินค้าใช้ดูจาก skus[].optionIds */
+      options: { id: string; name: string; code: string | null; colorHex: string | null }[]
     }[]
     skus: {
       id: string
