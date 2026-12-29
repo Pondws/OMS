@@ -138,7 +138,7 @@ describe("unique", () => {
   it("บันทึกชื่อที่ต่างแค่ตัวพิมพ์พร้อมกันสำเร็จแค่รายการเดียว", async () => {
     const results = await Promise.all(
       ["cake", "Cake", "CAke", "CAKe", "CAKE"].map((name) =>
-        agent.post("/product-tags").send({ name }),
+        agent.post("/api/v1/product-tags").send({ name }),
       ),
     )
     expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409])

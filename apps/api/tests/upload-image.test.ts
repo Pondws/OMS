@@ -39,7 +39,7 @@ const picture = (width: number, height: number) =>
 const send = (files: Buffer[], contentType = "image/jpeg") =>
   files.reduce(
     (req, file, i) => req.attach("images", file, { filename: `รูป${i}.jpg`, contentType }),
-    agent.post("/upload-image").field("folder", "products"),
+    agent.post("/api/v1/upload-image").field("folder", "products"),
   )
 
 describe("POST /upload-image", () => {

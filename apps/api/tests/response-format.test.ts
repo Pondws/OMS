@@ -11,9 +11,9 @@ beforeAll(async () => {
 beforeEach(resetShop)
 
 const createBody = {
-  "/product-categories": { name: "ก" },
-  "/product-tags": { name: "ก" },
-  "/variant-attributes": { name: "ก", options: [{ name: "เล็ก", colorHex: null }] },
+  "/api/v1/product-categories": { name: "ก" },
+  "/api/v1/product-tags": { name: "ก" },
+  "/api/v1/variant-attributes": { name: "ก", options: [{ name: "เล็ก", colorHex: null }] },
 }
 
 describe.each(Object.entries(createBody))("%s", (path, body) => {
@@ -41,7 +41,7 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
   })
 })
 
-describe.each(["/product-categories", "/product-tags"])("%s แก้ไขและลบ", (path) => {
+describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("%s แก้ไขและลบ", (path) => {
   it("แก้ไขตอบ { data } ลบตอบ 204", async () => {
     const created = await agent.post(path).send({ name: "ก" }).expect(201)
     const url = `${path}/${created.body.data.id}`
@@ -62,41 +62,41 @@ describe.each(["/product-categories", "/product-tags"])("%s แก้ไขแ�
   })
 })
 
-describe("/inventory", () => {
+describe("/api/v1/inventory", () => {
   it("รายการตอบ { data, meta } รายตัวและปรับสต็อกตอบ { data }", async () => {
     const sku = await createSku(10)
 
-    const list = await agent.get("/inventory").expect(200)
+    const list = await agent.get("/api/v1/inventory").expect(200)
     expect(list.body).toEqual({
       data: [expect.objectContaining({ id: sku.id })],
       meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
     })
 
-    const detail = await agent.get(`/inventory/${sku.id}`).expect(200)
+    const detail = await agent.get(`/api/v1/inventory/${sku.id}`).expect(200)
     expect(detail.body).toEqual({ data: expect.objectContaining({ id: sku.id, stock: 10 }) })
 
     const adjusted = await agent
-      .post("/inventory/adjustments")
+      .post("/api/v1/inventory/adjustments")
       .send({ skuId: sku.id, type: "RESTOCK", quantity: 1 })
       .expect(201)
     expect(adjusted.body).toEqual({ data: expect.objectContaining({ skuId: sku.id, stock: 11 }) })
   })
 
   it("id ที่ไม่ใช่ uuid ตอบ 400", async () => {
-    await agent.get("/inventory/abc").expect(400)
+    await agent.get("/api/v1/inventory/abc").expect(400)
   })
 })
 
 describe("POST /products", () => {
   it("ตอบ { data }", async () => {
     const category = await createCategory()
-    const res = await agent.post("/products").send(productBody(category.id)).expect(201)
+    const res = await agent.post("/api/v1/products").send(productBody(category.id)).expect(201)
     expect(res.body).toEqual({ data: expect.objectContaining({ slug: "chocolate-cake" }) })
   })
 
   it("slug ภาษาไทยตอบ 400", async () => {
     const category = await createCategory()
-    const res = await agent.post("/products").send(productBody(category.id, { slug: "เค้ก" }))
+    const res = await agent.post("/api/v1/products").send(productBody(category.id, { slug: "เค้ก" }))
     expect(res.status).toBe(400)
     expect(res.body.errors).toEqual([expect.objectContaining({ field: "slug" })])
     expect(await prisma.product.count()).toBe(0)
@@ -105,12 +105,12 @@ describe("POST /products", () => {
 
 describe("POST /upload-image", () => {
   it("ไม่มีไฟล์ตอบ 400 พร้อม message", async () => {
-    const res = await agent.post("/upload-image").field("folder", "products")
+    const res = await agent.post("/api/v1/upload-image").field("folder", "products")
     expect(res.status).toBe(400)
     expect(res.body).toEqual({ message: "ไม่พบไฟล์" })
   })
 
   it("folder ไม่ถูกต้องตอบ 400", async () => {
-    await agent.post("/upload-image").field("folder", randomUUID()).expect(400)
+    await agent.post("/api/v1/upload-image").field("folder", randomUUID()).expect(400)
   })
 })

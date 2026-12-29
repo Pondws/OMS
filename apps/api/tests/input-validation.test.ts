@@ -27,9 +27,9 @@ const attributeBody = (overrides: Record<string, unknown> = {}) => ({
 })
 
 const masterData = [
-  ["/product-categories", {}],
-  ["/product-tags", {}],
-  ["/variant-attributes", { options: [{ name: "แดง", colorHex: null }] }],
+  ["/api/v1/product-categories", {}],
+  ["/api/v1/product-tags", {}],
+  ["/api/v1/variant-attributes", { options: [{ name: "แดง", colorHex: null }] }],
 ] as const
 
 describe.each(masterData)("%s", (path, rest) => {
@@ -93,7 +93,7 @@ describe.each(masterData)("%s", (path, rest) => {
   })
 })
 
-describe.each(["/product-categories", "/product-tags"])("PUT %s/:id", (path) => {
+describe.each(["/api/v1/product-categories", "/api/v1/product-tags"])("PUT %s/:id", (path) => {
   it("เปลี่ยนตัวพิมพ์ของชื่อตัวเองได้ แต่ซ้ำกับรายการอื่นไม่ได้", async () => {
     const { body } = await agent.post(path).send({ name: "Cake" }).expect(201)
     await agent.post(path).send({ name: "Bread" }).expect(201)
@@ -105,7 +105,7 @@ describe.each(["/product-categories", "/product-tags"])("PUT %s/:id", (path) => 
   })
 })
 
-describe.each(["/product-categories", "/variant-attributes"])("GET %s", (path) => {
+describe.each(["/api/v1/product-categories", "/api/v1/variant-attributes"])("GET %s", (path) => {
   const start = "2026-01-01T00:00:00.000Z"
   const end = "2026-01-31T00:00:00.000Z"
 
@@ -144,7 +144,7 @@ describe("POST /variant-attributes", () => {
     ["51 ค่า", { options: options(51) }, 400],
     ["field แปลกในค่า", { options: [{ name: "แดง", colorHex: null, sortOrder: 0 }] }, 400],
   ])("%s", async (_label, overrides, status) => {
-    await agent.post("/variant-attributes").send(attributeBody(overrides)).expect(status)
+    await agent.post("/api/v1/variant-attributes").send(attributeBody(overrides)).expect(status)
   })
 })
 
@@ -169,7 +169,7 @@ describe("POST /products", () => {
     ["field แปลกในรูป", { images: [{ path: imagePath(), sortOrder: 0, url: "x" }] }, 400],
   ])("%s", async (_label, overrides, status) => {
     const category = await createCategory()
-    await agent.post("/products").send(productBody(category.id, overrides)).expect(status)
+    await agent.post("/api/v1/products").send(productBody(category.id, overrides)).expect(status)
   })
 
   it("รหัส SKU ต่างแค่ตัวพิมพ์ตอบ 409 แต่ _ ไม่ใช่ตัวแทนอักขระอื่น", async () => {
@@ -177,7 +177,7 @@ describe("POST /products", () => {
     const category = await prisma.productCategory.findFirstOrThrow()
     const send = (code: string) =>
       agent
-        .post("/products")
+        .post("/api/v1/products")
         .send(productBody(category.id, { slug: "other", skus: [sku({ sku: code })] }))
 
     const res = await send("choc-1")
@@ -190,7 +190,7 @@ describe("POST /products", () => {
     const category = await prisma.productCategory.create({
       data: { name: "ปิด", status: "INACTIVE" },
     })
-    const res = await agent.post("/products").send(productBody(category.id))
+    const res = await agent.post("/api/v1/products").send(productBody(category.id))
     expect(res.status).toBe(400)
     expect(res.body.message).toBe("หมวดหมู่นี้ถูกปิดใช้งาน")
   })
@@ -198,7 +198,9 @@ describe("POST /products", () => {
   it("แท็กที่ปิดใช้งานตอบ 400", async () => {
     const category = await createCategory()
     const tag = await prisma.productTag.create({ data: { name: "ปิด", status: "INACTIVE" } })
-    const res = await agent.post("/products").send(productBody(category.id, { tagIds: [tag.id] }))
+    const res = await agent
+      .post("/api/v1/products")
+      .send(productBody(category.id, { tagIds: [tag.id] }))
     expect(res.status).toBe(400)
     expect(res.body.message).toBe("มีแท็กที่ถูกปิดใช้งาน")
   })
@@ -212,7 +214,10 @@ describe("POST /inventory/adjustments", () => {
     ["ของเดิมเกินแล้วยังปรับลดได้", 1_000_002, "DAMAGED", 201],
   ])("%s", async (_label, stock, type, status) => {
     const { id: skuId } = await createSku(stock)
-    await agent.post("/inventory/adjustments").send({ skuId, type, quantity: 1 }).expect(status)
+    await agent
+      .post("/api/v1/inventory/adjustments")
+      .send({ skuId, type, quantity: 1 })
+      .expect(status)
   })
 
   it.each([
@@ -222,7 +227,7 @@ describe("POST /inventory/adjustments", () => {
   ])("%s", async (_label, extra, status) => {
     const { id: skuId } = await createSku(1)
     await agent
-      .post("/inventory/adjustments")
+      .post("/api/v1/inventory/adjustments")
       .send({ skuId, type: "RESTOCK", quantity: 1, ...extra })
       .expect(status)
   })

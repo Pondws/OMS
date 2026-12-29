@@ -20,7 +20,7 @@ describe("POST /products", () => {
     })
     const [one, two] = attribute.options
 
-    const res = await agent.post("/products").send(
+    const res = await agent.post("/api/v1/products").send(
       productBody(category.id, {
         attributes: [{ attributeId: attribute.id, optionIds: [one.id, two.id] }],
         skus: [
@@ -48,18 +48,18 @@ describe("POST /products", () => {
     const category = await createCategory()
     const create = async (name: string, option: string) => {
       const body = { name, options: [{ name: option, colorHex: null }] }
-      const res = await agent.post("/variant-attributes").send(body).expect(201)
+      const res = await agent.post("/api/v1/variant-attributes").send(body).expect(201)
       return res.body.data
     }
     const size = await create("ขนาด", "1 ปอนด์")
     const color = await create("สี", "แดง")
 
-    const detail = await agent.get(`/variant-attributes/${size.id}`).expect(200)
+    const detail = await agent.get(`/api/v1/variant-attributes/${size.id}`).expect(200)
     expect(detail.body.data.options).toEqual([expect.objectContaining({ name: "1 ปอนด์" })])
 
     const [sizeId, colorId] = [size.options[0].id, color.options[0].id]
     const res = await agent
-      .post("/products")
+      .post("/api/v1/products")
       .send(
         productBody(category.id, {
           attributes: [
@@ -81,12 +81,12 @@ describe("POST /products", () => {
     expect([...skus[0].optionIds].sort()).toEqual([sizeId, colorId].sort())
     expect(imageGroups[0].optionIds).toEqual([colorId])
 
-    const list = await agent.get("/inventory").expect(200)
+    const list = await agent.get("/api/v1/inventory").expect(200)
     expect(list.body.data[0].variantLabel).toBe("แดง / 1 ปอนด์")
   })
 
   it("หมวดหมู่ไม่มีจริงตอบ 400", async () => {
-    const res = await agent.post("/products").send(productBody(randomUUID()))
+    const res = await agent.post("/api/v1/products").send(productBody(randomUUID()))
     expect(res.status).toBe(400)
     expect(res.body.message).toBe("ไม่พบหมวดหมู่นี้")
   })
@@ -94,7 +94,7 @@ describe("POST /products", () => {
   it("แท็กไม่มีจริงตอบ 400", async () => {
     const category = await createCategory()
     const res = await agent
-      .post("/products")
+      .post("/api/v1/products")
       .send(productBody(category.id, { tagIds: [randomUUID()] }))
     expect(res.status).toBe(400)
     expect(res.body.message).toBe("มีแท็กที่ไม่มีอยู่จริง")
@@ -105,9 +105,9 @@ describe("POST /products", () => {
     ["slug", { skus: [{ sku: "OTHER", price: "1.00", initialStock: 1 }] }, "slug นี้ถูกใช้แล้ว"],
   ])("%s ซ้ำตอบ 409 และไม่มีข้อมูลค้าง", async (_label, overrides, message) => {
     const category = await createCategory()
-    await agent.post("/products").send(productBody(category.id)).expect(201)
+    await agent.post("/api/v1/products").send(productBody(category.id)).expect(201)
 
-    const res = await agent.post("/products").send(
+    const res = await agent.post("/api/v1/products").send(
       productBody(category.id, {
         images: [{ path: imagePath(), sortOrder: 0 }],
         ...overrides,
@@ -124,7 +124,7 @@ describe("POST /products", () => {
     const category = await createCategory()
     const path = imagePath()
     const res = await agent
-      .post("/products")
+      .post("/api/v1/products")
       .send(productBody(category.id, { images: [{ path, sortOrder: 0 }] }))
       .expect(201)
 
@@ -132,7 +132,7 @@ describe("POST /products", () => {
     expect(res.body.data.images).toEqual([
       { id: expect.any(String), path, url, alt: null, sortOrder: 0 },
     ])
-    const list = await agent.get("/inventory").expect(200)
+    const list = await agent.get("/api/v1/inventory").expect(200)
     expect(list.body.data[0].product.coverUrl).toBe(url)
   })
 
@@ -144,7 +144,7 @@ describe("POST /products", () => {
   ])("path รูปเป็น%s ตอบ 400", async (_label, path) => {
     const category = await createCategory()
     const res = await agent
-      .post("/products")
+      .post("/api/v1/products")
       .send(productBody(category.id, { images: [{ path, sortOrder: 0 }] }))
     expect(res.status).toBe(400)
     expect(res.body.errors[0].message).toBe("รูปไม่ถูกต้อง")
@@ -152,8 +152,8 @@ describe("POST /products", () => {
 
   it("รูปที่ใช้กับสินค้าอื่นแล้วตอบ 409", async () => {
     const category = await createCategory()
-    await agent.post("/products").send(productBody(category.id)).expect(201)
-    const res = await agent.post("/products").send(
+    await agent.post("/api/v1/products").send(productBody(category.id)).expect(201)
+    const res = await agent.post("/api/v1/products").send(
       productBody(category.id, {
         slug: "other",
         skus: [{ sku: "OTHER", price: "1.00", initialStock: 1 }],
@@ -168,7 +168,7 @@ describe("POST /products", () => {
   ])("สต็อกเริ่มต้น %i ตอบ %i", async (initialStock, status) => {
     const category = await createCategory()
     const res = await agent
-      .post("/products")
+      .post("/api/v1/products")
       .send(productBody(category.id, { skus: [{ sku: "CHOC-1", price: "1.00", initialStock }] }))
     expect(res.status).toBe(status)
   })
