@@ -1,5 +1,6 @@
 import { defineModule } from "@/lib/define-module"
 import { MODULE_PAGES } from "@/lib/module-pages"
+import type { Status } from "@/types/status-type"
 
 import type { ProductFormValues } from "./product.schema"
 
@@ -17,10 +18,12 @@ export const MAX_SELECTED_OPTIONS = 50
 export const MAX_SEARCH_LENGTH = 200
 export const MAX_SKU_LENGTH = 64
 
+export const SALE_STATUS_TEXT: Record<Status, string> = { ACTIVE: "เปิดขาย", INACTIVE: "ปิดขาย" }
+
 export const SALE_STATUS_FILTER = [
   { label: "ทุกสถานะ", value: "" },
-  { label: "เปิดขาย", value: "ACTIVE" },
-  { label: "ปิดขาย", value: "INACTIVE" },
+  { label: SALE_STATUS_TEXT.ACTIVE, value: "ACTIVE" },
+  { label: SALE_STATUS_TEXT.INACTIVE, value: "INACTIVE" },
 ]
 
 export const DEFAULT_VALUES: ProductFormValues = {

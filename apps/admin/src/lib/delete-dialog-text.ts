@@ -4,15 +4,17 @@ import type { Status } from "@/types/status-type"
 type Item = {
   name: string
   status: Status
-  productCount: number
+  /** ไม่มี = สินค้าผูกกับรายการนี้ไม่ได้ เช่น ตัวสินค้าเอง */
+  productCount?: number
   /** จำนวนหมวดย่อย มีเฉพาะหมวดหมู่ */
   childCount?: number
+  /** จำนวน SKU และสต็อกที่เหลือ มีเฉพาะสินค้า */
+  skuCount?: number
+  remainingStock?: number
 }
 
 /** `canDetach` = ลบได้แม้มีสินค้าใช้อยู่ โดยรายการจะหลุดจากสินค้า */
 export function getDeleteDialogText(config: ModuleConfig, item: Item, canDetach: boolean) {
-  const count = item.productCount.toLocaleString()
-
   if (item.childCount) {
     const hint =
       item.status === "ACTIVE"
@@ -25,7 +27,19 @@ export function getDeleteDialogText(config: ModuleConfig, item: Item, canDetach:
     }
   }
 
-  if (item.productCount === 0) {
+  if (item.skuCount !== undefined) {
+    const stock = item.remainingStock
+      ? `สต็อกเหลือ ${item.remainingStock.toLocaleString()} ชิ้น`
+      : "ไม่มีสต็อกเหลือ"
+    const hint = item.status === "ACTIVE" ? " ถ้าปิดขายแทน ข้อมูลและสต็อกจะยังอยู่ครบ" : ""
+    return {
+      title: `ลบ "${item.name}" หรือไม่`,
+      description: `${config.name}นี้มี ${item.skuCount.toLocaleString()} SKU และ${stock} ลบแล้วกู้คืนไม่ได้${hint}`,
+      deleteText: config.text("delete"),
+    }
+  }
+
+  if (!item.productCount) {
     return {
       title: `ลบ "${item.name}" หรือไม่`,
       description: "ลบแล้วกู้คืนไม่ได้",
@@ -33,6 +47,7 @@ export function getDeleteDialogText(config: ModuleConfig, item: Item, canDetach:
     }
   }
 
+  const count = item.productCount.toLocaleString()
   const hint = item.status === "ACTIVE" ? " ถ้าปิดใช้งานแทน สินค้าเดิมจะไม่เปลี่ยน แต่เลือกให้สินค้าใหม่ไม่ได้" : ""
 
   if (canDetach) {

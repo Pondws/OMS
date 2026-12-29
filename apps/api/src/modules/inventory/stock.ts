@@ -14,6 +14,15 @@ export type StockChange = {
 
 /** ปรับสต็อกพร้อมบันทึกประวัติ ต้องเรียกใน transaction */
 export const changeStock = async (tx: Prisma.TransactionClient, change: StockChange) => {
+  // กันสินค้าถูกลบระหว่างปรับ ต้องล็อกก่อน SKU ลำดับเดียวกับการแก้สินค้า ไม่งั้นจะรอกันเป็นวง
+  // แยกคำสั่งเพื่อให้คำสั่งถัดไปอ่าน deleted_at หลังรอล็อกแล้ว
+  await tx.$queryRaw`
+    SELECT p.id
+    FROM product p
+    JOIN product_sku s ON s.product_id = p.id
+    WHERE s.id = ${change.skuId}::uuid
+    FOR KEY SHARE OF p
+  `
   const [sku] = await tx.$queryRaw<{ stock: number; deletedAt: Date | null }[]>`
     SELECT s.stock, COALESCE(s.deleted_at, p.deleted_at) AS "deletedAt"
     FROM product_sku s

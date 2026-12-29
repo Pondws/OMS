@@ -12,12 +12,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { STATUS_TEXT } from "@/lib/options"
 import type { MoveDirection } from "@/types/move-direction-type"
 import type { Status } from "@/types/status-type"
 
 type Props = {
   name: string
   status: Status
+  /** ชื่อคำสั่งเปลี่ยนสถานะ เช่น สินค้าใช้ "เปิดขาย" */
+  statusText?: Record<Status, string>
   /** id ของปุ่มเมนู ใช้คืนโฟกัสหลังแถวย้ายที่ */
   triggerId?: string
   /** ไม่ส่ง = ตารางนี้จัดลำดับเองไม่ได้ */
@@ -31,6 +34,7 @@ type Props = {
 export function RowMenu({
   name,
   status,
+  statusText = STATUS_TEXT,
   triggerId,
   move,
   onEdit,
@@ -72,7 +76,7 @@ export function RowMenu({
           )}
           <DropdownMenuItem onClick={onToggleStatus}>
             <Power />
-            {status === "ACTIVE" ? "ปิดใช้งาน" : "เปิดใช้งาน"}
+            {statusText[status === "ACTIVE" ? "INACTIVE" : "ACTIVE"]}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={() => onDelete(triggerRef.current)}>
             <Trash2 />

@@ -1,4 +1,5 @@
 import {
+  mutationOptions,
   queryOptions,
   skipToken,
   useMutation,
@@ -10,6 +11,7 @@ import { INVENTORY } from "@/features/inventory"
 import { PRODUCT_CATEGORY } from "@/features/product-category"
 import { PRODUCT_TAG } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE } from "@/features/variant-attribute"
+import type { Status } from "@/types/status-type"
 
 import { productApi } from "./product.api"
 import { PRODUCT } from "./product.const"
@@ -58,3 +60,33 @@ export function useSaveProduct(id?: string) {
     },
   })
 }
+
+/** ลบ detail ออก เพราะ updatedAt เปลี่ยนแล้ว ฟอร์มที่เปิดจาก cache เก่าจะบันทึกไม่ได้ */
+const refreshProduct = (queryClient: QueryClient, id: string) => {
+  queryClient.removeQueries({ queryKey: PRODUCT.queryKey.detail(id) })
+  return invalidateProductLists(queryClient)
+}
+
+export const setProductStatusMutation = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationFn: ({ id, status }: { id: string; status: Status }) =>
+      productApi.updateStatus(id, status),
+    onSuccess: (_data, { id }) => refreshProduct(queryClient, id),
+    // ข้อมูลในตารางอาจเก่า หรือ API อาจทำไปแล้วแม้จะหมดเวลา
+    onError: (_error, { id }) => {
+      void refreshProduct(queryClient, id)
+    },
+  })
+
+export const deleteProductMutation = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationFn: ({ id }: { id: string; detach: boolean }) => productApi.deleteById(id),
+    onSuccess: (_data, { id }) => refreshProduct(queryClient, id),
+    onError: (_error, { id }) => {
+      void refreshProduct(queryClient, id)
+    },
+  })
+
+export const useSetProductStatus = () => useMutation(setProductStatusMutation(useQueryClient()))
+
+export const useDeleteProduct = () => useMutation(deleteProductMutation(useQueryClient()))

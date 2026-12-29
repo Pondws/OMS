@@ -27,6 +27,7 @@ export type DeleteDialogProps = {
   onDelete: () => void
   /** ไม่ส่ง = ไม่เสนอปิดใช้งานแทน */
   onDeactivate?: () => void
+  deactivateText?: string
   onClose: () => void
   /** ช่องที่ต้องกรอกก่อนลบ */
   children?: ReactNode
@@ -44,6 +45,7 @@ export function DeleteDialog({
   deleteDisabled = false,
   onDelete,
   onDeactivate,
+  deactivateText = "ปิดใช้งานแทน",
   onClose,
   children,
   getReturnFocus,
@@ -77,7 +79,7 @@ export function DeleteDialog({
           </AlertDialogCancel>
           {onDeactivate && (
             <AlertDialogAction variant="outline" disabled={isPending} onClick={onDeactivate}>
-              ปิดใช้งานแทน
+              {deactivateText}
             </AlertDialogAction>
           )}
           {deleteText && (

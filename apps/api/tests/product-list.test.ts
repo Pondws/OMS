@@ -65,6 +65,7 @@ describe("GET /products", () => {
           minPrice: "690.50",
           maxPrice: "690.50",
           totalStock: 3,
+          remainingStock: 3,
           updatedAt: product.updatedAt.toISOString(),
         },
       ],
@@ -72,7 +73,7 @@ describe("GET /products", () => {
     })
   })
 
-  it("ราคาและสต็อกนับเฉพาะ SKU ที่เปิดขาย ส่วนจำนวน SKU นับที่ปิดด้วย แต่ไม่นับที่ลบแล้ว", async () => {
+  it("ราคาและสต็อกนับเฉพาะ SKU ที่เปิดขาย ส่วนจำนวน SKU และสต็อกที่เหลือนับที่ปิดด้วย แต่ไม่นับที่ลบแล้ว", async () => {
     await createProduct("เค้กส้ม", [
       { sku: "A", price: "1040", stock: 2 },
       { sku: "B", price: "690", stock: 3 },
@@ -85,6 +86,7 @@ describe("GET /products", () => {
       minPrice: "690.00",
       maxPrice: "1040.00",
       totalStock: 5,
+      remainingStock: 15,
     })
   })
 

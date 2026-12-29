@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import type { Status } from "@/types/status-type"
 
 import { productResponse as response } from "./product.response"
 import { ProductType } from "./product.types"
@@ -21,5 +22,12 @@ export const productApi = {
   update: async (id: string, data: ProductType.ProductForm) => {
     const res = await apiClient.put(`${PREFIX_PRODUCT}/${id}`, data)
     return res.data.data
+  },
+  updateStatus: async (id: string, status: Status) => {
+    const res = await apiClient.patch(`${PREFIX_PRODUCT}/${id}/status`, { status })
+    return res.data.data
+  },
+  deleteById: async (id: string) => {
+    await apiClient.delete(`${PREFIX_PRODUCT}/${id}`)
   },
 }

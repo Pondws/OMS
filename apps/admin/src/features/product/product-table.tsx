@@ -1,17 +1,20 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useMemo } from "react"
 import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
+import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
+import { useRowActions } from "@/hooks/use-row-actions"
 
 import { ProductFilters } from "./product-filters"
 import { productListColumns } from "./product-list.columns"
-import { PRODUCT } from "./product.const"
-import { productQueries } from "./product.queries"
+import { PRODUCT, SALE_STATUS_TEXT } from "./product.const"
+import { productQueries, useDeleteProduct, useSetProductStatus } from "./product.queries"
 
 const defaultValues = { page: 1, limit: 10, search: "", categoryId: "", status: "" }
 
@@ -24,8 +27,22 @@ export function ProductTable() {
     keepPrevious: true,
   })
 
+  const { actions, dialogProps, containerRef } = useRowActions({
+    config: PRODUCT,
+    rows: tableProps.data,
+    canDetach: false,
+    statusText: SALE_STATUS_TEXT,
+    setStatus: useSetProductStatus(),
+    remove: useDeleteProduct(),
+  })
+  const columns = useMemo(() => productListColumns(actions), [actions])
+
   return (
-    <div className="flex h-full flex-col overflow-hidden p-4">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="flex h-full flex-col overflow-hidden p-4 outline-none"
+    >
       <Header
         title={PRODUCT.name}
         actionButton={
@@ -38,7 +55,7 @@ export function ProductTable() {
       />
 
       <DataTable
-        columns={productListColumns}
+        columns={columns}
         {...tableProps}
         getRowId={(row) => row.id}
         onRowClick={(row) => router.push(PRODUCT.path.edit(row.id))}
@@ -50,6 +67,8 @@ export function ProductTable() {
           </Button>
         }
       />
+
+      {dialogProps && <DeleteDialog {...dialogProps} />}
     </div>
   )
 }
