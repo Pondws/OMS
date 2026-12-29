@@ -35,6 +35,30 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
     expect(options.body).toEqual({ data: [expect.objectContaining({ value: id, label: "ก" })] })
   })
 
+  it("ไม่ส่งคอลัมน์ที่ยังไม่เปิดให้ใช้", async () => {
+    const created = await agent.post(path).send(body).expect(201)
+    const { id, updatedAt } = created.body.data
+    const url = `${path}/${id}`
+    const updateBody = path.endsWith("variant-attributes")
+      ? { ...body, status: "ACTIVE", type: "TEXT", updatedAt }
+      : body
+
+    const responses = [
+      created,
+      await agent.get(path).expect(200),
+      await agent.get(url).expect(200),
+      await agent.put(url).send(updateBody).expect(200),
+      await agent.patch(`${url}/status`).send({ status: "INACTIVE" }).expect(200),
+    ]
+    for (const { body } of responses) {
+      const row = [body.data].flat()[0]
+      expect(row).toHaveProperty("id", id)
+      // ตัวเลือกส่ง sortOrder อยู่แล้ว จึงตรวจเฉพาะชั้นนอก
+      expect(row).not.toHaveProperty("sortOrder")
+      expect(JSON.stringify(row)).not.toMatch(/"(slug|imagePath|parentId|color|description|code)":/)
+    }
+  })
+
   it("id ที่ไม่ใช่ uuid และ query ผิดตอบ 400", async () => {
     await agent.get(`${path}/abc`).expect(400)
     await agent.get(path).query({ page: 0 }).expect(400)

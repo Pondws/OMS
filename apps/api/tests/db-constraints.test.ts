@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { toAppError } from "../src/errors/prisma-error"
@@ -24,6 +25,8 @@ const image = (productId: string, overrides: Record<string, unknown> = {}) => {
   const path = imagePath()
   return { productId, path, url: path, sortOrder: 0, ...overrides }
 }
+
+const categoryImagePath = () => `product-categories/${randomUUID()}.webp`
 
 describe("CHECK", () => {
   it("ชื่อว่างของข้อมูลหลักถูกปฏิเสธ", async () => {
@@ -84,6 +87,162 @@ describe("CHECK", () => {
       message: "รูปไม่ถูกต้อง",
     })
   })
+
+  it.each([
+    [{ slug: "Cake" }, "slug ไม่ถูกต้อง"],
+    [{ slug: "เค้ก" }, "slug ไม่ถูกต้อง"],
+    [{ slug: "" }, "slug ไม่ถูกต้อง"],
+    [{ slug: "fruit--cake" }, "slug ไม่ถูกต้อง"],
+    [{ slug: "cake-" }, "slug ไม่ถูกต้อง"],
+    [{ imagePath: "" }, "รูปไม่ถูกต้อง"],
+    [{ imagePath: imagePath() }, "รูปไม่ถูกต้อง"],
+    [{ imagePath: "product-categories/cake.webp" }, "รูปไม่ถูกต้อง"],
+    [{ imagePath: categoryImagePath().replace(".webp", ".png") }, "รูปไม่ถูกต้อง"],
+    [{ imagePath: `/${categoryImagePath()}` }, "รูปไม่ถูกต้อง"],
+  ])("หมวดหมู่ %j ถูกปฏิเสธ", async (data, message) => {
+    const { id } = await createCategory()
+    expect(await errorOf(prisma.productCategory.update({ where: { id }, data }))).toEqual({
+      status: 400,
+      message,
+    })
+  })
+
+  it("หมวดหมู่เป็นหมวดหลักของตัวเองไม่ได้", async () => {
+    const { id } = await createCategory()
+    const data = { parentId: id }
+    expect(await errorOf(prisma.productCategory.update({ where: { id }, data }))).toEqual({
+      status: 400,
+      message: "หมวดหลักต้องไม่ใช่ตัวเอง",
+    })
+  })
+
+  it.each([
+    [{ color: "red" }, "รหัสสีไม่ถูกต้อง"],
+    [{ color: "" }, "รหัสสีไม่ถูกต้อง"],
+    [{ color: "#FFF" }, "รหัสสีไม่ถูกต้อง"],
+    [{ color: "#GGGGGG" }, "รหัสสีไม่ถูกต้อง"],
+    [{ color: "#ECEBE7FF" }, "รหัสสีไม่ถูกต้อง"],
+    [{ description: "ก".repeat(121) }, "คำอธิบายต้องไม่เกิน 120 ตัวอักษร"],
+  ])("แท็ก %j ถูกปฏิเสธ", async (data, message) => {
+    expect(await errorOf(prisma.productTag.create({ data: { name: "ก", ...data } }))).toEqual({
+      status: 400,
+      message,
+    })
+  })
+
+  it.each(["", "size", "SI ZE", "SI-ZE", "ขนาด", "A".repeat(21)])(
+    "รหัสคุณลักษณะ %j ถูกปฏิเสธ",
+    async (code) => {
+      const data = { name: "ขนาด", code }
+      expect(await errorOf(prisma.variantAttribute.create({ data }))).toEqual({
+        status: 400,
+        message: "รหัสคุณลักษณะใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน 20 ตัว",
+      })
+    },
+  )
+
+  it.each(["", "2lb", "2 LB", "2_LB", "ปอนด์", "A".repeat(11)])(
+    "รหัสตัวเลือก %j ถูกปฏิเสธ",
+    async (code) => {
+      const { id: attributeId } = await prisma.variantAttribute.create({ data: { name: "ขนาด" } })
+      const data = { name: "2 ปอนด์", code, attributeId }
+      expect(await errorOf(prisma.variantOption.create({ data }))).toEqual({
+        status: 400,
+        message: "รหัสตัวเลือกใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน 10 ตัว",
+      })
+    },
+  )
+
+  it("ค่าที่ถูกกฎและยาวพอดีบันทึกได้", async () => {
+    await prisma.productCategory.create({
+      data: { name: "เค้ก", slug: "fruit-cake-2", imagePath: categoryImagePath() },
+    })
+    await prisma.productTag.createMany({
+      data: [
+        { name: "ก", color: "#F9DDE4", description: "ก".repeat(120) },
+        { name: "ข", color: "#f9dde4", description: "" },
+      ],
+    })
+    await prisma.variantAttribute.create({
+      data: {
+        name: "ขนาด",
+        code: "SIZE_2".padEnd(20, "X"),
+        options: { create: { name: "2 ปอนด์", code: "2LB".padEnd(10, "X") } },
+      },
+    })
+  })
+})
+
+describe("ค่าเริ่มต้น", () => {
+  it("INSERT ที่ไม่ส่งคอลัมน์ใหม่ได้ค่าเริ่มต้นจากฐานข้อมูล", async () => {
+    // Prisma ใส่ค่าเริ่มต้นให้เอง จึงต้องใช้ SQL ตรงเพื่อตรวจค่าของฐานข้อมูล
+    await prisma.$executeRaw`
+      INSERT INTO product_category (id, name, updated_at) VALUES (${randomUUID()}::uuid, 'ก', now())
+    `
+    await prisma.$executeRaw`
+      INSERT INTO product_tag (id, name, updated_at) VALUES (${randomUUID()}::uuid, 'ก', now())
+    `
+
+    expect(await prisma.productCategory.findFirstOrThrow()).toMatchObject({
+      slug: null,
+      imagePath: null,
+      parentId: null,
+      sortOrder: 0,
+    })
+    expect(await prisma.productTag.findFirstOrThrow()).toMatchObject({
+      color: "#ECEBE7",
+      description: null,
+    })
+  })
+
+  it("สีแท็กเป็น NULL ไม่ได้", async () => {
+    const { id } = await prisma.productTag.create({ data: { name: "ก" } })
+    await expect(
+      prisma.$executeRaw`UPDATE product_tag SET color = NULL WHERE id = ${id}::uuid`,
+    ).rejects.toThrow()
+    expect((await prisma.productTag.findFirstOrThrow()).color).toBe("#ECEBE7")
+  })
+})
+
+describe("migration add_master_data_columns", () => {
+  it("เรียงหมวดเดิมจากเก่าไปใหม่ เวลาเท่ากันเรียงตาม id และไม่แก้ updated_at", async () => {
+    const sql = readFileSync(
+      new URL(
+        "../prisma/migrations/20261229090000_add_master_data_columns/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+    const backfill = sql.match(/^UPDATE "product_category"[^;]+;/m)?.[0]
+    if (!backfill) throw new Error("ไม่พบคำสั่งตั้งลำดับหมวดหมู่ในไฟล์ migration")
+
+    const [lowId, highId] = [randomUUID(), randomUUID()].sort()
+    const [oldest, middle, newest] = ["2026-01-01", "2026-02-01", "2026-03-01"].map(
+      (day) => new Date(day),
+    )
+    const updatedAt = new Date("2026-04-01")
+    await prisma.productCategory.createMany({
+      data: [
+        { name: "ใหม่สุด", createdAt: newest, updatedAt },
+        { id: highId, name: "กลาง id มาก", createdAt: middle, updatedAt },
+        { id: lowId, name: "กลาง id น้อย", createdAt: middle, updatedAt },
+        { name: "เก่าสุด", createdAt: oldest, updatedAt },
+      ],
+    })
+
+    await prisma.$executeRawUnsafe(backfill)
+
+    const rows = await prisma.productCategory.findMany({
+      orderBy: { sortOrder: "asc" },
+      select: { name: true, sortOrder: true, updatedAt: true },
+    })
+    expect(rows).toEqual([
+      { name: "เก่าสุด", sortOrder: 1, updatedAt },
+      { name: "กลาง id น้อย", sortOrder: 2, updatedAt },
+      { name: "กลาง id มาก", sortOrder: 3, updatedAt },
+      { name: "ใหม่สุด", sortOrder: 4, updatedAt },
+    ])
+  })
 })
 
 describe("unique", () => {
@@ -121,6 +280,47 @@ describe("unique", () => {
       status: 409,
       message: "รหัส SKU นี้ถูกใช้แล้ว",
     })
+  })
+
+  it("slug หมวดหมู่ซ้ำถูกปฏิเสธ แต่ว่างหลายรายการได้", async () => {
+    await prisma.productCategory.create({ data: { name: "ก", slug: "cake" } })
+    const data = { name: "ข", slug: "cake" }
+    expect(await errorOf(prisma.productCategory.create({ data }))).toEqual({
+      status: 409,
+      message: "slug นี้ถูกใช้แล้ว",
+    })
+    await createCategory("ค")
+    await createCategory("ง")
+  })
+
+  it("รหัสคุณลักษณะซ้ำถูกปฏิเสธ แต่ว่างหลายรายการได้", async () => {
+    const create = (name: string, code?: string) =>
+      prisma.variantAttribute.create({ data: { name, code } })
+
+    await create("ก", "SIZE")
+    expect(await errorOf(create("ข", "SIZE"))).toEqual({
+      status: 409,
+      message: "รหัสนี้ถูกใช้แล้ว",
+    })
+    await create("ค")
+    await create("ง")
+  })
+
+  it("รหัสตัวเลือกซ้ำได้เฉพาะคนละคุณลักษณะ และว่างหลายรายการได้", async () => {
+    const [a, b] = await Promise.all(
+      ["ก", "ข"].map((name) => prisma.variantAttribute.create({ data: { name } })),
+    )
+    const create = (name: string, attributeId: string, code?: string) =>
+      prisma.variantOption.create({ data: { name, attributeId, code } })
+
+    await create("1", a.id, "2LB")
+    await create("1", b.id, "2LB")
+    expect(await errorOf(create("2", a.id, "2LB"))).toEqual({
+      status: 409,
+      message: "รหัสนี้ถูกใช้แล้ว",
+    })
+    await create("3", a.id)
+    await create("4", a.id)
   })
 
   it("ลำดับรูปหลักซ้ำถูกปฏิเสธ แต่ซ้ำกับรูปในกลุ่มได้", async () => {
@@ -163,6 +363,27 @@ describe("foreign key", () => {
     expect(await errorOf(prisma.variantOption.deleteMany())).toEqual(expected)
     expect(await errorOf(prisma.variantAttribute.deleteMany())).toEqual(expected)
     expect(await errorOf(prisma.productCategory.deleteMany())).toEqual(expected)
+  })
+
+  it("ลบหมวดหลักที่มีหมวดย่อยถูกปฏิเสธ ลบหมวดย่อยก่อนแล้วลบได้", async () => {
+    const parent = await createCategory("เค้ก")
+    const child = await prisma.productCategory.create({
+      data: { name: "เค้กผลไม้", parentId: parent.id },
+    })
+    const remove = (id: string) => prisma.productCategory.delete({ where: { id } })
+
+    expect(await errorOf(remove(parent.id))).toEqual({
+      status: 409,
+      message: "ต้องย้ายหรือลบหมวดย่อยก่อน",
+    })
+    expect(await prisma.productCategory.count()).toBe(2)
+    await remove(child.id)
+    await remove(parent.id)
+  })
+
+  it("หมวดหลักที่ไม่มีจริงถูกปฏิเสธ", async () => {
+    const data = { name: "เค้กผลไม้", parentId: randomUUID() }
+    await expect(prisma.productCategory.create({ data })).rejects.toMatchObject({ code: "P2003" })
   })
 
   it("อ้างถึงข้อมูลที่ไม่มีจริง ไม่ใช้ข้อความของการลบ", async () => {

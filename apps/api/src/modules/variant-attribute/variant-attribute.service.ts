@@ -24,15 +24,22 @@ const assertNameAvailable = async (
   if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
 }
 
-// ไม่กรองสินค้าที่ลบแล้วออก เพราะฐานข้อมูลยังอ้างถึงตัวเลือกอยู่
-const detailInclude = {
-  options: {
-    orderBy: { sortOrder: "asc" },
-    include: { _count: { select: { skuValues: true, imageGroupValues: true } } },
-  },
-} satisfies Prisma.VariantAttributeInclude
+// คอลัมน์ที่ยังไม่เปิดให้ใช้ผ่าน API
+const omit = { code: true } as const
 
-type AttributeDetail = Prisma.VariantAttributeGetPayload<{ include: typeof detailInclude }>
+// ไม่กรองสินค้าที่ลบแล้วออก เพราะฐานข้อมูลยังอ้างถึงตัวเลือกอยู่
+const detailArgs = {
+  omit,
+  include: {
+    options: {
+      omit,
+      orderBy: { sortOrder: "asc" },
+      include: { _count: { select: { skuValues: true, imageGroupValues: true } } },
+    },
+  },
+} satisfies Prisma.VariantAttributeDefaultArgs
+
+type AttributeDetail = Prisma.VariantAttributeGetPayload<typeof detailArgs>
 
 const isInUse = ({ _count }: AttributeDetail["options"][number]) =>
   _count.skuValues + _count.imageGroupValues > 0
@@ -48,7 +55,7 @@ const toDetailResponse = (attribute: AttributeDetail) => ({
 /** ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่ */
 const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
   await tx.$queryRaw`SELECT id FROM variant_attribute WHERE id = ${id}::uuid FOR UPDATE`
-  const current = await tx.variantAttribute.findUnique({ where: { id }, include: detailInclude })
+  const current = await tx.variantAttribute.findUnique({ where: { id }, ...detailArgs })
 
   if (!current) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
   return current
@@ -117,8 +124,10 @@ export const variantAttributeService = {
             }
           : undefined,
       },
+      omit,
       include: {
         options: {
+          omit,
           orderBy: {
             sortOrder: "asc",
           },
@@ -163,6 +172,7 @@ export const variantAttributeService = {
         orderBy: {
           [dateType]: "desc",
         },
+        omit,
         include: {
           _count: {
             select: {
@@ -192,7 +202,7 @@ export const variantAttributeService = {
       where: {
         id,
       },
-      include: detailInclude,
+      ...detailArgs,
     })
     if (!result) throw new AppError(404, "ไม่พบตัวเลือกสินค้านี้")
 
@@ -217,7 +227,7 @@ export const variantAttributeService = {
           type,
           updatedAt: nextUpdatedAt(current.updatedAt),
         },
-        include: detailInclude,
+        ...detailArgs,
       })
     })
 
@@ -230,6 +240,7 @@ export const variantAttributeService = {
       return tx.variantAttribute.update({
         where: { id },
         data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
+        omit,
       })
     })
   },
