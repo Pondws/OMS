@@ -79,7 +79,7 @@ export function ProductTagForm({ id }: { id?: string }) {
           )}
         </div>
 
-        <div className="flex flex-col gap-4 md:col-span-2">
+        <div className="flex min-w-0 flex-col gap-4 md:col-span-2">
           <Controller
             control={control}
             name="color"
