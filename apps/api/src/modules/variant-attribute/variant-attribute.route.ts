@@ -27,3 +27,8 @@ variantAttributeRouter.get(
   validate({ params: idParamsSchema }),
   variantAttributeController.getById,
 )
+variantAttributeRouter.put(
+  "/:id",
+  validate({ params: idParamsSchema, body: variantAttributeSchema.update }),
+  variantAttributeController.update,
+)

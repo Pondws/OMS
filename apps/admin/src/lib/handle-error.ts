@@ -1,4 +1,4 @@
-import { AxiosError } from "axios"
+import axios, { AxiosError } from "axios"
 
 const AUTH_ERROR_MESSAGE: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
@@ -12,6 +12,9 @@ const getAuthErrorMessage = (error: unknown) => {
   const code = (error.error as { code?: string } | null)?.code
   return code ? AUTH_ERROR_MESSAGE[code] : undefined
 }
+
+export const isConflictError = (error: unknown) =>
+  axios.isAxiosError(error) && error.response?.status === 409
 
 export const handleError = (
   error?: unknown,

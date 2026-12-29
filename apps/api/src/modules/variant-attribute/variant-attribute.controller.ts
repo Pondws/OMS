@@ -19,4 +19,8 @@ export const variantAttributeController = {
     const data = await variantAttributeService.getOptions(res.locals.query)
     res.json({ data })
   },
+  update: async (req: Request, res: Response) => {
+    const data = await variantAttributeService.update(res.locals.params.id, req.body)
+    res.json({ data })
+  },
 }
