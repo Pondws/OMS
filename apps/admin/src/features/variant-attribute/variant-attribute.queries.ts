@@ -1,4 +1,11 @@
-import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  mutationOptions,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import type { PaginationType } from "@/types/pagination-type"
@@ -37,10 +44,8 @@ export function useSaveVariantAttribute(id?: string) {
   })
 }
 
-export function useSetVariantAttributeStatus() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
+export const setVariantAttributeStatusMutation = (queryClient: QueryClient) =>
+  mutationOptions({
     mutationFn: ({ id, status }: { id: string; status: Status }) =>
       variantAttributeApi.updateStatus(id, status),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.all }),
@@ -48,12 +53,9 @@ export function useSetVariantAttributeStatus() {
       void queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
     },
   })
-}
 
-export function useDeleteVariantAttribute() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
+export const deleteVariantAttributeMutation = (queryClient: QueryClient) =>
+  mutationOptions({
     mutationFn: ({ id }: { id: string; detach: boolean }) => variantAttributeApi.deleteById(id),
     onSuccess: (_data, { id }) => {
       queryClient.removeQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.detail(id) })
@@ -64,4 +66,11 @@ export function useDeleteVariantAttribute() {
       void queryClient.invalidateQueries({ queryKey: VARIANT_ATTRIBUTE.queryKey.lists })
     },
   })
+
+export function useSetVariantAttributeStatus() {
+  return useMutation(setVariantAttributeStatusMutation(useQueryClient()))
+}
+
+export function useDeleteVariantAttribute() {
+  return useMutation(deleteVariantAttributeMutation(useQueryClient()))
 }

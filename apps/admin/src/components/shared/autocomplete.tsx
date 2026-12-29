@@ -20,6 +20,7 @@ import {
 import { InputGroupButton } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
 import { useDebounce } from "@/hooks/use-debounce"
+import { getAutocompleteEmptyText } from "@/lib/autocomplete-empty-text"
 
 export type AutocompleteOption<TData = unknown> = {
   value: string
@@ -182,7 +183,9 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         )}
 
         <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>{isLoading ? "กำลังค้นหา..." : emptyText}</ComboboxEmpty>
+          <ComboboxEmpty>
+            {getAutocompleteEmptyText({ isLoading, isError: query.isError, emptyText })}
+          </ComboboxEmpty>
 
           <ComboboxList>
             {(item: AutocompleteOption<TData>) => (
