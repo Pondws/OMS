@@ -14,6 +14,8 @@ const listItem = z.object({
   minPrice: z.string().nullable(),
   maxPrice: z.string().nullable(),
   totalStock: z.number(),
+  /** สต็อกของทุก SKU รวมที่ปิดขาย */
+  remainingStock: z.number(),
   updatedAt: z.iso.datetime(),
 })
 

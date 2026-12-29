@@ -36,4 +36,27 @@ describe("getDeleteDialogText", () => {
     const text = getDeleteDialogText(config, { ...item, status: "INACTIVE" }, true)
     expect(text.description).not.toContain("ปิดใช้งาน")
   })
+
+  describe("สินค้า", () => {
+    const product = defineModule("สินค้า", { key: "product", path: "/products" })
+    const cake = { name: "เค้กส้ม", status: "ACTIVE" as const, skuCount: 3, remainingStock: 1200 }
+
+    it("บอกจำนวน SKU กับสต็อกที่เหลือ และแนะนำให้ปิดขายแทน", () => {
+      expect(getDeleteDialogText(product, cake, false)).toEqual({
+        title: 'ลบ "เค้กส้ม" หรือไม่',
+        description:
+          "สินค้านี้มี 3 SKU และสต็อกเหลือ 1,200 ชิ้น ลบแล้วกู้คืนไม่ได้ ถ้าปิดขายแทน ข้อมูลและสต็อกจะยังอยู่ครบ",
+        deleteText: "ลบสินค้า",
+      })
+    })
+
+    it("ไม่มีสต็อกเหลือ และปิดขายอยู่แล้ว", () => {
+      const text = getDeleteDialogText(
+        product,
+        { ...cake, status: "INACTIVE", remainingStock: 0 },
+        false,
+      )
+      expect(text.description).toBe("สินค้านี้มี 3 SKU และไม่มีสต็อกเหลือ ลบแล้วกู้คืนไม่ได้")
+    })
+  })
 })

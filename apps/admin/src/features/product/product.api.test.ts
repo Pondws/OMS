@@ -14,6 +14,7 @@ const item = {
   minPrice: "690.00",
   maxPrice: "1040.00",
   totalStock: 5,
+  remainingStock: 8,
   updatedAt: "2026-01-02T00:00:00.123Z",
 }
 const withoutSku = { ...item, coverUrl: null, skuCount: 0, minPrice: null, maxPrice: null }
@@ -38,6 +39,7 @@ describe("productApi.getAll", () => {
   it.each([
     ["ราคาเป็นตัวเลข", { data: [{ ...item, minPrice: 690 }], meta }],
     ["ไม่มีสต็อก", { data: [{ ...item, totalStock: undefined }], meta }],
+    ["ไม่มีสต็อกที่เหลือ", { data: [{ ...item, remainingStock: undefined }], meta }],
     ["ไม่ใช่ JSON ของ API", "<html></html>"],
   ])("รูปแบบผิด (%s) เป็น error", async (_label, body) => {
     respond(body)

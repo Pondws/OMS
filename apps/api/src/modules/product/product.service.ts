@@ -4,6 +4,7 @@ import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
+import { UpdateStatus } from "../../shared/schemas/status"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { productInclude, toProductResponse } from "./product.detail"
@@ -200,5 +201,33 @@ export const productService = {
     })
 
     return toProductResponse(product)
+  },
+  updateStatus: async (id: string, { status }: UpdateStatus) => {
+    const product = await prisma.$transaction(async (tx) => {
+      const current = await lockProduct(tx, id)
+      if (status === "ACTIVE") {
+        const activeSkus = await tx.productSku.count({
+          where: { productId: current.id, deletedAt: null, status: "ACTIVE" },
+        })
+        if (!activeSkus) throw new AppError(409, "ต้องเปิดขาย SKU อย่างน้อย 1 รายการก่อน")
+      }
+
+      return tx.product.update({
+        where: { id: current.id },
+        data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
+        include: productInclude,
+      })
+    })
+
+    return toProductResponse(product)
+  },
+  delete: async (id: string) => {
+    await prisma.$transaction(async (tx) => {
+      const current = await lockProduct(tx, id)
+      await tx.product.update({
+        where: { id: current.id },
+        data: { deletedAt: new Date(), updatedAt: nextUpdatedAt(current.updatedAt) },
+      })
+    })
   },
 }

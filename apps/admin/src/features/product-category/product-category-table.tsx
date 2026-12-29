@@ -90,7 +90,11 @@ export function ProductCategoryTable() {
       />
 
       {item && dialogProps && (
-        <DeleteCategoryDialog item={item} dialogProps={dialogProps} remove={remove} />
+        <DeleteCategoryDialog
+          item={{ ...item, productCount: item.productCount ?? 0 }}
+          dialogProps={dialogProps}
+          remove={remove}
+        />
       )}
     </div>
   )

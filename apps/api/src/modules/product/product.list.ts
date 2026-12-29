@@ -48,5 +48,7 @@ export const toProductListItem = ({ skus, images, ...product }: ProductRow) => {
     minPrice: prices.length ? Prisma.Decimal.min(...prices).toFixed(2) : null,
     maxPrice: prices.length ? Prisma.Decimal.max(...prices).toFixed(2) : null,
     totalStock: counted.reduce((sum, s) => sum + s.stock, 0),
+    /** รวม SKU ที่ปิดขาย ใช้เตือนก่อนลบ */
+    remainingStock: skus.reduce((sum, s) => sum + s.stock, 0),
   }
 }
