@@ -3,7 +3,9 @@ import { AppError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
-import { ProductBody } from "./product.schema"
+import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { buildProductWhere, productListSelect, toProductListItem } from "./product.list"
+import { GetProducts, ProductBody } from "./product.schema"
 
 const productInclude = {
   category: { select: { id: true, name: true } },
@@ -89,6 +91,26 @@ export const assertReferences = async (body: ProductBody) => {
 }
 
 export const productService = {
+  getAll: async (query: GetProducts) => {
+    const { skip, take } = getPagination(query.page, query.limit)
+    const where = buildProductWhere(query)
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        select: productListSelect,
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        skip,
+        take,
+      }),
+      prisma.product.count({ where }),
+    ])
+
+    return {
+      data: products.map(toProductListItem),
+      meta: getPaginationMeta(query.page, query.limit, total),
+    }
+  },
   create: async (userId: string, body: ProductBody) => {
     await assertReferences(body)
 

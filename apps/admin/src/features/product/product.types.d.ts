@@ -1,6 +1,8 @@
 import { VariantAttributeType } from "@/features/variant-attribute"
 import { Status } from "@/types/status-type"
 
+import type { ListItemResponse } from "./product.response"
+
 export interface Image {
   id: string
   path: string
@@ -14,7 +16,18 @@ export interface ImageInput {
   alt: string | null
   sortOrder: number
 }
+
 export namespace ProductType {
+  export type ListItem = ListItemResponse
+
+  export interface ListParams {
+    page?: number
+    limit?: number
+    search?: string
+    categoryId?: string
+    status?: string
+  }
+
   export interface ProductDetail {
     id: string
     name: string

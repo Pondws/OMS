@@ -1,10 +1,15 @@
 import { apiClient } from "@/lib/api-client"
 
+import { productResponse as response } from "./product.response"
 import { ProductType } from "./product.types"
 
 const PREFIX_PRODUCT = "/products"
 
 export const productApi = {
+  getAll: async (params: ProductType.ListParams) => {
+    const res = await apiClient.get(PREFIX_PRODUCT, { params })
+    return response.list.parse(res.data)
+  },
   create: async (data: ProductType.ProductForm) => {
     const res = await apiClient.post(PREFIX_PRODUCT, data)
     return res.data.data

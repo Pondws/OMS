@@ -1,5 +1,13 @@
-import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
+// ไม่ผ่าน index ของ product เพราะโมดูลนั้น import โมดูลนี้อยู่ จะวนกัน
+import { PRODUCT } from "@/features/product/product.const"
 import type { PaginationType } from "@/types/pagination-type"
 
 import { inventoryApi } from "./inventory.api"
@@ -18,15 +26,22 @@ export const inventoryQueries = {
     }),
 }
 
+/** รายการสินค้าแสดงสต็อกรวมด้วย */
+export const invalidateStock = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all }),
+    queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.lists }),
+  ])
+
 export function useAdjustInventory() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: inventoryApi.adjust,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all }),
+    onSuccess: () => invalidateStock(queryClient),
     // API อาจปรับสต็อกไปแล้วแม้จะหมดเวลา ไม่รอโหลดเสร็จ เพื่อให้ข้อความ error ขึ้นทันที
     onError: () => {
-      void queryClient.invalidateQueries({ queryKey: INVENTORY.queryKey.all })
+      void invalidateStock(queryClient)
     },
   })
 }
