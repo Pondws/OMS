@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 import {
   buildImageGroups,
   buildSkus,
+  canSelectOption,
+  getRemovedSkus,
   mergeAttributes,
+  removeSkusTitle,
   toggleAllOptions,
   toggleOption,
   toggleShowImage,
@@ -26,6 +29,7 @@ const attribute = (
 ): ProductAttribute => ({
   attributeId,
   name: attributeId,
+  status: "ACTIVE",
   options: optionIds.map((id) => ({ id, name: NAMES[id] ?? id, colorHex: null })),
   selectedOptionIds,
   showImage,
@@ -94,48 +98,94 @@ describe("buildSkus", () => {
     expect(result.map((s) => s.stock)).toEqual([0, 2, 1, 3])
   })
 
-  it("เพิ่มตัวเลือก: คัดลอกราคาให้ทุกแถว แต่ส่งต่อ id และสต็อกให้แถวแรกแถวเดียว", () => {
-    const current = [
-      sku(["red"], {
-        id: "id-red",
-        price: "100",
-        compareAtPrice: "150",
-        weightGrams: 500,
-        status: "INACTIVE",
-        stock: 7,
-      }),
-    ]
-    const result = buildSkus([attribute("color", ["red"]), size], current)
-
+  it("เพิ่มคุณลักษณะ: คัดลอกราคาและการตั้งค่า แต่ id และสต็อกไม่ตามไป", () => {
     const template = {
       price: "100",
       compareAtPrice: "150",
       weightGrams: 500,
       status: "INACTIVE" as const,
     }
-    expect(result).toEqual([
-      sku(["red", "s"], { ...template, sku: "RED-S", id: "id-red", stock: 7 }),
+    const red = sku(["red"], { ...template, id: "id-red", stock: 7 })
+
+    expect(buildSkus([attribute("color", ["red"]), size], [red], [red])).toEqual([
+      sku(["red", "s"], { ...template, sku: "RED-S" }),
       sku(["red", "m"], { ...template, sku: "RED-M" }),
     ])
   })
 
-  it("เอาตัวเลือกออก: ใช้ราคา id และสต็อกจากแถวแรกที่เกี่ยวข้อง", () => {
+  it("เอาคุณลักษณะออก: คัดลอกราคาจากแถวแรกที่เกี่ยวข้อง แต่ id และสต็อกไม่ตามไป", () => {
     const current = [
       sku(["red", "s"], { id: "id-1", price: "100", stock: 1 }),
       sku(["red", "m"], { id: "id-2", price: "200", stock: 2 }),
       sku(["blue", "s"], { id: "id-3", price: "300", stock: 3 }),
     ]
-    const result = buildSkus([color], current)
+    expect(buildSkus([color], current, current)).toEqual([
+      sku(["red"], { sku: "RED", price: "100" }),
+      sku(["blue"], { sku: "BLUE", price: "300" }),
+    ])
+  })
 
-    expect(result).toEqual([
-      sku(["red"], { sku: "RED", id: "id-1", price: "100", stock: 1 }),
-      sku(["blue"], { sku: "BLUE", id: "id-3", price: "300", stock: 3 }),
+  it("เอาตัวเลือกออกแล้วติ๊กกลับ ได้แถวที่โหลดมาคืน ส่วนแถวอื่นเก็บค่าที่กำลังพิมพ์", () => {
+    const red = sku(["red"], { id: "id-red", sku: "MY-RED", price: "100", stock: 7 })
+    const blue = sku(["blue"], { id: "id-blue", sku: "MY-BLUE", price: "200", stock: 2 })
+    const saved = [red, blue]
+    const editedBlue = { ...blue, price: "222" }
+
+    const removed = buildSkus(
+      [attribute("color", ["red", "blue"], ["blue"])],
+      [{ ...red, price: "111" }, editedBlue],
+      saved,
+    )
+    expect(removed).toEqual([editedBlue])
+    expect(buildSkus([color], removed, saved)).toEqual([red, editedBlue])
+  })
+
+  it("เพิ่มคุณลักษณะแล้วเอาออกก่อนบันทึก ได้แถวที่โหลดมาคืน", () => {
+    const saved = [sku(["s", "red"], { id: "id-1", sku: "A", price: "100", stock: 3 })]
+    const small = attribute("size", ["s"])
+    const red = attribute("color", ["red"])
+    const added = buildSkus([small, red, attribute("flavor", ["vanilla"])], saved, saved)
+    expect(added[0].id).toBeUndefined()
+
+    expect(buildSkus([red, small], added, saved)).toEqual([
+      { ...saved[0], optionIds: ["red", "s"] },
+    ])
+  })
+
+  it("รหัสที่เสนอไม่ซ้ำกับแถวที่โหลดมา เพราะ API ไม่ให้ใช้รหัสของ SKU ที่ถูกลบ", () => {
+    const saved = [
+      sku(["old-s"], { id: "id-1", sku: "s" }),
+      sku(["old-m"], { id: "id-2", sku: "S-2" }),
+      sku(["old-l"], { id: "id-3", sku: "X".repeat(64) }),
+    ]
+    const next = attribute("size", ["s", "m", "x".repeat(80)])
+    expect(buildSkus([next], [], saved).map((s) => s.sku)).toEqual([
+      "S-3",
+      "M",
+      `${"X".repeat(62)}-2`,
     ])
   })
 
   it("เพิ่มค่าใหม่ในตัวเลือกเดิม: แถวเดิมไม่เปลี่ยน แถวใหม่ว่าง", () => {
     const red = sku(["red"], { id: "id-red", sku: "MY-RED", price: "100", stock: 7 })
     expect(buildSkus([color], [red])).toEqual([red, sku(["blue"], { sku: "BLUE" })])
+  })
+})
+
+describe("getRemovedSkus", () => {
+  const saved = [
+    sku(["red"], { id: "id-red", stock: 7 }),
+    sku(["blue"], { id: "id-blue", stock: 0 }),
+  ]
+
+  it("ได้เฉพาะ SKU เดิมที่ไม่อยู่ในฟอร์มแล้ว", () => {
+    expect(getRemovedSkus(saved, [{ ...saved[1], sku: "NEW" }, sku(["green"])])).toEqual([saved[0]])
+    expect(getRemovedSkus(saved, saved)).toEqual([])
+  })
+
+  it("หัวข้อกล่องยืนยันบอกจำนวนและสต็อกที่เหลือ", () => {
+    expect(removeSkusTitle(saved)).toBe("ลบ SKU 2 รายการ มีสต็อกเหลือรวม 7 ชิ้น")
+    expect(removeSkusTitle([saved[1]])).toBe("ลบ SKU 1 รายการ ไม่มีสต็อกเหลือ")
   })
 })
 
@@ -161,6 +211,21 @@ describe("buildImageGroups", () => {
     const result = buildImageGroups([withImage(size), withImage(color)], current)
     expect(result.find((g) => g.images.length > 0)?.optionIds).toEqual(["red", "s"])
     expect(result).toHaveLength(4)
+  })
+
+  it("เอาตัวเลือกออกแล้วติ๊กกลับ ได้รูปที่โหลดมาคืน", () => {
+    const red = { optionIds: ["red"], images: [] }
+    const blue = { optionIds: ["blue"], images: [image] }
+    expect(buildImageGroups([withImage(color)], [red], [red, blue])).toEqual([red, blue])
+  })
+})
+
+describe("canSelectOption", () => {
+  it("คุณลักษณะที่ปิดแล้วเลือกได้เฉพาะตัวเลือกที่สินค้าใช้อยู่", () => {
+    const saved = new Set(["red"])
+    const inactive = { ...color, status: "INACTIVE" as const }
+    expect(["red", "blue"].map((id) => canSelectOption(inactive, id, saved))).toEqual([true, false])
+    expect(["red", "blue"].map((id) => canSelectOption(color, id, saved))).toEqual([true, true])
   })
 })
 
@@ -200,6 +265,11 @@ describe("toggleAllOptions", () => {
     const cleared = attribute("color", ["red", "blue"], [])
     expect(toggleAllOptions([color, size], 0, false)).toEqual([cleared, size])
     expect(toggleAllOptions([cleared, size], 0, true)).toEqual([color, size])
+  })
+
+  it("เลือกทั้งหมดข้ามตัวเลือกที่เลือกไม่ได้", () => {
+    const [result] = toggleAllOptions([color], 0, true, (_attribute, id) => id === "blue")
+    expect(result.selectedOptionIds).toEqual(["blue"])
   })
 })
 

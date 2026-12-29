@@ -1,14 +1,6 @@
 import { Status } from "@/types/status-type"
 
-import type { ListItemResponse } from "./product.response"
-
-export interface Image {
-  id: string
-  path: string
-  url: string
-  alt: string | null
-  sortOrder: number
-}
+import type { ListItemResponse, ProductDetailResponse } from "./product.response"
 
 export interface ImageInput {
   path: string
@@ -27,41 +19,15 @@ export namespace ProductType {
     status?: string
   }
 
-  export interface ProductDetail {
-    id: string
-    name: string
-    slug: string
-    description: string | null
-    status: Status
-    category: { id: string; name: string }
-    tags: { id: string; name: string }[]
-    attributes: {
-      attributeId: string
-      name: string
-      status: Status
-      showImage: boolean
-      /** ทุกตัวเลือกของคุณลักษณะ ตัวที่สินค้าใช้ดูจาก skus[].optionIds */
-      options: { id: string; name: string; code: string | null; colorHex: string | null }[]
-    }[]
-    skus: {
-      id: string
-      sku: string
-      price: string
-      compareAtPrice: string | null
-      stock: number
-      weightGrams: number | null
-      status: Status
-      optionIds: string[]
-    }[]
-    images: Image[]
-    imageGroups: { id: string; optionIds: string[]; images: Image[] }[]
-  }
+  export type ProductDetail = ProductDetailResponse
 
   export interface ProductForm {
     name: string
     slug: string
     description: string | null
     status: Status
+    /** ส่งเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */
+    updatedAt?: string
     categoryId: string
     tagIds: string[]
     attributes: {
@@ -73,7 +39,8 @@ export namespace ProductType {
       sku: string
       price: string
       compareAtPrice: string | null
-      initialStock: number
+      /** ส่งเฉพาะ SKU ใหม่ สต็อกของ SKU เดิมแก้ที่หน้าสต็อก */
+      initialStock?: number
       weightGrams: number | null
       status: Status
       optionIds: string[]

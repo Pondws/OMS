@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef } from "react"
+import { useEffect, useId } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner"
 
 import { CardBody } from "@/components/shared/card-body"
+import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
@@ -278,36 +279,6 @@ function OptionRow({
         </div>
       </div>
     </li>
-  )
-}
-
-type ConflictNoticeProps = {
-  message: string
-  isLoading: boolean
-  onReload: () => void
-}
-
-function ConflictNotice({ message, isLoading, onReload }: ConflictNoticeProps) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  // บนมือถือปุ่มบันทึกอยู่ล่างจอ ถ้าไม่ย้ายโฟกัสมาจะไม่เห็นว่าบันทึกไม่สำเร็จ
-  useEffect(() => ref.current?.focus(), [])
-
-  return (
-    <div
-      ref={ref}
-      role="alert"
-      tabIndex={-1}
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive bg-destructive-soft p-4 outline-none"
-    >
-      <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm">
-        <p className="font-semibold text-destructive">{message}</p>
-        <p>สิ่งที่กรอกไว้ยังอยู่ แต่จะถูกแทนที่ถ้าโหลดข้อมูลล่าสุด</p>
-      </div>
-      <Button type="button" variant="outline" disabled={isLoading} onClick={onReload}>
-        {isLoading ? "กำลังโหลด..." : "โหลดข้อมูลล่าสุด"}
-      </Button>
-    </div>
   )
 }
 

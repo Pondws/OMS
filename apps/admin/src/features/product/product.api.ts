@@ -16,7 +16,7 @@ export const productApi = {
   },
   getById: async (id: string) => {
     const res = await apiClient.get(`${PREFIX_PRODUCT}/${id}`)
-    return res.data.data
+    return response.detail.parse(res.data).data
   },
   update: async (id: string, data: ProductType.ProductForm) => {
     const res = await apiClient.put(`${PREFIX_PRODUCT}/${id}`, data)

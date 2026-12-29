@@ -8,18 +8,22 @@ import {
 } from "react-hook-form"
 
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
+import { NewTabLink } from "@/components/shared/new-tab-link"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { INVENTORY } from "@/features/inventory"
 
 import type { ProductAttribute, ProductFormValues } from "./product.schema"
 
-export type SkuField = FieldArrayWithId<ProductFormValues, "skus", "id">
+export type SkuField = FieldArrayWithId<ProductFormValues, "skus", "key">
 
 type SkuColumnsParams = {
   control: Control<ProductFormValues>
   register: UseFormRegister<ProductFormValues>
   errors: FieldErrors<ProductFormValues>
   attributes: ProductAttribute[]
+  /** สต็อกล่าสุดของ SKU เดิม เพราะค่าในฟอร์มเก่าได้ถ้าเพิ่งปรับสต็อกในอีกแท็บ */
+  stockOf: Map<string, number>
   disabled?: boolean
 }
 
@@ -28,6 +32,7 @@ export function skuColumns({
   register,
   errors,
   attributes,
+  stockOf,
   disabled,
 }: SkuColumnsParams): ColumnDef<DataTableFeatures, SkuField>[] {
   // id ของค่าตัวเลือก → ชื่อ ใช้แสดงคอลัมน์ตัวเลือก
@@ -122,21 +127,32 @@ export function skuColumns({
     {
       id: "stock",
       header: "สต็อก",
-      cell: ({ row }) => (
-        <div>
-          <Input
-            type="number"
-            min={0}
-            step={1}
-            className="w-24 text-right tabular-nums"
-            disabled={disabled}
-            aria-label={`สต็อก แถว ${row.index + 1}`}
-            aria-invalid={!!errors.skus?.[row.index]?.stock}
-            {...register(`skus.${row.index}.stock`, { valueAsNumber: true })}
-          />
-          {error(errors.skus?.[row.index]?.stock?.message)}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const { id, stock } = row.original
+        if (id) {
+          return (
+            <div className="flex w-24 flex-col items-end gap-0.5">
+              <span className="tabular-nums">{(stockOf.get(id) ?? stock).toLocaleString()}</span>
+              <NewTabLink href={INVENTORY.path()}>ปรับสต็อก</NewTabLink>
+            </div>
+          )
+        }
+        return (
+          <div>
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              className="w-24 text-right tabular-nums"
+              disabled={disabled}
+              aria-label={`สต็อกเริ่มต้น แถว ${row.index + 1}`}
+              aria-invalid={!!errors.skus?.[row.index]?.stock}
+              {...register(`skus.${row.index}.stock`, { valueAsNumber: true })}
+            />
+            {error(errors.skus?.[row.index]?.stock?.message)}
+          </div>
+        )
+      },
     },
     {
       id: "weightGrams",

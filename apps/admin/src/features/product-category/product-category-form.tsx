@@ -10,6 +10,7 @@ import { ImageUpload } from "@/components/shared/image-upload"
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 import { handleError } from "@/lib/handle-error"
+import { slugFromName } from "@/lib/slug-from-name"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
 import { productCategoryApi } from "./product-category.api"
@@ -24,7 +25,6 @@ import {
   productCategoryFormSchema,
   type ProductCategoryFormValues,
 } from "./product-category.schema"
-import { slugFromName } from "./product-category.slug"
 
 const defaultValues: ProductCategoryFormValues = {
   name: "",

@@ -15,6 +15,7 @@ export const MAX_SKUS = 200
 export const MAX_TAGS = 50
 export const MAX_SELECTED_OPTIONS = 50
 export const MAX_SEARCH_LENGTH = 200
+export const MAX_SKU_LENGTH = 64
 
 export const SALE_STATUS_FILTER = [
   { label: "ทุกสถานะ", value: "" },
@@ -25,6 +26,7 @@ export const SALE_STATUS_FILTER = [
 export const DEFAULT_VALUES: ProductFormValues = {
   name: "",
   slug: "",
+  slugEdited: false,
   description: "",
   status: "ACTIVE",
   category: null,

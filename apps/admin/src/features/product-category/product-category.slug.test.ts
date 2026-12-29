@@ -1,8 +1,9 @@
 import { createFormControl } from "react-hook-form"
 import { describe, expect, it } from "vitest"
 
+import { slugFromName } from "@/lib/slug-from-name"
+
 import type { ProductCategoryFormValues } from "./product-category.schema"
-import { slugFromName } from "./product-category.slug"
 
 const createForm = () => {
   const form = createFormControl<ProductCategoryFormValues>({
