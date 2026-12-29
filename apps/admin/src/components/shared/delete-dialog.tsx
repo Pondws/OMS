@@ -30,8 +30,8 @@ export type DeleteDialogProps = {
   onClose: () => void
   /** ช่องที่ต้องกรอกก่อนลบ */
   children?: ReactNode
-  /** element ที่ได้โฟกัสเมื่อปิดกล่อง */
-  getReturnFocus: () => HTMLElement | null
+  /** element ที่ได้โฟกัสเมื่อปิดกล่อง `null` = ปุ่มที่เปิดกล่อง `false` = ไม่ย้ายโฟกัส */
+  getReturnFocus: () => HTMLElement | null | false
 }
 
 export function DeleteDialog({

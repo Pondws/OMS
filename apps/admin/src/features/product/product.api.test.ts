@@ -44,3 +44,61 @@ describe("productApi.getAll", () => {
     await expect(productApi.getAll({})).rejects.toThrow()
   })
 })
+
+describe("productApi.getById", () => {
+  const image = {
+    id: "i",
+    path: "products/a.webp",
+    url: "https://x.test/a",
+    alt: null,
+    sortOrder: 0,
+  }
+  const detail = {
+    id: "a",
+    name: "เค้กส้ม",
+    slug: "orange-cake",
+    description: null,
+    status: "ACTIVE",
+    updatedAt: "2026-01-02T00:00:00.123Z",
+    category: { id: "c", name: "เค้ก" },
+    tags: [{ id: "t", name: "ขายดี" }],
+    attributes: [
+      {
+        attributeId: "size",
+        name: "ขนาด",
+        status: "INACTIVE",
+        showImage: true,
+        options: [{ id: "s", name: "S", code: null, colorHex: null }],
+      },
+    ],
+    skus: [
+      {
+        id: "k",
+        sku: "S",
+        price: "690",
+        compareAtPrice: null,
+        stock: 3,
+        weightGrams: null,
+        status: "ACTIVE",
+        optionIds: ["s"],
+      },
+    ],
+    images: [image],
+    imageGroups: [{ id: "g", optionIds: ["s"], images: [{ ...image, id: "j" }] }],
+  }
+
+  it("คืนข้อมูลเมื่อรูปแบบถูก", async () => {
+    const get = respond({ data: detail })
+    await expect(productApi.getById("a")).resolves.toStrictEqual(detail)
+    expect(get).toHaveBeenCalledWith("/products/a")
+  })
+
+  it.each([
+    ["ไม่มี updatedAt", { ...detail, updatedAt: undefined }],
+    ["SKU ไม่มีสต็อก", { ...detail, skus: [{ ...detail.skus[0], stock: undefined }] }],
+    ["ไม่มีกลุ่มรูป", { ...detail, imageGroups: undefined }],
+  ])("รูปแบบผิด (%s) เป็น error", async (_label, data) => {
+    respond({ data })
+    await expect(productApi.getById("a")).rejects.toThrow()
+  })
+})

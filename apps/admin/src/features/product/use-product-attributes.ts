@@ -5,27 +5,46 @@ import type { AutocompleteOption } from "@/components/shared/autocomplete"
 import {
   buildImageGroups,
   buildSkus,
+  canSelectOption,
   mergeAttributes,
   toggleAllOptions,
   toggleOption,
   toggleShowImage,
 } from "./product-sku"
-import type { ProductAttribute, ProductFormValues, VariantAttributeOption } from "./product.schema"
+import type {
+  ImageGroup,
+  ProductAttribute,
+  ProductFormValues,
+  SkuRow,
+  VariantAttributeOption,
+} from "./product.schema"
 
-type Form = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue">
+type Params = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue"> & {
+  /** SKU และกลุ่มรูปที่โหลดมา ใช้คืนค่าเมื่อเอาตัวเลือกออกแล้วติ๊กกลับ */
+  savedSkus: SkuRow[]
+  savedImageGroups: ImageGroup[]
+}
 
 /** แก้ตัวเลือกของสินค้า โดยอัปเดต SKU และกลุ่มรูปให้ตรงกันทุกครั้ง */
-export function useProductAttributes({ getValues, setValue }: Form) {
+export function useProductAttributes({ getValues, setValue, savedSkus, savedImageGroups }: Params) {
+  const savedOptionIds = new Set(savedSkus.flatMap((s) => s.optionIds))
+  const canSelect = (attribute: ProductAttribute, optionId: string) =>
+    canSelectOption(attribute, optionId, savedOptionIds)
+
   const setAttributes = (next: ProductAttribute[]) =>
     setValue("attributes", next, { shouldDirty: true, shouldValidate: true })
 
   const applyAttributes = (next: ProductAttribute[]) => {
     setAttributes(next)
-    setValue("skus", buildSkus(next, getValues("skus")), { shouldDirty: true })
-    setValue("imageGroups", buildImageGroups(next, getValues("imageGroups")), { shouldDirty: true })
+    setValue("skus", buildSkus(next, getValues("skus"), savedSkus), { shouldDirty: true })
+    setValue("imageGroups", buildImageGroups(next, getValues("imageGroups"), savedImageGroups), {
+      shouldDirty: true,
+    })
   }
 
   return {
+    canSelect,
+
     changeAttributes: (selected: AutocompleteOption<VariantAttributeOption>[]) =>
       applyAttributes(mergeAttributes(selected, getValues("attributes"))),
 
@@ -36,7 +55,7 @@ export function useProductAttributes({ getValues, setValue }: Form) {
       applyAttributes(toggleOption(getValues("attributes"), index, optionId)),
 
     toggleAllValues: (index: number, selectAll: boolean) =>
-      applyAttributes(toggleAllOptions(getValues("attributes"), index, selectAll)),
+      applyAttributes(toggleAllOptions(getValues("attributes"), index, selectAll, canSelect)),
 
     toggleImageAttribute: (index: number) => {
       // ถ้าอัปโหลดรูปตามตัวเลือกไว้แล้ว ให้ถามยืนยันก่อน เพราะรูปจะหายทั้งหมด

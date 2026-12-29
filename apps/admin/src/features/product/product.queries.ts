@@ -13,7 +13,6 @@ import { VARIANT_ATTRIBUTE } from "@/features/variant-attribute"
 
 import { productApi } from "./product.api"
 import { PRODUCT } from "./product.const"
-import { toFormValues } from "./product.mapper"
 import type { ProductType } from "./product.types"
 
 export const productQueries = {
@@ -25,7 +24,7 @@ export const productQueries = {
   detail: (id?: string) =>
     queryOptions({
       queryKey: PRODUCT.queryKey.detail(id ?? ""),
-      queryFn: id ? async () => toFormValues(await productApi.getById(id)) : skipToken,
+      queryFn: id ? () => productApi.getById(id) : skipToken,
     }),
 }
 
@@ -53,7 +52,7 @@ export function useSaveProduct(id?: string) {
         queryClient.invalidateQueries({ queryKey: PRODUCT.queryKey.all }),
         invalidateProductLists(queryClient),
       ]),
-    // API อาจบันทึกไปแล้วแม้จะหมดเวลา
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา ไม่ล้าง detail เพราะค่าที่กรอกในฟอร์มยังต้องอยู่
     onError: () => {
       void invalidateProductLists(queryClient)
     },

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
 export type ImageUploadValue = {
   /** Image src — an uploaded URL or a `blob:` preview of a picked file. Must be unique. */
   url: string
-  alt?: string
+  alt?: string | null
 }
 
 export type ImageUploadProps = {

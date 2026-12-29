@@ -8,6 +8,7 @@ import {
   MAX_ATTRIBUTES,
   MAX_IMAGES,
   MAX_SELECTED_OPTIONS,
+  MAX_SKU_LENGTH,
   MAX_SKUS,
   MAX_TAGS,
 } from "./product.const"
@@ -30,6 +31,7 @@ const productAttributeSchema = z
   .object({
     attributeId: z.string(),
     name: z.string(),
+    status: z.enum(["ACTIVE", "INACTIVE"]),
     options: z.array(variantOptionSchema),
     selectedOptionIds: z
       .array(z.string())
@@ -54,6 +56,8 @@ const productAttributeSchema = z
 export const imageSchema = z.object({
   path: z.string().min(1),
   url: z.string(),
+  /** หน้าจอยังแก้ไม่ได้ เก็บไว้ส่งค่าเดิมกลับไป */
+  alt: z.string().nullable().optional(),
 })
 
 export const imageGroupSchema = z.object({
@@ -63,9 +67,13 @@ export const imageGroupSchema = z.object({
 
 const skuSchema = z
   .object({
+    /** ไม่มี = SKU ที่ยังไม่ได้บันทึก */
     id: z.string().optional(),
     optionIds: z.array(z.string()),
-    sku: requiredTextSchema("กรอกรหัส SKU").max(64, "รหัสยาวได้ไม่เกิน 64 ตัวอักษร"),
+    sku: requiredTextSchema("กรอกรหัส SKU").max(
+      MAX_SKU_LENGTH,
+      `รหัสยาวได้ไม่เกิน ${MAX_SKU_LENGTH} ตัวอักษร`,
+    ),
     price: moneySchema,
     compareAtPrice: z.union([z.literal(""), moneySchema]),
     stock: z
@@ -85,12 +93,16 @@ export const productSchema = z
   .object({
     name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200, "ชื่อยาวได้ไม่เกิน 200 ตัวอักษร"),
     slug: slugSchema,
+    /** ผู้ใช้แก้ slug เองแล้ว ไม่ส่งไป API */
+    slugEdited: z.boolean(),
+    /** มีเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */
+    updatedAt: z.string().optional(),
     description: multilineTextSchema().max(5000, "รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     category: optionSchema.nullable().refine((c): boolean => c !== null, "กรุณาเลือกหมวดหมู่สินค้า"),
     tags: z.array(optionSchema).max(MAX_TAGS, `เลือกได้ไม่เกิน ${MAX_TAGS} แท็ก`),
     images: z
-      .array(z.object({ url: z.string(), path: z.string() }))
+      .array(imageSchema)
       .min(1, "ต้องมีรูปอย่างน้อย 1 รูป")
       .max(MAX_IMAGES, `อัปโหลดได้ไม่เกิน ${MAX_IMAGES} รูป`),
     attributes: z

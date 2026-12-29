@@ -1,3 +1,4 @@
+import { MAX_SKU_LENGTH } from "./product.const"
 import type { ImageGroup, ProductAttribute, SkuRow, VariantAttributeOption } from "./product.schema"
 
 /** ชุดค่าสองชุดเหมือนกันไหม โดยไม่สนลำดับ */
@@ -14,87 +15,92 @@ const cartesian = (attributes: ProductAttribute[]) =>
     [[]],
   )
 
-/** กลุ่มรูป = ทุกชุดค่าของตัวเลือกที่ติ๊ก "ใช้รูปตามตัวเลือกนี้" กลุ่มที่มีอยู่แล้วใช้รูปเดิมต่อ */
+/**
+ * กลุ่มรูป = ทุกชุดค่าของตัวเลือกที่ติ๊ก "ใช้รูปตามตัวเลือกนี้" กลุ่มที่มีอยู่แล้วใช้รูปเดิมต่อ
+ * @param saved กลุ่มที่โหลดมา ใช้คืนรูปเมื่อเอาตัวเลือกออกแล้วติ๊กกลับ
+ */
 export function buildImageGroups(
   attributes: ProductAttribute[],
   current: ImageGroup[],
+  saved: ImageGroup[] = [],
 ): ImageGroup[] {
   const imageAttributes = attributes.filter((o) => o.showImage && o.selectedOptionIds.length > 0)
   if (imageAttributes.length === 0) return []
 
   return cartesian(imageAttributes).map((optionIds) => {
-    const existing = current.find((g) => sameIds(g.optionIds, optionIds))
+    const isSame = (g: ImageGroup) => sameIds(g.optionIds, optionIds)
+    const existing = current.find(isSame) ?? saved.find(isSame)
     return existing ?? { optionIds, images: [] }
   })
 }
 
+/** @param taken รหัสตัวพิมพ์ใหญ่ที่ใช้ไม่ได้ */
+const suggestCode = (names: string[], taken: Set<string>) => {
+  const base = names.join("-").replace(/\s+/g, "-").toUpperCase().slice(0, MAX_SKU_LENGTH)
+  let code = base
+  for (let n = 2; taken.has(code); n++) {
+    const suffix = `-${n}`
+    code = base.slice(0, MAX_SKU_LENGTH - suffix.length) + suffix
+  }
+  return code
+}
+
 /**
  * สร้าง SKU ทุกชุดจากค่าที่เลือก
- * - ชุดค่าตรงกับแถวเดิมพอดี → ใช้แถวเดิม
- * - เพิ่มหรือเอาตัวเลือกออก → คัดลอกราคาและการตั้งค่าจากแถวเดิมที่เกี่ยวข้อง
+ * - ชุดค่าตรงกับแถวในฟอร์มหรือแถวที่โหลดมา → ใช้แถวนั้น
+ * - ชุดใหม่ → คัดลอกแค่ราคาและการตั้งค่าจากแถวที่เกี่ยวข้อง
+ *   เพราะตัวเลือกของ SKU ที่มีประวัติสต็อกแล้วต้องไม่เปลี่ยนความหมาย
+ * @param saved SKU ที่โหลดมา รหัสของแถวเหล่านี้ให้แถวใหม่ใช้ไม่ได้แม้จะถูกเอาออก
  */
-export function buildSkus(attributes: ProductAttribute[], current: SkuRow[]): SkuRow[] {
+export function buildSkus(
+  attributes: ProductAttribute[],
+  current: SkuRow[],
+  saved: SkuRow[] = [],
+): SkuRow[] {
   const active = attributes.filter((o) => o.selectedOptionIds.length > 0)
-
-  const combos = active.reduce<{ id: string; name: string }[][]>(
-    (acc, o) => {
-      const values = o.options.filter((v) => o.selectedOptionIds.includes(v.id))
-      return acc.flatMap((combo) => values.map((v) => [...combo, v]))
-    },
-    [[]],
-  )
+  const nameOf = new Map(active.flatMap((o) => o.options.map((v) => [v.id, v.name] as const)))
+  const taken = new Set(saved.map((s) => s.sku.toUpperCase()))
 
   // เรียง id ก่อนต่อกัน เพื่อให้สลับลำดับตัวเลือกแล้วยังจับคู่ SKU เดิมได้
   const toKey = (ids: string[]) => [...ids].sort().join("|")
-  const byKey = new Map(current.map((s) => [toKey(s.optionIds), s]))
-  const claimed = new Set<SkuRow>() // SKU เดิมที่ถูกส่งต่อ id ไปแล้ว
+  const byKey = new Map([...saved, ...current].map((s) => [toKey(s.optionIds), s]))
 
-  const exact = combos.map((combo) => {
-    const found = byKey.get(toKey(combo.map((v) => v.id)))
-    if (found) claimed.add(found)
-    return found
-  })
+  return cartesian(active).map((optionIds) => {
+    const existing = byKey.get(toKey(optionIds))
+    if (existing) return { ...existing, optionIds }
 
-  return combos.map((combo, i) => {
-    const optionIds = combo.map((v) => v.id)
-    if (exact[i]) return { ...exact[i], optionIds }
+    // ชุดใหม่ครอบชุดเดิม (เพิ่มคุณลักษณะ) หรือชุดเดิมครอบชุดใหม่ (เอาคุณลักษณะออก)
+    const related = current.find(
+      (s) =>
+        s.optionIds.every((id) => optionIds.includes(id)) ||
+        optionIds.every((id) => s.optionIds.includes(id)),
+    )
 
-    const base: SkuRow = {
+    return {
       optionIds,
-      sku: combo
-        .map((v) => v.name)
-        .join("-")
-        .replace(/\s+/g, "-")
-        .toUpperCase()
-        .slice(0, 64),
-      price: "",
-      compareAtPrice: "",
+      sku: suggestCode(
+        optionIds.map((id) => nameOf.get(id) ?? ""),
+        taken,
+      ),
+      price: related?.price ?? "",
+      compareAtPrice: related?.compareAtPrice ?? "",
       stock: 0,
-      weightGrams: null,
-      status: "ACTIVE",
+      weightGrams: related?.weightGrams ?? null,
+      status: related?.status ?? "ACTIVE",
     }
-
-    // SKU เดิมที่เกี่ยวข้อง: ชุดใหม่ครอบชุดเดิม (เพิ่มตัวเลือก) หรือชุดเดิมครอบชุดใหม่ (ลบตัวเลือก)
-    const isRelated = (s: SkuRow) =>
-      s.optionIds.every((id) => optionIds.includes(id)) ||
-      optionIds.every((id) => s.optionIds.includes(id))
-    const related = current.find((s) => isRelated(s) && !claimed.has(s)) ?? current.find(isRelated)
-    if (!related) return base
-
-    const template = {
-      price: related.price,
-      compareAtPrice: related.compareAtPrice,
-      weightGrams: related.weightGrams,
-      status: related.status,
-    }
-
-    // SKU เดิมถูกส่งต่อไปแล้ว: คัดลอกแค่ราคาและการตั้งค่า
-    if (claimed.has(related)) return { ...base, ...template }
-
-    // ส่งต่อ id และสต็อกให้ชุดแรกที่เกี่ยวข้อง
-    claimed.add(related)
-    return { ...base, ...template, ...(related.id && { id: related.id }), stock: related.stock }
   })
+}
+
+/** SKU ที่โหลดมาแต่ไม่อยู่ในฟอร์มแล้ว จะถูกลบเมื่อบันทึก */
+export const getRemovedSkus = (saved: SkuRow[], current: SkuRow[]) => {
+  const kept = new Set(current.map((s) => s.id))
+  return saved.filter((s) => !kept.has(s.id))
+}
+
+export const removeSkusTitle = (skus: Pick<SkuRow, "stock">[]) => {
+  const stock = skus.reduce((sum, s) => sum + s.stock, 0)
+  const left = stock > 0 ? `มีสต็อกเหลือรวม ${stock.toLocaleString()} ชิ้น` : "ไม่มีสต็อกเหลือ"
+  return `ลบ SKU ${skus.length.toLocaleString()} รายการ ${left}`
 }
 
 type SelectedAttribute = {
@@ -113,11 +119,19 @@ export const mergeAttributes = (
       current.find((o) => o.attributeId === s.value) ?? {
         attributeId: s.value,
         name: s.label,
+        status: "ACTIVE",
         options: s.data?.options ?? [],
         selectedOptionIds: [],
         showImage: false,
       },
   )
+
+/** คุณลักษณะที่ปิดใช้งานแล้ว ใช้ตัวเลือกเดิมของสินค้าต่อได้ แต่เพิ่มตัวเลือกไม่ได้ */
+export const canSelectOption = (
+  attribute: ProductAttribute,
+  optionId: string,
+  savedOptionIds: Set<string>,
+) => attribute.status === "ACTIVE" || savedOptionIds.has(optionId)
 
 export const toggleOption = (attributes: ProductAttribute[], index: number, optionId: string) =>
   attributes.map((o, i) => {
@@ -136,10 +150,13 @@ export const toggleAllOptions = (
   attributes: ProductAttribute[],
   index: number,
   selectAll: boolean,
+  canSelect: (attribute: ProductAttribute, optionId: string) => boolean = () => true,
 ) =>
-  attributes.map((o, i) =>
-    i === index ? { ...o, selectedOptionIds: selectAll ? o.options.map((x) => x.id) : [] } : o,
-  )
+  attributes.map((o, i) => {
+    if (i !== index) return o
+    const ids = o.options.map((x) => x.id).filter((id) => canSelect(o, id))
+    return { ...o, selectedOptionIds: selectAll ? ids : [] }
+  })
 
 export const toggleShowImage = (attributes: ProductAttribute[], index: number) =>
   attributes.map((o, i) => (i === index ? { ...o, showImage: !o.showImage } : o))

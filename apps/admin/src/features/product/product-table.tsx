@@ -41,6 +41,7 @@ export function ProductTable() {
         columns={productListColumns}
         {...tableProps}
         getRowId={(row) => row.id}
+        onRowClick={(row) => router.push(PRODUCT.path.edit(row.id))}
         emptyTitle={`ยังไม่มี${PRODUCT.name}`}
         emptyAction={
           <Button variant="outline" onClick={() => router.push(PRODUCT.path.create)}>
