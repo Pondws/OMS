@@ -192,7 +192,8 @@ export const productCategoryService = {
   },
   update: async (id: string, payload: UpdateProductCategory) => {
     const { parentId } = payload
-    if (parentId === id) throw new AppError(400, "หมวดหลักต้องไม่ใช่ตัวเอง", "parentId")
+    // id จาก path เป็นตัวพิมพ์ใหญ่ได้ ส่วน parentId ถูกแปลงเป็นตัวเล็กแล้ว
+    if (parentId === id.toLowerCase()) throw new AppError(400, "หมวดหลักต้องไม่ใช่ตัวเอง", "parentId")
 
     const result = await prisma.$transaction(async (tx) => {
       await lockCategories(tx, parentId ? [id, parentId] : [id])

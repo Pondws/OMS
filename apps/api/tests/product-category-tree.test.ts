@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { login, prisma, productBody, resetShop } from "./helpers/db"
+import { imagePath, login, prisma, productBody, resetShop } from "./helpers/db"
 
 const PATH = "/api/v1/product-categories"
 const ROUNDS = 8
@@ -92,9 +92,14 @@ describe("มีหมวดได้ 2 ชั้น", () => {
 
   it("เป็นหมวดย่อยของตัวเองตอบ 400", async () => {
     const id = await add("เค้ก")
-    for (const parentId of [id, id.toUpperCase()]) {
-      const res = await put(id, { parentId }).expect(400)
-      expect(res.body.message).toBe("หมวดหลักต้องไม่ใช่ตัวเอง")
+    const message = "หมวดหลักต้องไม่ใช่ตัวเอง"
+    for (const [pathId, parentId] of [
+      [id, id],
+      [id, id.toUpperCase()],
+      [id.toUpperCase(), id],
+    ]) {
+      const res = await put(pathId, { parentId }).expect(400)
+      expect(res.body).toEqual({ message, errors: [{ field: "parentId", message }] })
     }
   })
 
@@ -348,6 +353,13 @@ describe("คำขอพร้อมกัน", () => {
   }
   const statuses = async (requests: PromiseLike<{ status: number }>[]) =>
     (await Promise.all(requests)).map(({ status }) => status).sort()
+  const expectDistinctPositions = async () => {
+    const groups = await prisma.productCategory.groupBy({
+      by: ["parentId", "sortOrder"],
+      _count: true,
+    })
+    expect(groups.filter(({ _count }) => _count > 1)).toEqual([])
+  }
 
   it("สองหมวดย้ายไปอยู่ใต้กัน สำเร็จแค่คำขอเดียว", async () => {
     await repeat(async (round) => {
@@ -381,6 +393,40 @@ describe("คำขอพร้อมกัน", () => {
     })
   })
 
+  it("สร้างสินค้าในหมวดที่กำลังย้าย เปลี่ยนหมวดหลัก หรือลบ ไม่ล็อกค้างและลำดับไม่ซ้ำ", async () => {
+    const [m1, m2] = [await add("m1"), await add("m2")]
+    await add("ย่อยเดิม", m1)
+    const createProduct = (categoryId: string) => {
+      const code = randomUUID()
+      return agent.post("/api/v1/products").send(
+        productBody(categoryId, {
+          slug: code,
+          skus: [{ sku: code, price: "350.00", initialStock: 1 }],
+          images: [{ path: imagePath(), sortOrder: 0 }],
+        }),
+      )
+    }
+
+    await repeat(async (round) => {
+      const sub = await add(`s${round}`, m1)
+      // สลับรอบที่ไม่ลบ เพื่อให้รู้ว่าการย้ายอย่างเดียวไม่ทำให้สร้างสินค้าไม่สำเร็จ
+      const isDeleting = round % 2 === 1
+      const [products, categories, removed] = await Promise.all([
+        statuses([createProduct(sub), createProduct(sub), createProduct(sub)]),
+        statuses([move(sub, "UP"), move(m1, "DOWN"), put(sub, { parentId: m2 })]),
+        isDeleting ? statuses([agent.delete(`${PATH}/${sub}`)]) : [],
+      ])
+
+      for (const status of categories) expect(status).toBeOneOf(isDeleting ? [200, 404] : [200])
+      for (const status of removed) expect(status).toBeOneOf([204, 409])
+      // 500 ยอมรับเฉพาะเมื่อหมวดถูกลบไประหว่างสร้าง ดู docs/known-issues.md
+      const allowed = removed[0] === 204 ? [201, 400, 500] : [201]
+      for (const status of products) expect(status).toBeOneOf(allowed)
+      await expectDistinctPositions()
+    })
+    expect(await countThirdLevel()).toBe(0)
+  })
+
   it("สร้าง ย้ายลำดับ เปลี่ยนหมวดหลัก และลบพร้อมกัน ลำดับไม่ซ้ำและไม่มีใครค้าง", async () => {
     const mains = [await add("m1"), await add("m2"), await add("m3"), await add("m4")]
     const [m1, m2, m3, m4] = mains
@@ -398,12 +444,7 @@ describe("คำขอพร้อมกัน", () => {
         agent.delete(`${PATH}/${sub}`),
       ])
       for (const status of result) expect(status).toBeOneOf([200, 201, 204, 404])
-
-      const groups = await prisma.productCategory.groupBy({
-        by: ["parentId", "sortOrder"],
-        _count: true,
-      })
-      expect(groups.filter(({ _count }) => _count > 1)).toEqual([])
+      await expectDistinctPositions()
     })
     expect(await countThirdLevel()).toBe(0)
   })
