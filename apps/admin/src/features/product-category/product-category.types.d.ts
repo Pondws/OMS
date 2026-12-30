@@ -26,9 +26,7 @@ export namespace ProductCategoryType {
     slug: string | null
     status: Status
     image: Image | null
-    /** null คือเป็นหมวดหลัก */
     parent: { id: string; name: string } | null
-    /** จำนวนหมวดย่อย */
     childCount: number
     createdAt: string
     updatedAt: string

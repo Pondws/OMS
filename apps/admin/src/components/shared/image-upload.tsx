@@ -50,7 +50,6 @@ export type ImageUploadProps = {
   uploading?: boolean
   label?: React.ReactNode
   placeholder?: React.ReactNode
-  /** Text under the field, like Input. Turns red when `error`. */
   helperText?: React.ReactNode
   error?: boolean
   uploadingLabel?: React.ReactNode
@@ -58,7 +57,6 @@ export type ImageUploadProps = {
   hint?: React.ReactNode
   /** Badge on the first image in `multiple` mode, e.g. "Cover". */
   primaryBadge?: React.ReactNode
-  /** Size classes for every square tile. Default "size-32". */
   tileClassName?: string
   id?: string
   className?: string
@@ -107,7 +105,6 @@ type Activator = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   ref: (el: HTMLElement | null) => void
 }
 
-/** A tile that can be dragged by its activator (the image button). */
 function SortableTile({
   id,
   disabled,

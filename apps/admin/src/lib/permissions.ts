@@ -32,7 +32,6 @@ export const hasPermission = (
   !!permissions &&
   PERMISSION_LEVELS.indexOf(permissions[feature]) >= PERMISSION_LEVELS.indexOf(required)
 
-/** สิทธิ์ขั้นต่ำที่ต้องมีเพื่อเปิดหน้านี้ */
 export function getPageAccess(pathname: string) {
   const pages = Object.values(MODULE_PAGES)
   const path = findActiveUrl(

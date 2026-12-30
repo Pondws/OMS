@@ -41,10 +41,8 @@ export const STOCK_STATUS_OPTIONS = [
   { label: "หมด", value: "OUT_OF_STOCK" },
 ]
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const INVENTORY_SORTS = ["product", "sku", "stock", "stockStatus", "status"] as const
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const MOVEMENT_SORTS = [
   "createdAt",
   "product",

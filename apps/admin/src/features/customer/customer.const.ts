@@ -12,7 +12,6 @@ export const MAX_SEARCH_LENGTH = 200
 
 export const ADD_CUSTOMER_TEXT = "เพิ่มลูกค้า"
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const CUSTOMER_SORTS = [
   "name",
   "phone",

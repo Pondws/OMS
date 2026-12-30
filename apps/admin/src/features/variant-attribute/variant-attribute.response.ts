@@ -21,7 +21,6 @@ const detailOption = option.extend({
 const summary = z.object({
   id: z.string(),
   name: z.string(),
-  /** รายการที่สร้างก่อนมีรหัสเป็น null */
   code: z.string().nullable(),
   type,
   status,

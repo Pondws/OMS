@@ -28,7 +28,6 @@ export const variantAttributeQueries = {
     }),
 }
 
-/** มี id = แก้ไข ไม่มี = สร้าง */
 export function useSaveVariantAttribute(id?: string) {
   const queryClient = useQueryClient()
 

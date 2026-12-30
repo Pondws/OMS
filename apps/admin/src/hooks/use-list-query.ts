@@ -31,7 +31,10 @@ type Options<
   ) => UseQueryOptions<TResponse, Error, TResponse, TKey>
   /** คอลัมน์ที่เรียงได้ ต้องตรงกับ `sortBy` ของ API และ id ของคอลัมน์ */
   sortKeys?: readonly TSort[]
-  /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
+  /**
+   * แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ห้ามห่อตารางด้วย `memo`
+   * เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
+   */
   keepPrevious?: boolean
   /** ปรับค่าจาก URL ก่อนใช้ เช่น ตัดตัวกรองที่ API ไม่รู้จัก */
   normalize?: (values: TParams) => TParams

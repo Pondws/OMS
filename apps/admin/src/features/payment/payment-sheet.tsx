@@ -17,7 +17,6 @@ type Props = {
   isDirty: boolean
   /** กดบันทึกไม่ได้ ด้วยเหตุผลที่แสดงอยู่ในกล่องแล้ว */
   isSubmitDisabled?: boolean
-  /** เหตุผลที่ API ปฏิเสธ */
   error?: string
   /** แทนปุ่มบันทึกเมื่อยังไม่รู้ผลของครั้งก่อน */
   notice?: ReactNode

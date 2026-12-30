@@ -19,7 +19,6 @@ export namespace CustomerType {
     /** ออเดอร์ที่มีเงินค้างซึ่งแสดงในกล่องยืนยันแล้ว API ไม่ลบถ้ามีออเดอร์อื่นที่ค้างอยู่ */
     shownOrderIds: string[]
   }
-  /** ค่าที่เติมให้ก่อนในฟอร์มเพิ่มลูกค้า */
   export type Initial = Partial<Pick<CustomerFormValues, "name" | "phone" | "email">>
   export type UpdateBody = CustomerFormValues & { updatedAt: string }
 

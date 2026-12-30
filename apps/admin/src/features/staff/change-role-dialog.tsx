@@ -23,7 +23,6 @@ type Props = {
   open: boolean
   item: StaffType.ListItem
   rolePermissions: StaffType.RolePermissions
-  /** เหตุผลที่ทำไม่สำเร็จ หรือทำไม่ได้แล้ว */
   error?: string
   isPending: boolean
   isLocked: boolean

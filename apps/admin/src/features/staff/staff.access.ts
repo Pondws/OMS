@@ -18,7 +18,6 @@ const LEVEL_TEXT: Record<Permissions[Feature], string> = {
   manage: "จัดการ",
 }
 
-/** สิทธิ์ที่ได้และเสียเมื่อเปลี่ยนจาก role หนึ่งไปอีก role */
 export function getAccessChanges(current: Permissions, next: Permissions) {
   const changes = { gained: [] as string[], lost: [] as string[] }
 

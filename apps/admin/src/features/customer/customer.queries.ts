@@ -43,7 +43,6 @@ export const customerQueries = {
     }),
 }
 
-/** มีลูกค้า = แก้ไข ไม่มี = เพิ่ม */
 export function useSaveCustomer() {
   const queryClient = useQueryClient()
   const refreshLists = () => queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
@@ -110,7 +109,6 @@ function useAddressMutation<TVariables, TData>(
   })
 }
 
-/** มี addressId = แก้ไข ไม่มี = เพิ่ม */
 export const useSaveAddress = (customerId: string) =>
   useAddressMutation(
     customerId,

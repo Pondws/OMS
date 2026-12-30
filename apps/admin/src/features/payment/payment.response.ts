@@ -39,7 +39,6 @@ const payment = summary.extend({
 const listItem = summary.extend({
   status,
   createdAt: z.iso.datetime(),
-  /** ผู้ใช้คนนี้ตรวจสลิปของรายการนี้ได้ */
   canCheck: z.boolean(),
   order: z.object({
     id: z.string(),
@@ -59,7 +58,6 @@ const slipCheck = z.object({
   order: z.object({ id: z.string(), number: z.number(), outstanding: money }),
 })
 
-/** ส่วนของยอดเงินออเดอร์ที่ใช้รับและคืนเงิน */
 const orderMoney = z.object({
   netReceived: money,
   outstanding: money,

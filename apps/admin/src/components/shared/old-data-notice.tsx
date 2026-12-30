@@ -3,7 +3,6 @@ import { CloudOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type Props = {
-  /** ข้อมูลส่วนไหนที่อาจเก่า */
   description: string
   isLoading: boolean
   onRetry: () => void

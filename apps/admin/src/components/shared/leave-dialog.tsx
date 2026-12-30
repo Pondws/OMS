@@ -16,7 +16,6 @@ import {
 type Props = {
   open: boolean
   title?: string
-  /** บอกว่าอะไรจะหาย */
   description: string
   stayText?: string
   leaveText?: string

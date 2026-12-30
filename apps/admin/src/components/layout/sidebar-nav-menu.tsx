@@ -27,7 +27,6 @@ type Props = {
   activeUrl: string | undefined
 }
 
-/** กลุ่มที่เหลือเมนูเดียว ไม่ต้องกดเปิดก่อน */
 export function SingleMenuLink({ menu, activeUrl }: Props) {
   const [item] = menu.items
   const isActive = item.url === activeUrl

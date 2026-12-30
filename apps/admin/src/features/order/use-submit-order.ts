@@ -10,7 +10,6 @@ import { useResendable } from "./use-resendable"
 
 type Options = {
   onCreated: (order: { id: string; number: number }, hasLostEdit: boolean) => void
-  /** API ปฏิเสธแน่นอนแล้ว ไม่มีออเดอร์ถูกสร้าง */
   onRefused: (error: unknown) => void
 }
 

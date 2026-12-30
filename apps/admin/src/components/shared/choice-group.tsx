@@ -20,7 +20,6 @@ type Props<TValue extends string> = {
   onChange: (value: TValue) => void
   error?: string
   disabled?: boolean
-  /** การจัดเรียงของตัวเลือก */
   className?: string
 }
 

@@ -17,7 +17,6 @@ export type DeleteDialogProps = {
   open: boolean
   title: string
   description: string
-  /** เหตุผลที่ทำไม่สำเร็จ */
   error?: string
   isPending: boolean
   /** ไม่ส่ง = ลบไม่ได้ จึงไม่มีปุ่มลบ */
@@ -29,7 +28,6 @@ export type DeleteDialogProps = {
   onDeactivate?: () => void
   deactivateText?: string
   onClose: () => void
-  /** ช่องที่ต้องกรอกก่อนลบ */
   children?: ReactNode
   /** element ที่ได้โฟกัสเมื่อปิดกล่อง `null` = ปุ่มที่เปิดกล่อง `false` = ไม่ย้ายโฟกัส */
   getReturnFocus: () => HTMLElement | null | false

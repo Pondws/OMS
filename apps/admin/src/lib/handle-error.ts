@@ -25,7 +25,6 @@ export const isNotFoundError = (error: unknown) =>
 export const isResultUnknown = (error: unknown) =>
   !axios.isAxiosError(error) || !error.response || error.response.status >= 500
 
-/** ข้อความของช่องที่ API บอกว่าผิด */
 export const getFieldError = (error: unknown, field: string) =>
   axios.isAxiosError<{ errors?: { field: string; message: string }[] }>(error)
     ? error.response?.data?.errors?.find((item) => item.field === field)?.message

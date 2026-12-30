@@ -55,7 +55,6 @@ export const DEFAULT_VALUES: ProductFormValues = {
   ],
 }
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const PRODUCT_SORTS = [
   "name",
   "category",

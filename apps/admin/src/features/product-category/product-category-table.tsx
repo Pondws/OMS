@@ -29,7 +29,6 @@ const defaultValues: Required<PaginationType> = {
   endDate: "",
 }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function ProductCategoryTable() {
   const router = useRouter()
   const { values, setFilters, tableProps } = useListQuery({

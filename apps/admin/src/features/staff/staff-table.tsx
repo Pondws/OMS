@@ -16,7 +16,6 @@ import { useStaffActions } from "./use-staff-actions"
 
 const defaultValues = { page: 1, limit: 10, search: "", role: "", status: "" }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function StaffTable() {
   const { values, setFilters, response, tableProps } = useListQuery({
     defaultValues,

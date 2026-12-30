@@ -13,10 +13,8 @@ import type {
 
 export namespace VariantAttributeType {
   export type ListParams = PaginationType & SortParams<(typeof VARIANT_ATTRIBUTE_SORTS)[number]>
-  /** รูปแบบการแสดงในหน้าร้าน */
   export type DisplayType = DisplayTypeResponse
 
-  /** ค่าของตัวเลือก เช่น แดง, M (ที่ API ส่งกลับมา) */
   export type Option = OptionResponse
 
   export type VariantAttribute = VariantAttributeResponse

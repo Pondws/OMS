@@ -17,7 +17,6 @@ import { productQueries, useDeleteProduct, useSetProductStatus } from "./product
 
 const defaultValues = { page: 1, limit: 10, search: "", categoryId: "", status: "" }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function ProductTable() {
   const router = useRouter()
   const { values, setFilters, tableProps } = useListQuery({

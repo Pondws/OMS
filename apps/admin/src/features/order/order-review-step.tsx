@@ -44,12 +44,9 @@ function ReviewSection({ title, disabled, onEdit, children }: SectionProps) {
 }
 
 type Props = OrderStepProps & {
-  /** ชื่อและเบอร์ที่จะแสดงในออเดอร์ */
   contact: { name: string | null; phone?: string | null }
-  /** กำลังส่งหรือยังไม่รู้ผล ค่าต้องไม่ต่างจากที่ส่งไปแล้ว */
   isLocked: boolean
   onEdit: (step: OrderStepId) => void
-  /** ส่วนเงิน */
   children: ReactNode
 }
 

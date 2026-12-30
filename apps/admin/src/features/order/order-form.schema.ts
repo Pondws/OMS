@@ -21,7 +21,6 @@ import {
 import { MAX_ITEMS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
 
 export type OrderFormContext = {
-  /** รับเงินน้อยกว่ามัดจำขั้นต่ำได้เมื่อมีเหตุผล */
   canReceiveLess?: boolean
   /** มี = กำลังแก้ออเดอร์เดิม ซึ่งไม่มีการรับเงิน */
   saved?: SavedOrder

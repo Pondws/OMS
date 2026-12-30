@@ -1,6 +1,5 @@
 import { signOrderFiles, smallImagePath } from "../../lib/image-storage"
 
-/** ลิงก์ของรูปเต็มและรูปเล็ก */
 export const signImages = async (orderId: string, paths: string[]) => {
   try {
     return await signOrderFiles(paths.flatMap((path) => [path, smallImagePath(path)]))
