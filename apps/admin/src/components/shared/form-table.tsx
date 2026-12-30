@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
+import { renderFormCell } from "./render-form-cell"
 
 interface FormTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
@@ -54,9 +55,7 @@ export function FormTable<TData extends RowData>({
             rows.map((row) => (
               <TableRow key={row.id} className={cn(rowClassName?.(row.original, row.index))}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
+                  <TableCell key={cell.id}>{renderFormCell(cell)}</TableCell>
                 ))}
               </TableRow>
             ))
