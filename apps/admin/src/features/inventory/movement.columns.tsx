@@ -30,7 +30,7 @@ export const movementColumns = columnHelper.columns([
   }),
   columnHelper.accessor("product.name", {
     header: "สินค้า",
-    meta: { cellClassName: "min-w-44 whitespace-normal wrap-anywhere font-medium" },
+    meta: { cellClassName: "min-w-36 whitespace-normal wrap-anywhere font-medium" },
   }),
   columnHelper.accessor("variantLabel", {
     header: "ตัวเลือก",
@@ -38,7 +38,7 @@ export const movementColumns = columnHelper.columns([
   }),
   columnHelper.accessor("sku.code", {
     header: "รหัส SKU",
-    meta: { cellClassName: "min-w-32 whitespace-normal wrap-anywhere" },
+    meta: { cellClassName: "min-w-28 whitespace-normal wrap-anywhere" },
     cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>,
   }),
   columnHelper.accessor("sku.isDeleted", {
@@ -61,12 +61,12 @@ export const movementColumns = columnHelper.columns([
   columnHelper.accessor("note", {
     header: "หมายเหตุ",
     // แสดงเต็มข้อความ เพราะหน้านี้ไม่มีที่อื่นให้อ่านต่อ
-    meta: { cellClassName: "min-w-40 whitespace-pre-line wrap-anywhere" },
+    meta: { cellClassName: "min-w-24 whitespace-pre-line wrap-anywhere" },
     cell: (info) => info.getValue() || emptyCell,
   }),
   columnHelper.accessor("createdBy", {
     header: "ผู้ทำ",
-    meta: { cellClassName: "max-w-32 whitespace-normal wrap-anywhere" },
+    meta: { cellClassName: "min-w-16 max-w-32 whitespace-normal wrap-anywhere" },
     cell: (info) => info.getValue()?.name ?? emptyCell,
   }),
 ])

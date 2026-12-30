@@ -7,6 +7,11 @@ describe("slugify", () => {
     expect(slugify("  Orange  Cake -- 2 Pound! ")).toBe("orange-cake-2-pound")
     expect(slugify("เค้กส้ม")).toBe("")
   })
+
+  it("ชื่อที่เหลือแค่ตัวเลขได้ค่าว่าง แต่ถ้ามีคำอังกฤษให้เก็บตัวเลขไว้", () => {
+    expect(slugify("เค้ก 2 ปอนด์")).toBe("")
+    expect(slugify("เค้ก Brownie 2 ปอนด์")).toBe("brownie-2")
+  })
 })
 
 describe("slugSchema", () => {

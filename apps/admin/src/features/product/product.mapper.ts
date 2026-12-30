@@ -17,6 +17,10 @@ export const toFormValues = (product: ProductType.ProductDetail): ProductFormVal
   const order = attributes.flatMap((a) => a.options.map((o) => o.id))
   const sortOptionIds = (ids: string[]) =>
     [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+  const compareOptionIds = (a: string[], b: string[]) => {
+    const i = a.findIndex((id, index) => id !== b[index])
+    return i === -1 ? 0 : order.indexOf(a[i]) - order.indexOf(b[i])
+  }
 
   return {
     name: product.name,
@@ -37,17 +41,19 @@ export const toFormValues = (product: ProductType.ProductDetail): ProductFormVal
         images: toFormImages(g.images),
       })),
     ),
-    skus: product.skus.map((s) => ({
-      id: s.id,
-      optionIds: sortOptionIds(s.optionIds),
-      sku: s.sku,
-      skuEdited: false,
-      price: s.price,
-      compareAtPrice: s.compareAtPrice ?? "",
-      stock: s.stock,
-      weightGrams: s.weightGrams,
-      status: s.status,
-    })),
+    skus: product.skus
+      .map((s) => ({
+        id: s.id,
+        optionIds: sortOptionIds(s.optionIds),
+        sku: s.sku,
+        skuEdited: false,
+        price: s.price,
+        compareAtPrice: s.compareAtPrice ?? "",
+        stock: s.stock,
+        weightGrams: s.weightGrams,
+        status: s.status,
+      }))
+      .sort((a, b) => compareOptionIds(a.optionIds, b.optionIds)),
   }
 }
 
