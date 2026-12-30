@@ -24,13 +24,14 @@ import { useSlipCheck } from "./use-slip-check"
 
 export function PaymentTable() {
   const router = useRouter()
-  const { values, setFilters, response, isPlaceholderData, isOldData, tableProps } = useListQuery({
+  const { values, setFilters, response, tableProps } = useListQuery({
     defaultValues: defaultPaymentFilters,
     query: paymentQueries.list,
     sortKeys: PAYMENT_SORTS,
     normalize: normalizePaymentFilters,
     keepPrevious: true,
   })
+  const { isOldData, isPlaceholderData } = tableProps
   const counts = useQuery(paymentQueries.counts())
   const { containerRef, open, sheet } = useSlipCheck(tableProps.data)
   const columns = useMemo(() => paymentColumns(open), [open])
@@ -107,6 +108,8 @@ export function PaymentTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        // เตือนไว้เหนือยอดรวมแล้ว เพราะยอดรวมก็อาจเก่าด้วย
+        isOldData={false}
         isFiltered={isFiltered}
         onClearFilters={clearFilters}
         getRowId={(row) => row.id}
