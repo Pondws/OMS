@@ -19,14 +19,20 @@ import type {
   VariantAttributeOption,
 } from "./product.schema"
 
-type Params = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue"> & {
+type Params = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue" | "clearErrors"> & {
   /** SKU และกลุ่มรูปที่โหลดมา ใช้คืนค่าเมื่อเอาตัวเลือกออกแล้วติ๊กกลับ */
   savedSkus: SkuRow[]
   savedImageGroups: ImageGroup[]
 }
 
 /** แก้ตัวเลือกของสินค้า โดยอัปเดต SKU และกลุ่มรูปให้ตรงกันทุกครั้ง */
-export function useProductAttributes({ getValues, setValue, savedSkus, savedImageGroups }: Params) {
+export function useProductAttributes({
+  getValues,
+  setValue,
+  clearErrors,
+  savedSkus,
+  savedImageGroups,
+}: Params) {
   const savedOptionIds = new Set(savedSkus.flatMap((s) => s.optionIds))
   const canSelect = (attribute: ProductAttribute, optionId: string) =>
     canSelectOption(attribute, optionId, savedOptionIds)
@@ -39,6 +45,8 @@ export function useProductAttributes({ getValues, setValue, savedSkus, savedImag
     setValue("skus", buildSkus(next, getValues("skus"), savedSkus, getValues("skuPrefix")), {
       shouldDirty: true,
     })
+    // error ผูกกับลำดับแถว ซึ่งตอนนี้อาจเป็น SKU อื่นแล้ว
+    clearErrors("skus")
     setValue("imageGroups", buildImageGroups(next, getValues("imageGroups"), savedImageGroups), {
       shouldDirty: true,
     })
