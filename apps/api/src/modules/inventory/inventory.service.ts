@@ -1,15 +1,25 @@
+import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
-import { AdjustStock, GetInventory, LOW_STOCK_THRESHOLD } from "./inventory.schema"
-import { inventoryDetailSelect, InventoryRow, inventorySelect } from "./inventory.select"
+import { AdjustStock, GetInventory, GetMovements, LOW_STOCK_THRESHOLD } from "./inventory.schema"
+import {
+  inventoryDetailSelect,
+  InventoryRow,
+  inventorySelect,
+  movementListSelect,
+  SkuLabelRow,
+  skuLabelSelect,
+} from "./inventory.select"
 import { changeStock, StockChange } from "./stock"
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 const stockStatusOf = (stock: number) =>
   stock === 0 ? "OUT_OF_STOCK" : stock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK"
 
-function variantLabel(row: InventoryRow) {
+function variantLabel(row: InventoryRow | SkuLabelRow) {
   const order = new Map(row.product.attributes.map((o) => [o.attributeId, o.sortOrder]))
   return [...row.values]
     .sort((a, b) => (order.get(a.option.attributeId) ?? 0) - (order.get(b.option.attributeId) ?? 0))
@@ -53,6 +63,28 @@ const buildInventoryWhere = (q: GetInventory) => {
   }
 }
 
+const isSkuDeleted = (row: SkuLabelRow) => !!(row.deletedAt ?? row.product.deletedAt)
+
+const buildMovementWhere = (q: GetMovements): Prisma.StockMovementWhereInput => ({
+  skuId: q.skuId,
+  reason: q.reason,
+  ...(q.startDate &&
+    q.endDate && {
+      // ไทยไม่มีการปรับเวลาตามฤดูกาล ทุกวันจึงยาว 24 ชั่วโมงพอดี
+      createdAt: { gte: q.startDate, lt: new Date(q.endDate.getTime() + DAY_MS) },
+    }),
+})
+
+/** created_by_id ไม่มี foreign key ผู้ใช้จึงอาจไม่มีอยู่แล้ว */
+const findUsers = async (userIds: (string | null)[]) => {
+  const ids = [...new Set(userIds.filter((id) => id !== null))]
+  const users = await prisma.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  })
+  return new Map(users.map((user) => [user.id, user]))
+}
+
 export const inventoryService = {
   getAll: async (query: GetInventory) => {
     const { skip, take } = getPagination(query.page, query.limit)
@@ -74,6 +106,44 @@ export const inventoryService = {
     return {
       data: data.map(toInventoryItem),
       meta: getPaginationMeta(query.page, query.limit, total),
+    }
+  },
+  getMovements: async (query: GetMovements) => {
+    const { skip, take } = getPagination(query.page, query.limit)
+    const where = buildMovementWhere(query)
+
+    const [movements, total, filteredSku] = await Promise.all([
+      prisma.stockMovement.findMany({
+        where,
+        select: movementListSelect,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip,
+        take,
+      }),
+      prisma.stockMovement.count({ where }),
+      query.skuId
+        ? prisma.productSku.findUnique({ where: { id: query.skuId }, select: skuLabelSelect })
+        : null,
+    ])
+    const users = await findUsers(movements.map((movement) => movement.createdById))
+
+    return {
+      data: movements.map(({ sku, createdById, ...movement }) => ({
+        ...movement,
+        sku: { id: sku.id, code: sku.sku, isDeleted: isSkuDeleted(sku) },
+        product: { id: sku.product.id, name: sku.product.name },
+        variantLabel: variantLabel(sku),
+        createdBy: (createdById && users.get(createdById)) || null,
+      })),
+      meta: getPaginationMeta(query.page, query.limit, total),
+      // ส่งแยกจากแถว เพราะหน้าเว็บต้องบอกได้ว่ากรอง SKU ไหน แม้ไม่มีแถวเลย
+      filteredSku: filteredSku && {
+        id: filteredSku.id,
+        code: filteredSku.sku,
+        isDeleted: isSkuDeleted(filteredSku),
+        productName: filteredSku.product.name,
+        variantLabel: variantLabel(filteredSku),
+      },
     }
   },
   getById: async (id: string) => {

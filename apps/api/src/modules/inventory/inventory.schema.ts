@@ -1,6 +1,7 @@
 import { z } from "zod"
 
-import { listQuerySchema } from "../../shared/schemas/list-query"
+import { StockMovementReason } from "../../../generated/prisma/client"
+import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
 import { multilineTextSchema } from "../../shared/schemas/text"
 
 export const LOW_STOCK_THRESHOLD = 5
@@ -11,6 +12,23 @@ export const getInventoryQuerySchema = listQuerySchema.pick({ page: true, limit:
   categoryId: z.uuid().optional(),
   stockStatus: z.enum(STOCK_STATUSES).optional(),
 })
+
+/** รับเฉพาะ YYYY-MM-DD แล้วคืน 00:00 ของวันนั้นตามเวลาไทย ไม่ขึ้นกับเขตเวลาของเซิร์ฟเวอร์หรือเบราว์เซอร์ */
+const thaiDaySchema = z.iso
+  .date()
+  // ปีที่ไกลมาก เช่น 0001 หรือ 9999 ทำให้ PostgreSQL อ่านวันที่ไม่ได้และตอบ 500
+  .refine((day) => day >= "2000-01-01" && day <= "2100-12-31", "วันที่ต้องอยู่ในปี 2000–2100")
+  .transform((day) => new Date(`${day}T00:00:00+07:00`))
+
+export const getMovementsQuerySchema = listQuerySchema
+  .pick({ page: true, limit: true })
+  .extend({
+    skuId: z.uuid().optional(),
+    reason: z.enum(StockMovementReason).optional(),
+    startDate: thaiDaySchema.optional(),
+    endDate: thaiDaySchema.optional(),
+  })
+  .superRefine(checkDateRange)
 
 export const adjustmentStock = z
   .strictObject({
@@ -25,4 +43,5 @@ export const adjustmentStock = z
   })
 
 export type GetInventory = z.infer<typeof getInventoryQuerySchema>
+export type GetMovements = z.infer<typeof getMovementsQuerySchema>
 export type AdjustStock = z.infer<typeof adjustmentStock>

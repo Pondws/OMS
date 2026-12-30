@@ -12,6 +12,7 @@ import type { PaginationType } from "@/types/pagination-type"
 
 import { inventoryApi } from "./inventory.api"
 import { INVENTORY } from "./inventory.const"
+import type { InventoryType } from "./inventory.types"
 
 export const inventoryQueries = {
   list: (params: PaginationType) =>
@@ -23,6 +24,11 @@ export const inventoryQueries = {
     queryOptions({
       queryKey: INVENTORY.queryKey.detail(id ?? ""),
       queryFn: id ? () => inventoryApi.getById(id) : skipToken,
+    }),
+  movements: (params: InventoryType.MovementParams) =>
+    queryOptions({
+      queryKey: INVENTORY.queryKey.movements(params),
+      queryFn: () => inventoryApi.getMovements(params),
     }),
 }
 

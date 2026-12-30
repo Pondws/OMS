@@ -35,7 +35,12 @@ it.each([
 
 it("ล้างสต็อกทั้งรายการและรายตัว เพราะแสดงชื่อและรหัส SKU ของสินค้า", async () => {
   const queryClient = new QueryClient()
-  const keys = [INVENTORY.queryKey.list({ page: 1 }), INVENTORY.queryKey.detail("1")]
+  const keys = [
+    INVENTORY.queryKey.list({ page: 1 }),
+    INVENTORY.queryKey.detail("1"),
+    // สร้าง SKU พร้อมสต็อกเริ่มต้นทำให้มีประวัติใหม่
+    INVENTORY.queryKey.movements({ page: 1 }),
+  ]
   for (const key of keys) queryClient.setQueryData(key, {})
 
   await invalidateProductLists(queryClient)

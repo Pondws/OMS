@@ -1,10 +1,15 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
+import { History } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
+import { buttonVariants } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
+import { MODULE_PAGES } from "@/lib/module-pages"
+import { cn } from "@/lib/utils"
 
 import { InventorySheet } from "./inventory-sheet"
 import { inventoryColumns } from "./inventory.columns"
@@ -27,7 +32,18 @@ export function InventoryTable() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden p-4">
-      <Header title={INVENTORY.name} />
+      <Header
+        title={INVENTORY.name}
+        actionButton={
+          <Link
+            href={INVENTORY.movementsPath()}
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            <History />
+            {MODULE_PAGES.movement.name}
+          </Link>
+        }
+      />
 
       <DataTable
         columns={inventoryColumns}

@@ -1,19 +1,14 @@
-import { Status } from "@/types/status-type"
+import type {
+  FilteredSkuResponse,
+  ItemResponse,
+  MovementResponse,
+  MovementRowResponse,
+} from "./inventory.response"
 
 export namespace InventoryType {
-  export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK"
+  export type Item = ItemResponse
+  export type StockStatus = Item["stockStatus"]
   export type AdjustType = "RESTOCK" | "DAMAGED" | "COUNT"
-
-  export interface Item {
-    id: string // skuId
-    sku: string
-    stock: number
-    stockStatus: StockStatus
-    status: Status
-    product: { id: string; name: string; coverUrl: string | null }
-    variantLabel: string // เช่น "ดำ / M" ถ้าไม่มีตัวเลือกเป็น ""
-    lastMovedAt: string | null
-  }
 
   export interface AdjustBody {
     skuId: string
@@ -22,23 +17,18 @@ export namespace InventoryType {
     note?: string
   }
 
-  export type MovementReason =
-    "INITIAL" | "RESTOCK" | "SALE" | "RETURN" | "DAMAGED" | "COUNT_CORRECTION"
+  export type Movement = MovementResponse
+  export type MovementRow = MovementRowResponse
+  export type MovementReason = Movement["reason"]
+  export type FilteredSku = FilteredSkuResponse
 
-  export interface Movement {
-    id: string
-    delta: number
-    stockAfter: number
-    reason: MovementReason
-    note: string | null
-    createdById: string | null
-    createdAt: string
-  }
-
-  export interface AdjustResult {
-    skuId: string
-    stock: number
-    stockStatus: StockStatus
-    movement: Movement
+  export interface MovementParams {
+    page?: number
+    limit?: number
+    skuId?: string
+    reason?: string
+    /** YYYY-MM-DD ตามเวลาไทย */
+    startDate?: string
+    endDate?: string
   }
 }
