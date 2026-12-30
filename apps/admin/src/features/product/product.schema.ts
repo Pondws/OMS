@@ -95,11 +95,7 @@ const skuSchema = z
     skuEdited: z.boolean(),
     price: moneySchema,
     compareAtPrice: z.union([z.literal(""), moneySchema]),
-    stock: z
-      .number({ error: "กรอกจำนวน" })
-      .int()
-      .min(0, "ต้องไม่ติดลบ")
-      .max(MAX_START_STOCK, `ต้องไม่เกิน ${MAX_START_STOCK.toLocaleString()}`),
+    stock: z.number({ error: "กรอกจำนวน" }).int().min(0, "ต้องไม่ติดลบ"),
     weightGrams: z
       .number()
       .int()
@@ -111,6 +107,11 @@ const skuSchema = z
   .refine((s) => !s.compareAtPrice || Number(s.compareAtPrice) > Number(s.price), {
     path: ["compareAtPrice"],
     message: "ต้องมากกว่าราคาขาย",
+  })
+  // สต็อกของ SKU เดิมแก้ในฟอร์มนี้ไม่ได้และไม่ถูกส่งไป API ถ้าตรวจด้วยจะบันทึกไม่ได้โดยไม่มีทางแก้
+  .refine((s) => !!s.id || s.stock <= MAX_START_STOCK, {
+    path: ["stock"],
+    message: `ต้องไม่เกิน ${MAX_START_STOCK.toLocaleString()}`,
   })
 
 export const productSchema = z
