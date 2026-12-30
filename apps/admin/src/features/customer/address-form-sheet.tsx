@@ -21,7 +21,7 @@ type FormProps = {
   customer: CustomerType.Detail
   address?: CustomerType.Address
   save: ReturnType<typeof useSaveAddress>
-  onDone: () => void
+  onDone: (address: CustomerType.Address) => void
 }
 
 function AddressForm({ customer, address, save, onDone }: FormProps) {
@@ -47,9 +47,9 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
     save.mutate(
       { values, addressId: address?.id },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           toast.success("บันทึกที่อยู่แล้ว")
-          onDone()
+          onDone(saved)
         },
         onError: (error) => toast.error(handleError(error)),
       },
@@ -119,9 +119,11 @@ type Props = {
   /** มี = แก้ไข ไม่มี = เพิ่ม */
   address?: CustomerType.Address
   onClose: () => void
+  /** ได้ที่อยู่ที่เพิ่งบันทึก เรียกหลัง onClose */
+  onSaved?: (address: CustomerType.Address) => void
 }
 
-export function AddressFormSheet({ open, customer, address, onClose }: Props) {
+export function AddressFormSheet({ open, customer, address, onClose, onSaved }: Props) {
   const save = useSaveAddress(customer.id)
 
   return (
@@ -134,7 +136,15 @@ export function AddressFormSheet({ open, customer, address, onClose }: Props) {
       closeOnOutsideClick={false}
       title={address ? "แก้ไขที่อยู่" : "เพิ่มที่อยู่"}
     >
-      <AddressForm customer={customer} address={address} save={save} onDone={onClose} />
+      <AddressForm
+        customer={customer}
+        address={address}
+        save={save}
+        onDone={(saved) => {
+          onClose()
+          onSaved?.(saved)
+        }}
+      />
     </SideSheet>
   )
 }

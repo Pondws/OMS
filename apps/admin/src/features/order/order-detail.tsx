@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, SearchX } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
-import { AllergyAlert } from "@/components/shared/allergy-alert"
 import { CardBody } from "@/components/shared/card-body"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -17,6 +16,7 @@ import { isNotFoundError } from "@/lib/handle-error"
 
 import { OldDataNotice } from "./old-data-notice"
 import { OrderActivities } from "./order-activities"
+import { OrderAllergies } from "./order-allergies"
 import { OrderItems } from "./order-items"
 import { OrderMoney } from "./order-money"
 import { OrderCustomer, OrderDelivery } from "./order-people"
@@ -77,27 +77,6 @@ export function OrderDetail({ id }: { id: string }) {
   )
 }
 
-function OrderAllergies({ order }: { order: OrderType.Detail }) {
-  const sources = [
-    { label: "ข้อมูลลูกค้าตอนนี้", text: order.customer?.allergies },
-    { label: "แจ้งในออเดอร์นี้", text: order.allergyNote },
-  ].filter(({ text }) => text)
-  if (sources.length === 0) return null
-
-  return (
-    <AllergyAlert>
-      <dl className="space-y-1">
-        {sources.map(({ label, text }) => (
-          <div key={label}>
-            <dt className="text-sm text-muted-foreground-strong">{label}</dt>
-            <dd className="font-medium whitespace-pre-line">{text}</dd>
-          </div>
-        ))}
-      </dl>
-    </AllergyAlert>
-  )
-}
-
 function OrderContent({
   order,
   notice,
@@ -125,7 +104,10 @@ function OrderContent({
 
       <div className="space-y-4">
         {notice}
-        <OrderAllergies order={order} />
+        <OrderAllergies
+          customerAllergies={order.customer?.allergies}
+          allergyNote={order.allergyNote}
+        />
         <OrderProgress order={order} />
 
         <div className="grid items-start gap-4 lg:grid-cols-3">

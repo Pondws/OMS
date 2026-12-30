@@ -1,0 +1,128 @@
+"use client"
+
+import { useState } from "react"
+import { CakeSlice, ShoppingBasket } from "lucide-react"
+import { toast } from "sonner"
+
+import { EmptyState } from "@/components/shared/empty-state"
+import { TextareaField } from "@/components/shared/textarea-field"
+import { Button } from "@/components/ui/button"
+
+import { CustomCakeSheet } from "./custom-cake-sheet"
+import { FieldMessage } from "./field-message"
+import { OrderFormItemCard } from "./order-form-item"
+import { acceptPrice, addSku } from "./order-form.items"
+import type { CustomCakeValues } from "./order-form.schema"
+import { getOrderSummary } from "./order-form.summary"
+import type { OrderStepProps } from "./order-form.types"
+import type { CustomItem, OrderFormItem } from "./order-form.values"
+import { OrderSkuPicker } from "./order-sku-picker"
+
+type Props = OrderStepProps & {
+  createPreview: (file: File) => string
+}
+
+export function OrderItemsStep({ form, values, createPreview }: Props) {
+  const { register, setValue, getValues, clearErrors } = form
+  const { errors } = form.formState
+  const { items } = values
+  const { lineTotals } = getOrderSummary(values)
+  const [isCakeOpen, setIsCakeOpen] = useState(false)
+  const [editing, setEditing] = useState<CustomItem>()
+
+  const changeItems = (change: (items: OrderFormItem[]) => OrderFormItem[]) => {
+    // ตำแหน่งของรายการเลื่อนได้ ข้อความเดิมจึงอาจไปอยู่ผิดรายการ กดถัดไปจะตรวจใหม่ทั้งหมด
+    clearErrors("items")
+    setValue("items", change(getValues("items")))
+  }
+
+  const openCake = (item?: CustomItem) => {
+    setEditing(item)
+    setIsCakeOpen(true)
+  }
+
+  const saveCake = (cake: CustomCakeValues) =>
+    changeItems((current) =>
+      editing
+        ? current.map((item) => (item.key === editing.key ? { ...editing, ...cake } : item))
+        : [...current, { type: "CUSTOM", key: crypto.randomUUID(), ...cake }],
+    )
+
+  const removeItem = (removed: OrderFormItem, index: number) => {
+    changeItems((current) => current.filter(({ key }) => key !== removed.key))
+    toast(`ลบ "${removed.name}" แล้ว`, {
+      action: {
+        label: "เลิกทำ",
+        onClick: () =>
+          changeItems((current) =>
+            // เพิ่มสินค้าเดิมกลับมาเองแล้วก่อนกดเลิกทำ
+            current.some(({ key }) => key === removed.key)
+              ? current
+              : current.toSpliced(index, 0, removed),
+          ),
+      },
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <section aria-label="เพิ่มรายการ" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h5 className="text-sm font-medium">เพิ่มสินค้า</h5>
+          <Button variant="outline" onClick={() => openCake()}>
+            <CakeSlice />
+            เพิ่มเค้กสั่งทำ
+          </Button>
+        </div>
+        <OrderSkuPicker onAdd={(sku) => changeItems((current) => addSku(current, sku))} />
+      </section>
+
+      <section aria-label="รายการในออเดอร์" className="space-y-3 border-t pt-4">
+        <h5 className="text-sm font-medium">รายการในออเดอร์ ({items.length})</h5>
+        <FieldMessage message={errors.items?.message ?? errors.items?.root?.message} />
+        {items.length === 0 ? (
+          <EmptyState icon={ShoppingBasket} title="ยังไม่มีรายการ" />
+        ) : (
+          <ul className="divide-y">
+            {items.map((item, index) => (
+              <OrderFormItemCard
+                key={item.key}
+                item={item}
+                lineTotal={lineTotals[index]}
+                quantityError={errors.items?.[index]?.quantity?.message}
+                onQuantityChange={(quantity) =>
+                  changeItems((current) =>
+                    current.map((other) =>
+                      other.key === item.key ? { ...other, quantity } : other,
+                    ),
+                  )
+                }
+                onAcceptPrice={() => changeItems((current) => acceptPrice(current, item.key))}
+                onEdit={() => {
+                  if (item.type === "CUSTOM") openCake(item)
+                }}
+                onRemove={() => removeItem(item, index)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <TextareaField
+        {...register("instructions")}
+        label="คำขอพิเศษ (ไม่บังคับ)"
+        rows={2}
+        placeholder="เช่น ใส่เทียน 5 เล่ม"
+        error={errors.instructions?.message}
+      />
+
+      <CustomCakeSheet
+        open={isCakeOpen}
+        item={editing}
+        createPreview={createPreview}
+        onClose={() => setIsCakeOpen(false)}
+        onSave={saveCake}
+      />
+    </div>
+  )
+}

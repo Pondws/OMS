@@ -1,0 +1,104 @@
+"use client"
+
+import { Calendar } from "@/components/ui/calendar"
+import { Input } from "@/components/ui/input"
+import { useNow } from "@/hooks/use-now"
+import { parseDay, toDay, toThaiDateTime, toThaiDay } from "@/lib/day"
+
+import { ChoiceGroup } from "./choice-group"
+import { FieldMessage } from "./field-message"
+import { OrderAddressPicker } from "./order-address-picker"
+import type { OrderStepProps } from "./order-form.types"
+import { FULFILLMENT_TEXT } from "./order.const"
+import type { OrderType } from "./order.types"
+
+export function OrderFulfillmentStep({ form, values, customer }: OrderStepProps) {
+  const { register, setValue } = form
+  const { errors } = form.formState
+  const now = useNow()
+  const today = parseDay(toThaiDay(now))
+  const isWalkIn = values.customerType === "WALK_IN"
+  const isPastTime =
+    !!values.dueTime &&
+    values.dueDay === toThaiDay(now) &&
+    Date.parse(toThaiDateTime(values.dueDay, values.dueTime)) < now
+
+  const changeFulfillment = (fulfillment: OrderType.Fulfillment) => {
+    setValue("fulfillment", fulfillment, { shouldValidate: true })
+    const defaultAddress = customer.data?.addresses.find(({ isDefault }) => isDefault)
+    if (fulfillment === "DELIVERY" && !values.address && defaultAddress) {
+      setValue("address", defaultAddress, { shouldValidate: true })
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-6">
+        <div className="space-y-2">
+          <p id="order-due-day" className="text-sm font-medium">
+            วันรับ
+          </p>
+          <Calendar
+            mode="single"
+            aria-labelledby="order-due-day"
+            className="rounded-md border"
+            today={today}
+            disabled={today && { before: today }}
+            defaultMonth={parseDay(values.dueDay) ?? today}
+            selected={parseDay(values.dueDay)}
+            onSelect={(date) =>
+              setValue("dueDay", date ? toDay(date) : "", { shouldValidate: true })
+            }
+          />
+          <FieldMessage message={errors.dueDay?.message} />
+        </div>
+        <div className="w-40">
+          <Input
+            {...register("dueTime")}
+            type="time"
+            label="เวลารับ (เวลาไทย)"
+            error={!!errors.dueTime}
+            helperText={errors.dueTime?.message ?? (isPastTime ? "เวลานี้ผ่านมาแล้ว" : undefined)}
+          />
+        </div>
+      </div>
+
+      <ChoiceGroup
+        legend="วิธีรับ"
+        choices={[
+          { value: "PICKUP", label: FULFILLMENT_TEXT.PICKUP },
+          {
+            value: "DELIVERY",
+            label: FULFILLMENT_TEXT.DELIVERY,
+            hint: isWalkIn ? "ลูกค้าหน้าร้านเลือกจัดส่งไม่ได้" : undefined,
+            disabled: isWalkIn,
+          },
+        ]}
+        value={values.fulfillment}
+        error={errors.fulfillment?.message}
+        onChange={changeFulfillment}
+      />
+
+      {values.fulfillment === "DELIVERY" && customer.data && (
+        <>
+          <OrderAddressPicker
+            customer={customer.data}
+            chosen={values.address}
+            error={errors.address?.message}
+            onSelect={(address) => setValue("address", address, { shouldValidate: true })}
+          />
+          <div className="w-40">
+            <Input
+              {...register("deliveryFee")}
+              label="ค่าส่ง (บาท)"
+              inputMode="decimal"
+              autoComplete="off"
+              error={!!errors.deliveryFee}
+              helperText={errors.deliveryFee?.message ?? "ส่งฟรีใส่ 0"}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

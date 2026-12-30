@@ -5,11 +5,12 @@ import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { CardBody } from "@/components/shared/card-body"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { useCan } from "@/hooks/use-me"
 
 import { customerOrderColumns } from "./order.columns"
-import { ORDER } from "./order.const"
+import { getCreateOrderPath, ORDER } from "./order.const"
 import { orderQueries } from "./order.queries"
 
 export function CustomerOrders({ customerId }: { customerId: string }) {
@@ -24,8 +25,14 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
 
   if (!canView) return null
 
+  const createOrder = () => router.push(getCreateOrderPath(customerId))
+
   return (
-    <CardBody title="ประวัติออเดอร์" description="เรียงตามวันรับ ใหม่สุดก่อน">
+    <CardBody
+      title="ประวัติออเดอร์"
+      description="เรียงตามวันรับ ใหม่สุดก่อน"
+      action={<CreateButton config={ORDER} onClick={createOrder} />}
+    >
       <DataTable
         columns={customerOrderColumns}
         data={data?.data ?? []}

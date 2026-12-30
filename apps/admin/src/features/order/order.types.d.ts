@@ -1,16 +1,20 @@
 import type {
   DetailResponse,
   ListItemResponse,
+  ORDER_CHANNELS,
   ORDER_FULFILLMENTS,
   ORDER_PAYMENT_STATUSES,
   ORDER_STATUSES,
   ORDER_VIEWS,
+  RefusedItemResponse,
+  SellableSkuResponse,
 } from "./order.response"
 
 export namespace OrderType {
   export type Status = (typeof ORDER_STATUSES)[number]
   export type PaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number]
   export type Fulfillment = (typeof ORDER_FULFILLMENTS)[number]
+  export type Channel = (typeof ORDER_CHANNELS)[number]
   export type View = (typeof ORDER_VIEWS)[number]
 
   export type ListItem = ListItemResponse
@@ -19,6 +23,50 @@ export namespace OrderType {
   export type Image = Item["images"][number]
   export type Activity = Detail["activities"][number]
   export type Money = Detail["money"]
+
+  export type SellableSku = SellableSkuResponse
+  export type RefusedItem = RefusedItemResponse
+
+  export type SellableSkuParams = { search?: string; limit?: number }
+
+  type CreateItem =
+    | { type: "SKU"; skuId: string; unitPrice: string; quantity: number }
+    | {
+        type: "CUSTOM"
+        name: string
+        details: string
+        cakeMessage: string
+        unitPrice: string
+        quantity: number
+        imagePaths: string[]
+      }
+
+  type CreateFields = {
+    requestId: string
+    channel: Channel
+    dueAt: string
+    items: CreateItem[]
+    discount: string
+    discountReason?: string
+    allergyNote: string
+    instructions: string
+  }
+
+  /** API ไม่รับช่องที่ไม่ใช่ของวิธีรับหรือประเภทลูกค้านั้น */
+  export type CreateBody = CreateFields &
+    (
+      | { fulfillment: "PICKUP"; customerId: string }
+      | { fulfillment: "PICKUP"; customerName: string; customerPhone: string }
+      | {
+          fulfillment: "DELIVERY"
+          customerId: string
+          recipientName: string
+          recipientPhone: string
+          address: string
+          postalCode: string | null
+          deliveryFee: string
+        }
+    )
 
   /** ค่าว่าง = ไม่กรอง */
   export type Filters = {

@@ -1,0 +1,76 @@
+import { AxiosError, type AxiosResponse } from "axios"
+import { describe, expect, it } from "vitest"
+
+import { getRefusedItems, getServerIssues, isEditLost, isResultUnknown } from "./order-form.errors"
+import { validValues } from "./order-form.fixtures"
+import { buildOrderPayload } from "./order-form.payload"
+
+const apiError = (status: number, data: unknown = {}) =>
+  new AxiosError("x", undefined, undefined, undefined, { status, data } as AxiosResponse)
+
+describe("isResultUnknown", () => {
+  it.each([
+    ["หมดเวลา", new AxiosError("x", AxiosError.ETIMEDOUT), true],
+    ["เน็ตหลุด", new AxiosError("x", AxiosError.ERR_NETWORK), true],
+    ["เซิร์ฟเวอร์ล่มระหว่างทาง", apiError(502), true],
+    ["อ่านคำตอบไม่ได้ทั้งที่ API ตอบสำเร็จ", new Error("schema"), true],
+    ["ราคาเปลี่ยน", apiError(409), false],
+    ["ข้อมูลไม่ถูกต้อง", apiError(400), false],
+  ])("%s", (_label, error, expected) => expect(isResultUnknown(error)).toBe(expected))
+})
+
+describe("getRefusedItems", () => {
+  const refused = [{ index: 0, skuId: "sku-1", reason: "PRICE_CHANGED", currentPrice: "480.00" }]
+
+  it("อ่านรายการที่เปลี่ยนจาก 409", () => {
+    expect(getRefusedItems(apiError(409, { message: "x", data: { items: refused } }))).toEqual([
+      { skuId: "sku-1", reason: "PRICE_CHANGED", currentPrice: "480.00" },
+    ])
+  })
+
+  it("409 เรื่องอื่นหรือรูปแบบผิด ไม่มีรายการ", () => {
+    expect(getRefusedItems(apiError(409, { message: "รูปถูกใช้แล้ว" }))).toEqual([])
+    expect(getRefusedItems(apiError(409, { data: { items: [{ skuId: 1 }] } }))).toEqual([])
+    expect(getRefusedItems(new Error("x"))).toEqual([])
+  })
+})
+
+describe("getServerIssues", () => {
+  const issuesOf = (field: string) =>
+    getServerIssues(apiError(400, { errors: [{ field, message: "ผิด" }] }))
+
+  it.each([
+    ["customerPhone", "customer", "walkInPhone"],
+    ["items.0.quantity", "items", "items.0.quantity"],
+    ["items.0.imagePaths.1", "items", "items"],
+    ["dueAt", "fulfillment", "dueDay"],
+    ["recipientName", "fulfillment", "address"],
+    ["discount", "review", "discount"],
+  ])("%s ไปขั้น %s ช่อง %s", (field, step, path) => {
+    expect(issuesOf(field)).toEqual([{ step, path, message: "ผิด" }])
+  })
+
+  it("ช่องที่ไม่มีในฟอร์มไม่ถูกทิ้งเงียบ ๆ แต่คืนว่าง ให้แสดงข้อความรวมแทน", () => {
+    expect(issuesOf("requestId")).toEqual([])
+  })
+
+  it("ลูกค้าเพิ่งถูกลบ ต้องเลือกใหม่", () => {
+    expect(getServerIssues(apiError(404, { message: "ไม่พบลูกค้า" }))).toEqual([
+      { step: "customer", path: "customerId", message: "ไม่พบลูกค้า" },
+    ])
+  })
+})
+
+describe("isEditLost", () => {
+  const body = buildOrderPayload(validValues(), { requestId: "r", address: null })
+  const edited = { ...body, instructions: "ไม่ใส่เทียน" }
+
+  it("ออเดอร์ถูกสร้างจากครั้งก่อน แล้วเนื้อหาถูกแก้หลังจากนั้น", () => {
+    expect(isEditLost(false, edited, [body])).toBe(true)
+  })
+
+  it("ส่งซ้ำเนื้อหาเดิม หรือสร้างใหม่จากเนื้อหาล่าสุด ไม่มีอะไรหาย", () => {
+    expect(isEditLost(false, { ...body }, [body])).toBe(false)
+    expect(isEditLost(true, edited, [body])).toBe(false)
+  })
+})

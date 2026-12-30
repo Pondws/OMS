@@ -13,6 +13,12 @@ export const ORDER = defineModule(MODULE_PAGES.order.name, {
 // ต้องตรงกับ order.schema.ts ของ API
 export const MAX_SEARCH_LENGTH = 200
 export const MAX_NOTE_LENGTH = 1000
+export const MAX_ITEMS = 50
+export const MAX_QUANTITY = 10_000
+export const MAX_REFERENCE_IMAGES = 10
+
+export const getCreateOrderPath = (customerId: string) =>
+  `${ORDER.path.create}?customerId=${customerId}`
 
 export const formatOrderNumber = (number: number) => `#${number}`
 

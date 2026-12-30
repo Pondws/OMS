@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { apiClient } from "@/lib/api-client"
 
 import { orderApi } from "./order.api"
+import type { OrderType } from "./order.types"
 
 const item = {
   id: "a",
@@ -136,5 +137,46 @@ describe("orderApi", () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: activity } })
     await expect(orderApi.addNote("a", { note: "ลูกค้าโทรมา" })).resolves.toStrictEqual(activity)
     expect(post).toHaveBeenCalledWith("/orders/a/notes", { note: "ลูกค้าโทรมา" })
+  })
+
+  it.each([
+    [201, true],
+    [200, false],
+  ])("สร้างออเดอร์ตอบ %i บอกได้ว่าเป็นออเดอร์ใหม่หรือออเดอร์เดิมจากการส่งซ้ำ", async (status, isNew) => {
+    const order = { id: "a", number: 1049 }
+    vi.spyOn(apiClient, "post").mockResolvedValue({ status, data: { data: order } })
+    await expect(orderApi.create({} as OrderType.CreateBody)).resolves.toEqual({ ...order, isNew })
+  })
+
+  it("สินค้าที่ขายได้ต้องมียอดจอง ไม่งั้นเตือนสต็อกผิด", async () => {
+    const sku = {
+      id: "s",
+      sku: "CK-01",
+      productName: "เค้ก",
+      variantLabel: null,
+      coverUrl: null,
+      price: "450.00",
+      stock: 5,
+      reserved: 2,
+    }
+    const get = respond({ data: [sku] })
+    await expect(orderApi.getSellableSkus({ search: "เค้ก", limit: 20 })).resolves.toEqual([sku])
+    expect(get).toHaveBeenCalledWith("/orders/sellable-skus", {
+      params: { search: "เค้ก", limit: 20 },
+    })
+
+    respond({ data: [{ ...sku, reserved: undefined }] })
+    await expect(orderApi.getSellableSkus({})).rejects.toThrow()
+  })
+
+  it("อัปโหลดรูปตัวอย่างไปที่เก็บส่วนตัว", async () => {
+    const image = { url: "https://signed", path: "references/a.webp" }
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: [image] } })
+    await expect(orderApi.uploadReferences([new File(["x"], "a.png")])).resolves.toEqual([image])
+
+    const [path, form] = post.mock.calls[0] as [string, FormData]
+    expect(path).toBe("/order-files")
+    expect(form.get("folder")).toBe("references")
+    expect(form.getAll("images")).toHaveLength(1)
   })
 })

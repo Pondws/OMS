@@ -6,6 +6,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
+import { CUSTOMER } from "@/features/customer"
+
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
 import type { OrderNoteValues } from "./order.schema"
@@ -42,6 +44,11 @@ export const orderQueries = {
       queryKey: [...ORDER.queryKey.lists, "counts"] as const,
       queryFn: orderApi.getCounts,
     }),
+  sellableSkus: (params: OrderType.SellableSkuParams) =>
+    queryOptions({
+      queryKey: [...ORDER.queryKey.all, "sellable-skus", params] as const,
+      queryFn: () => orderApi.getSellableSkus(params),
+    }),
   /** ไม่ตั้ง staleTime เพราะการแพ้อาหารของลูกค้าต้องเป็นข้อมูลล่าสุดทุกครั้งที่เปิด */
   detail: (id: string) =>
     queryOptions({
@@ -50,6 +57,18 @@ export const orderQueries = {
       refetchInterval: (query) => getImageRefetchInterval(query.state.data),
     }),
 }
+
+export const createOrderMutation = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationFn: orderApi.create,
+    // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์ พนักงานจึงไม่รู้ว่าออเดอร์ยังไม่ถูกส่ง
+    networkMode: "always",
+    // หมดเวลาหรือเน็ตหลุดก็ต้องโหลดใหม่ เพราะ API อาจสร้างออเดอร์ไปแล้ว
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.lists })
+      void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+    },
+  })
 
 export const prependActivity = (order: OrderType.Detail, activity: OrderType.Activity) =>
   order.activities.some(({ id }) => id === activity.id)

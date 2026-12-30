@@ -31,3 +31,12 @@ export const formatThaiDateTime = (value: string) =>
   thaiDateTime.format(new Date(value)).replace(",", "")
 
 export const formatThaiDay = (value: string) => thaiDay.format(new Date(value))
+
+const THAI_OFFSET_MS = 7 * 60 * 60_000
+
+/** วันตามเวลาไทยเป็น YYYY-MM-DD */
+export const toThaiDay = (time: number) =>
+  new Date(time + THAI_OFFSET_MS).toISOString().slice(0, 10)
+
+/** วันแบบ YYYY-MM-DD กับเวลาแบบ HH:mm ที่กรอกเป็นเวลาไทย ไม่ขึ้นกับเขตเวลาของเบราว์เซอร์ */
+export const toThaiDateTime = (day: string, time: string) => `${day}T${time}:00+07:00`

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { formatThaiDateTime, formatThaiDay, parseDay, toDay } from "./day"
+import {
+  formatThaiDateTime,
+  formatThaiDay,
+  parseDay,
+  toDay,
+  toThaiDateTime,
+  toThaiDay,
+} from "./day"
 
 describe("วันที่แบบ YYYY-MM-DD", () => {
   it("แปลงวันที่จากปฏิทินไปกลับได้วันเดิม ไม่ขึ้นกับเขตเวลาของเบราว์เซอร์", () => {
@@ -25,4 +32,17 @@ describe("formatThaiDateTime", () => {
 it("formatThaiDay แสดงวันตามเวลาไทย", () => {
   expect(formatThaiDay("2026-03-10T16:59:59.999Z")).toBe("10/03/2026")
   expect(formatThaiDay("2026-03-10T17:00:00.000Z")).toBe("11/03/2026")
+})
+
+describe("วันและเวลาไทย", () => {
+  it("วันนี้เปลี่ยนตอนเที่ยงคืนไทย ไม่ใช่เที่ยงคืนของเครื่อง", () => {
+    expect(toThaiDay(Date.parse("2026-03-10T16:59:59.999Z"))).toBe("2026-03-10")
+    expect(toThaiDay(Date.parse("2026-03-10T17:00:00.000Z"))).toBe("2026-03-11")
+  })
+
+  it("วันและเวลาที่กรอกเป็นเวลาไทยเสมอ", () => {
+    const value = toThaiDateTime("2026-03-11", "00:30")
+    expect(value).toBe("2026-03-11T00:30:00+07:00")
+    expect(formatThaiDateTime(value)).toBe("11/03/2026 00:30")
+  })
 })

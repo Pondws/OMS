@@ -1,12 +1,14 @@
 import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query"
 import { expect, it, vi } from "vitest"
 
+import { customerQueries } from "@/features/customer"
 import { apiClient } from "@/lib/api-client"
 import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { ORDER } from "./order.const"
 import {
   addOrderNoteMutation,
+  createOrderMutation,
   getImageRefetchInterval,
   isImageLinkOld,
   isShowingOldData,
@@ -92,4 +94,19 @@ it("เพิ่มบันทึกไม่ได้ก็โหลดออ�
 it("ทุก key อยู่ใต้ ORDER_KEY การลบลูกค้าจึงล้าง cache ของออเดอร์ได้หมด", () => {
   const keys = [orderQueries.list({}), orderQueries.counts(), orderQueries.detail("a")]
   expect(keys.map(({ queryKey }) => queryKey[0])).toEqual([ORDER_KEY, ORDER_KEY, ORDER_KEY])
+})
+
+it.each([
+  ["สร้างสำเร็จ", () => Promise.resolve({ status: 201, data: { data: { id: "a", number: 1 } } })],
+  ["ไม่รู้ผล ออเดอร์อาจถูกสร้างไปแล้ว", () => Promise.reject(new Error("หมดเวลา"))],
+])("%s รายการออเดอร์และยอดของลูกค้าต้องโหลดใหม่", async (_label, respond) => {
+  vi.spyOn(apiClient, "post").mockImplementationOnce(respond)
+  const client = new QueryClient()
+  const keys = [orderQueries.list({}).queryKey, customerQueries.list({}).queryKey]
+  for (const key of keys) client.setQueryData<unknown>(key, {})
+
+  const create = new MutationObserver(client, createOrderMutation(client))
+  await create.mutate({} as OrderType.CreateBody).catch(() => undefined)
+
+  expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
 })
