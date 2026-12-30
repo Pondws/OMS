@@ -71,10 +71,10 @@ Fills only. Soft versions are for large areas and quiet backgrounds.
 
 | Tone | Text or solid token | Value | Tint token | Tint value | Text on tint |
 |---|---|---|---|---|---|
-| Success | `success` | `#356B43` | `success-soft` | `#E5F0E7` | 5.38:1 |
-| Warning | `warning` | `#805C1E` | `warning-soft` | `#FBF0D5` | 5.34:1 |
-| Error | `destructive` | `#A63D3D` | `destructive-soft` | `#FBEAEA` | 5.38:1 |
-| Info | `info` | `#365E94` | `info-soft` | `#E6EEF8` | 5.63:1 |
+| Success | `success` | `#116B32` | `success-soft` | `#BDF0CB` | 5.20:1 |
+| Warning | `warning` | `#7A4A00` | `warning-soft` | `#FFDF8A` | 5.76:1 |
+| Error | `destructive` | `#A63D3D` | `destructive-soft` | `#FFD4D4` | 4.65:1 |
+| Info | `info` | `#1D4FA3` | `info-soft` | `#CBDFFF` | 5.76:1 |
 | Neutral | `muted-foreground-strong` | `#58585F` | `muted` | `#F3F3F0` | 6.35:1 |
 
 White text is used on the solid version of each tone. Error is the exception: it is close to primary, so destructive buttons stay on the soft ground with an icon and a verb, see D-O02.
@@ -261,7 +261,7 @@ Size follows the pointer, not the screen width. A kitchen tablet gets the large 
 | Selected | `selected` fill, 2px `selected-border` **and** a check mark |
 | Disabled | 50% opacity, with the reason nearby when it isn't obvious |
 | Loading | Buttons keep their width and show a spinner. Content shows skeletons |
-| Error | `destructive` edge, an icon and a message under the field |
+| Error | `destructive` | `#A63D3D` | `destructive-soft` | `#FFD4D4` | 4.65:1 |
 
 ## Motion
 

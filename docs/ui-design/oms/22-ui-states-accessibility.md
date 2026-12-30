@@ -60,8 +60,8 @@ Measured with the palette in the brief.
 | Secondary text #74747A | White | 4.64:1 | Supporting text |
 | Secondary text #74747A | Surface #FFFDFB | 4.58:1 | Supporting text |
 | Secondary text #74747A | Muted #F3F3F0 | 4.18:1, fails | Not used. #58585F instead, 6.35:1 |
-| Error #A63D3D | White, error tint | 6.26:1, 5.38:1 | Errors, delete |
-| Warning #805C1E | Warning tint | 5.34:1 | Warnings, late, low |
+| Error #A63D3D | White, error tint | 6.26:1, 4.65:1 | Errors, delete |
+| Warning #7A4A00 | Warning tint | 5.76:1 | Warnings, late, low |
 
 Error and primary are both dark pink reds. Destructive buttons are therefore never solid: they are a pale red ground with an icon and a verb.
 

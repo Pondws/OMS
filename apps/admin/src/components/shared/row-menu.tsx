@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef } from "react"
-import { ArrowDown, ArrowUp, Ellipsis, Pencil, Power, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, EllipsisVertical, Pencil, Power, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -52,7 +52,7 @@ export function RowMenu({
           id={triggerId}
           render={<Button variant="ghost" size="icon-sm" aria-label={`เมนูของ ${name}`} />}
         >
-          <Ellipsis />
+          <EllipsisVertical />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" bottomSheetOnMobile>
           <DropdownMenuGroup className="md:hidden">

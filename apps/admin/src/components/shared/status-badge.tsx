@@ -22,7 +22,7 @@ export function StatusBadge({ tone, icon: Icon, children }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex min-w-24 shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap",
         TONES[tone],
       )}
     >

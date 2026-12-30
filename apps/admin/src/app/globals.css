@@ -131,17 +131,17 @@
   --input: oklch(0.922 0 0);
   --ring: #a94360;
 
-  --success: #356b43;
-  --success-soft: #e5f0e7;
+  --success: #116b32;
+  --success-soft: #bdf0cb;
 
-  --warning: #805c1e;
-  --warning-soft: #fbf0d5;
+  --warning: #7a4a00;
+  --warning-soft: #ffdf8a;
 
   --destructive: #a63d3d;
-  --destructive-soft: #fbeaea;
+  --destructive-soft: #ffd4d4;
 
-  --info: #365e94;
-  --info-soft: #e6eef8;
+  --info: #1d4fa3;
+  --info-soft: #cbdfff;
 
   --brand-pink: #f4c2ce;
   --brand-pink-soft: #fcf0f3;
