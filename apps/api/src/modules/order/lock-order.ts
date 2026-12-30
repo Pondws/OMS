@@ -13,3 +13,9 @@ export const lockOrder = async (tx: Prisma.TransactionClient, id: string) => {
   `
   if (!order) throw new AppError(404, ORDER_NOT_FOUND)
 }
+
+/** ต้องล็อกลูกค้าก่อน ไม่งั้นอาจมีออเดอร์ใหม่ของลูกค้าคนนี้ที่ไม่ถูกล็อก */
+export const lockCustomerOrders = (tx: Prisma.TransactionClient, customerId: string) =>
+  tx.$queryRaw`
+    SELECT id FROM "order" WHERE customer_id = ${customerId}::uuid ORDER BY id FOR UPDATE
+  `

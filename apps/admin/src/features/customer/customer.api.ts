@@ -25,8 +25,12 @@ export const customerApi = {
     const res = await apiClient.put(`${PREFIX_CUSTOMER}/${id}`, body)
     return response.detail.parse(res.data).data
   },
-  deleteById: async (id: string) => {
-    await apiClient.delete(`${PREFIX_CUSTOMER}/${id}`)
+  getOpenMoney: async (id: string) => {
+    const res = await apiClient.get(`${PREFIX_CUSTOMER}/${id}/open-money`)
+    return response.openMoney.parse(res.data).data
+  },
+  deleteById: async ({ id, shownOrderIds }: CustomerType.DeleteBody) => {
+    await apiClient.delete(`${PREFIX_CUSTOMER}/${id}`, { data: { shownOrderIds } })
   },
   createAddress: async (customerId: string, body: AddressFormValues) => {
     const res = await apiClient.post(addressesPath(customerId), body)

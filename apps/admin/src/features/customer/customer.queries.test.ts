@@ -1,4 +1,5 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query"
+import { AxiosError, type AxiosResponse } from "axios"
 import { afterEach, expect, it, vi } from "vitest"
 
 import { apiClient } from "@/lib/api-client"
@@ -43,13 +44,45 @@ const clientWithOrders = () => {
   return client
 }
 const erase = (client: QueryClient) =>
-  new MutationObserver(client, deleteCustomerMutation(client)).mutate("a")
+  new MutationObserver(client, deleteCustomerMutation(client)).mutate({
+    id: "a",
+    shownOrderIds: ["o"],
+  })
 
 it("ลบลูกค้าแล้วไม่เหลือชื่อ เบอร์ และที่อยู่ในออเดอร์ที่ cache ไว้", async () => {
   vi.spyOn(apiClient, "delete").mockResolvedValue({ data: "" })
   const client = clientWithOrders()
   await erase(client)
   expect(orderKeys.map((key) => client.getQueryData(key))).toEqual([undefined, undefined])
+})
+
+const openOrder = (id: string) => ({
+  id,
+  number: 1001,
+  outstanding: "100.00",
+  amountToReturn: "0.00",
+  pendingAmount: "0.00",
+})
+
+it("ลบไม่ได้เพราะมีเงินค้างที่ยังไม่เห็น กล่องแสดงรายการล่าสุดจากคำตอบ", async () => {
+  const response = { status: 409, data: { message: "x", data: [openOrder("o"), openOrder("p")] } }
+  vi.spyOn(apiClient, "delete").mockRejectedValue(
+    new AxiosError("x", undefined, undefined, undefined, response as AxiosResponse),
+  )
+  const client = new QueryClient()
+  const { queryKey } = customerQueries.openMoney("a")
+  client.setQueryData(queryKey, [openOrder("o")])
+  await expect(erase(client)).rejects.toThrow()
+  expect(client.getQueryData(queryKey)?.map(({ id }) => id)).toEqual(["o", "p"])
+})
+
+it("ลบไม่ได้เพราะเรื่องอื่น รายการเงินค้างในกล่องยังอยู่", async () => {
+  vi.spyOn(apiClient, "delete").mockRejectedValue(new Error("x"))
+  const client = new QueryClient()
+  const { queryKey } = customerQueries.openMoney("a")
+  client.setQueryData(queryKey, [openOrder("o")])
+  await expect(erase(client)).rejects.toThrow()
+  expect(client.getQueryData(queryKey)).toHaveLength(1)
 })
 
 it("ลบไม่สำเร็จ ออเดอร์ที่ cache ไว้ยังอยู่", async () => {

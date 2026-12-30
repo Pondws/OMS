@@ -10,6 +10,7 @@ import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { customerApi } from "./customer.api"
 import { CUSTOMER } from "./customer.const"
+import { getOpenMoneyFromError } from "./customer.open-money"
 import type { AddressFormValues, CustomerFormValues } from "./customer.schema"
 import type { CustomerType } from "./customer.types"
 
@@ -33,6 +34,12 @@ export const customerQueries = {
         // API ค้นแบบมีเลขนี้อยู่ในเบอร์
         return data.find((customer) => customer.phone === phone) ?? null
       },
+    }),
+  /** ออเดอร์ที่ยังมีเงินค้าง โหลดเฉพาะตอนเปิดกล่องลบ */
+  openMoney: (id: string) =>
+    queryOptions({
+      queryKey: [...CUSTOMER.queryKey.all, "openMoney", id] as const,
+      queryFn: () => customerApi.getOpenMoney(id),
     }),
 }
 
@@ -66,7 +73,7 @@ export function useSaveCustomer() {
 export const deleteCustomerMutation = (queryClient: QueryClient) =>
   mutationOptions({
     mutationFn: customerApi.deleteById,
-    onSuccess: (_data, id) => {
+    onSuccess: (_data, { id }) => {
       // ลบออก ไม่ใช่แค่โหลดใหม่ เพราะระหว่างโหลดจะยังเห็นชื่อ เบอร์ และที่อยู่ที่ลบไปแล้ว
       queryClient.removeQueries({ queryKey: [ORDER_KEY] })
       // หน้ารายละเอียดยังเปิดอยู่จนกว่าจะเปลี่ยนหน้า ถ้าโหลดใหม่ตอนนี้จะได้ 404
@@ -76,7 +83,9 @@ export const deleteCustomerMutation = (queryClient: QueryClient) =>
       })
       return queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
     },
-    onError: (_error, id) => {
+    onError: (error, { id }) => {
+      const openMoney = getOpenMoneyFromError(error)
+      if (openMoney) queryClient.setQueryData(customerQueries.openMoney(id).queryKey, openMoney)
       void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.detail(id) })
     },
   })

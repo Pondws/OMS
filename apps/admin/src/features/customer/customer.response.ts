@@ -35,6 +35,14 @@ const detail = z.object({
   addresses: z.array(address),
 })
 
+const openMoneyOrder = z.object({
+  id: z.string(),
+  number: z.number(),
+  outstanding: z.string(),
+  amountToReturn: z.string(),
+  pendingAmount: z.string(),
+})
+
 export const customerResponse = {
   list: z.object({
     data: z.array(listItem),
@@ -42,9 +50,12 @@ export const customerResponse = {
   }),
   detail: z.object({ data: detail }),
   address: z.object({ data: address }),
+  /** ใช้ทั้งก่อนลบ และเมื่อ API ไม่ยอมลบเพราะรายการเปลี่ยน */
+  openMoney: z.object({ data: z.array(openMoneyOrder) }),
   phoneOwner: z.object({ data: z.object({ id: z.string(), name: z.string() }) }),
 }
 
 export type ListItemResponse = z.infer<typeof listItem>
 export type AddressResponse = z.infer<typeof address>
 export type DetailResponse = z.infer<typeof detail>
+export type OpenMoneyOrderResponse = z.infer<typeof openMoneyOrder>

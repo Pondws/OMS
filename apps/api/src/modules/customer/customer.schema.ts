@@ -38,6 +38,13 @@ export const customerSchema = {
   update: createCustomerSchema.extend({
     updatedAt: z.iso.datetime().transform((value) => new Date(value)),
   }),
+  delete: z
+    .strictObject({
+      /** ออเดอร์ที่มีเงินค้างซึ่งแสดงให้คนลบเห็นแล้ว */
+      // ไม่ส่งมา = ยังไม่เห็นอะไร จึงลบได้เฉพาะลูกค้าที่ไม่มีเงินค้าง
+      shownOrderIds: z.array(z.uuid("id ไม่ถูกต้อง").toLowerCase()).default([]),
+    })
+    .prefault({}),
   address: z.strictObject({
     label: optional(textSchema().max(100)),
     recipientName: requiredTextSchema("กรุณากรอกชื่อผู้รับ").max(200),
@@ -54,5 +61,6 @@ export const customerSchema = {
 export type GetCustomers = z.infer<typeof customerSchema.get>
 export type CreateCustomer = z.infer<typeof customerSchema.create>
 export type UpdateCustomer = z.infer<typeof customerSchema.update>
+export type DeleteCustomer = z.infer<typeof customerSchema.delete>
 export type AddressBody = z.infer<typeof customerSchema.address>
 export type AddressParams = z.infer<typeof customerSchema.addressParams>

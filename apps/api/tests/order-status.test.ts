@@ -686,7 +686,7 @@ describe("คำขอพร้อมกัน", () => {
 
     const [again, erased] = await Promise.all([
       post(id, body),
-      manager.agent.delete(`/api/v1/customers/${customer.id}`),
+      manager.agent.delete(`/api/v1/customers/${customer.id}`).send({ shownOrderIds: [id] }),
     ])
     expect([again.status, erased.status]).toEqual([200, 204])
   })

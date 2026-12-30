@@ -119,7 +119,10 @@ describe("GET /payments", () => {
     })
     await seedPayment(walkIn.id)
     await seedPayment(erased.id)
-    await manager.agent.delete(`/api/v1/customers/${customer.id}`).expect(204)
+    await manager.agent
+      .delete(`/api/v1/customers/${customer.id}`)
+      .send({ shownOrderIds: [erased.id] })
+      .expect(204)
 
     const { data } = await list()
     expect(data.map(({ order }) => order.customerName)).toEqual([null, null])

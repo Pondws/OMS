@@ -410,7 +410,9 @@ describe("คำขอต่างกันที่มาพร้อมกั�
       await tx.$queryRaw`SELECT id FROM "order" WHERE id = ${id}::uuid FOR UPDATE`
       const paid = post("", cash(id))
       await waitUntilBlocked(1)
-      const erased = Promise.resolve(manager.agent.delete(`/api/v1/customers/${customer.id}`))
+      const erased = Promise.resolve(
+        manager.agent.delete(`/api/v1/customers/${customer.id}`).send({ shownOrderIds: [id] }),
+      )
       await waitUntilBlocked(2)
       sent = Promise.all([paid.then((r) => r.status), erased.then((r) => r.status)])
     })
@@ -590,7 +592,10 @@ it("ลบลูกค้าแล้วเก็บสลิปและเห�
   })
   await ok(`/${payment.id}/confirm`, { amount: "700" })
   await ok("/refunds", refund(id, "100", { reason: "คืนก่อนลบ" }))
-  await manager.agent.delete(`/api/v1/customers/${customer.id}`).expect(204)
+  await manager.agent
+    .delete(`/api/v1/customers/${customer.id}`)
+    .send({ shownOrderIds: [id] })
+    .expect(204)
 
   await ok("/refunds", refund(id, "600", { reason: "คืนหลังลบ" }))
   const { payments, activities } = await detail(id)
