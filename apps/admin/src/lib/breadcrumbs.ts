@@ -22,6 +22,10 @@ export function getBreadcrumbs(pathname: string): Crumb[] {
     return parent ? [{ name: parent.name, path: parent.path }, crumb] : [crumb]
   }
 
+  if (record !== "new" && "recordName" in page) {
+    return [{ name: page.name, path: page.path }, { name: page.recordName }]
+  }
+
   const action = ALERT_TEXT.action[record === "new" ? "create" : "update"]
   return [{ name: page.name, path: page.path }, { name: `${action}${page.name}` }]
 }

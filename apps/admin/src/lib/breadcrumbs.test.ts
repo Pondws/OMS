@@ -11,6 +11,8 @@ describe("getBreadcrumbs", () => {
     ["/inventory", ["สต็อกสินค้า"]],
     ["/inventory/movements", ["สต็อกสินค้า", "ประวัติสต็อก"]],
     ["/staff", ["พนักงาน"]],
+    ["/customers", ["ลูกค้า"]],
+    ["/customers/abc", ["ลูกค้า", "ข้อมูลลูกค้า"]],
     ["/products/new", ["สินค้า", "สร้างสินค้า"]],
     ["/products/categories/new", ["หมวดหมู่สินค้า", "สร้างหมวดหมู่สินค้า"]],
     ["/products/tags/abc", ["แท็กสินค้า", "แก้ไขแท็กสินค้า"]],

@@ -1,6 +1,8 @@
 import {
   Box,
   Boxes,
+  Contact,
+  ContactRound,
   History,
   Layers,
   Package,
@@ -40,6 +42,12 @@ export const SIDEBAR_MENUS = [
       { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
       { ...toItem(MODULE_PAGES.movement), icon: History },
     ],
+  },
+  {
+    id: "customer-group",
+    title: "ลูกค้า",
+    icon: Contact,
+    items: [{ ...toItem(MODULE_PAGES.customer), icon: ContactRound }],
   },
   {
     id: "staff-group",

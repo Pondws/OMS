@@ -10,6 +10,7 @@ describe("เมนูหลัก", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
+      ["ลูกค้า", ["ลูกค้า"]],
       ["พนักงาน", ["พนักงาน"]],
     ])
   })
@@ -23,6 +24,7 @@ describe("เมนูหลัก", () => {
     ["/products/attributes", "/products/attributes"],
     ["/inventory", "/inventory"],
     ["/inventory/movements", "/inventory/movements"],
+    ["/customers/abc", "/customers"],
     ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
@@ -47,6 +49,12 @@ describe("getVisibleMenus", () => {
 
   it("แสดงเมนูพนักงานเมื่อดูได้", () => {
     expect(titles({ ...NONE, staff: "view" })).toEqual(["พนักงาน"])
+  })
+
+  it("ครัวไม่เห็นเมนูลูกค้า ส่วนพนักงานเห็น", () => {
+    const kitchen: Permissions = { ...NONE, product: "view", inventory: "edit" }
+    expect(titles(kitchen)).not.toContain("ลูกค้า")
+    expect(titles({ ...kitchen, customer: "edit" })).toContain("ลูกค้า")
   })
 
   it("ซ่อนทั้งกลุ่มเมื่อไม่เหลือเมนู", () => {

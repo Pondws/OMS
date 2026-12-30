@@ -1,0 +1,113 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+
+import { customerApi } from "./customer.api"
+import { CUSTOMER } from "./customer.const"
+import type { AddressFormValues, CustomerFormValues } from "./customer.schema"
+import type { CustomerType } from "./customer.types"
+
+export const customerQueries = {
+  list: (params: CustomerType.ListParams) =>
+    queryOptions({
+      queryKey: CUSTOMER.queryKey.list(params),
+      queryFn: () => customerApi.getAll(params),
+    }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: CUSTOMER.queryKey.detail(id),
+      queryFn: () => customerApi.getById(id),
+    }),
+  /** แยก key จากรายการ เพราะบันทึกแล้วรายการโหลดใหม่ ฟอร์มจะเตือนว่าเบอร์ซ้ำกับคนที่เพิ่งบันทึกเอง */
+  byPhone: (phone: string) =>
+    queryOptions({
+      queryKey: [...CUSTOMER.queryKey.all, "phone", phone] as const,
+      queryFn: async () => {
+        const { data } = await customerApi.getAll({ search: phone, limit: 10 })
+        // API ค้นแบบมีเลขนี้อยู่ในเบอร์
+        return data.find((customer) => customer.phone === phone) ?? null
+      },
+    }),
+}
+
+/** มีลูกค้า = แก้ไข ไม่มี = เพิ่ม */
+export function useSaveCustomer() {
+  const queryClient = useQueryClient()
+  const refreshLists = () => queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+
+  return useMutation({
+    mutationFn: ({
+      values,
+      customer,
+    }: {
+      values: CustomerFormValues
+      customer?: Pick<CustomerType.Detail, "id" | "updatedAt">
+    }) =>
+      customer
+        ? customerApi.update(customer.id, { ...values, updatedAt: customer.updatedAt })
+        : customerApi.create(values),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(customerQueries.detail(saved.id).queryKey, saved)
+      void refreshLists()
+    },
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา
+    onError: () => {
+      void refreshLists()
+    },
+  })
+}
+
+export function useDeleteCustomer() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: customerApi.deleteById,
+    onSuccess: (_data, id) => {
+      // หน้ารายละเอียดยังเปิดอยู่จนกว่าจะเปลี่ยนหน้า ถ้าโหลดใหม่ตอนนี้จะได้ 404
+      void queryClient.invalidateQueries({
+        queryKey: CUSTOMER.queryKey.detail(id),
+        refetchType: "none",
+      })
+      return queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+    },
+    onError: (_error, id) => {
+      void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.detail(id) })
+    },
+  })
+}
+
+function useAddressMutation<TVariables>(
+  customerId: string,
+  mutationFn: (variables: TVariables) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.detail(customerId) })
+
+  return useMutation({
+    mutationFn,
+    onSuccess: refresh,
+    // ที่อยู่อาจถูกลบไปแล้ว หรือ API อาจทำไปแล้วแม้จะหมดเวลา
+    onError: () => {
+      void refresh()
+    },
+  })
+}
+
+/** มี addressId = แก้ไข ไม่มี = เพิ่ม */
+export const useSaveAddress = (customerId: string) =>
+  useAddressMutation(
+    customerId,
+    ({ values, addressId }: { values: AddressFormValues; addressId?: string }) =>
+      addressId
+        ? customerApi.updateAddress(customerId, addressId, values)
+        : customerApi.createAddress(customerId, values),
+  )
+
+export const useSetDefaultAddress = (customerId: string) =>
+  useAddressMutation(customerId, (addressId: string) =>
+    customerApi.setDefaultAddress(customerId, addressId),
+  )
+
+export const useDeleteAddress = (customerId: string) =>
+  useAddressMutation(customerId, (addressId: string) =>
+    customerApi.deleteAddress(customerId, addressId),
+  )

@@ -81,6 +81,8 @@ interface DataTableProps<TData extends RowData> {
   /** มีตัวกรองที่อาจซ่อนรายการอยู่ */
   isFiltered?: boolean
   onClearFilters?: () => void
+  /** ทางออกอื่นเมื่อกรองแล้วไม่พบ เช่น เพิ่มจากคำที่ค้น */
+  noMatchAction?: ReactNode
   /** ข้อความเมื่อยังไม่เคยมีข้อมูล */
   emptyTitle?: string
   emptyDescription?: string
@@ -102,6 +104,7 @@ export function DataTable<TData extends RowData>({
   onRetry,
   isFiltered = false,
   onClearFilters,
+  noMatchAction,
   emptyTitle = "ยังไม่มีข้อมูล",
   emptyDescription,
   emptyAction,
@@ -218,11 +221,14 @@ export function DataTable<TData extends RowData>({
                       title="ไม่พบรายการที่ตรงกับตัวกรอง"
                       description="ลองเปลี่ยนตัวกรอง หรือล้างตัวกรองเพื่อดูทั้งหมด"
                       action={
-                        onClearFilters && (
-                          <Button type="button" variant="outline" onClick={onClearFilters}>
-                            ล้างตัวกรอง
-                          </Button>
-                        )
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {onClearFilters && (
+                            <Button type="button" variant="outline" onClick={onClearFilters}>
+                              ล้างตัวกรอง
+                            </Button>
+                          )}
+                          {noMatchAction}
+                        </div>
                       }
                     />
                   ) : (

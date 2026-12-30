@@ -11,6 +11,13 @@ const thaiDateTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 })
 
+const thaiDay = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+})
+
 /** วันที่จากปฏิทินเป็น YYYY-MM-DD ไม่ใช้ toISOString เพราะวันจะเลื่อนตามเขตเวลา */
 export const toDay = (date: Date) => format(date, DAY_FORMAT)
 
@@ -22,3 +29,5 @@ export const parseDay = (value?: string) => {
 
 export const formatThaiDateTime = (value: string) =>
   thaiDateTime.format(new Date(value)).replace(",", "")
+
+export const formatThaiDay = (value: string) => thaiDay.format(new Date(value))

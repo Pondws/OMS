@@ -2,6 +2,7 @@ import { Router } from "express"
 
 import { authenticate } from "./middlewares/auth.middleware"
 import { requirePermission } from "./middlewares/require-permission"
+import { customerAddressRouter, customerRouter } from "./modules/customer/customer.route"
 import { inventoryRouter } from "./modules/inventory/inventory.route"
 import { meController } from "./modules/me/me.controller"
 import { orderFilesRouter } from "./modules/order-files/order-files.route"
@@ -26,6 +27,7 @@ export const featureRouters: {
   feature: Feature
   router: Router
   writeLevel?: PermissionLevel
+  deleteLevel?: PermissionLevel
 }[] = [
   { path: "/upload-image", feature: "product", router: uploadImageRouter },
   { path: "/product-categories", feature: "product", router: productCategoryRouter },
@@ -34,10 +36,18 @@ export const featureRouters: {
   { path: "/products", feature: "product", router: productRouter },
   { path: "/inventory", feature: "inventory", router: inventoryRouter },
   { path: "/order-files", feature: "order", router: orderFilesRouter },
+  // ต้องอยู่ก่อน /customers ไม่งั้นการลบที่อยู่จะถูกตรวจด้วยระดับของการลบลูกค้า
+  {
+    path: "/customers/:id/addresses",
+    feature: "customer",
+    router: customerAddressRouter,
+    deleteLevel: "edit",
+  },
+  { path: "/customers", feature: "customer", router: customerRouter },
   // การแก้ที่นี่คือการแจกสิทธิ์ ระดับแก้ไขจึงไม่พอ
   { path: "/staff", feature: "staff", router: staffRouter, writeLevel: "manage" },
 ]
 
-for (const { path, feature, router, writeLevel } of featureRouters) {
-  routes.use(path, requirePermission(feature, writeLevel), router)
+for (const { path, feature, router, writeLevel, deleteLevel } of featureRouters) {
+  routes.use(path, requirePermission(feature, writeLevel, deleteLevel), router)
 }
