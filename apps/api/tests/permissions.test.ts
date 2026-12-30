@@ -55,6 +55,7 @@ const FEATURE_OF_PATH = {
   "/inventory": "inventory",
   "/staff": "staff",
   "/order-files": "order",
+  "/orders": "order",
   "/customers": "customer",
   "/customers/:id/addresses": "customer",
 } as const

@@ -1,8 +1,10 @@
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
+import { findUsers } from "../../lib/find-users"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { nextDay } from "../../utils/thai-day"
 import { AdjustStock, GetInventory, GetMovements, LOW_STOCK_THRESHOLD } from "./inventory.schema"
 import {
   inventoryDetailSelect,
@@ -13,19 +15,10 @@ import {
   skuLabelSelect,
 } from "./inventory.select"
 import { changeStock, StockChange } from "./stock"
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { variantLabel } from "./variant-label"
 
 const stockStatusOf = (stock: number) =>
   stock === 0 ? "OUT_OF_STOCK" : stock <= LOW_STOCK_THRESHOLD ? "LOW_STOCK" : "IN_STOCK"
-
-function variantLabel(row: InventoryRow | SkuLabelRow) {
-  const order = new Map(row.product.attributes.map((o) => [o.attributeId, o.sortOrder]))
-  return [...row.values]
-    .sort((a, b) => (order.get(a.option.attributeId) ?? 0) - (order.get(b.option.attributeId) ?? 0))
-    .map((v) => v.option.name)
-    .join(" / ")
-}
 
 const coverUrl = (row: InventoryRow) => {
   const cover = row.product.images[0]
@@ -74,20 +67,9 @@ const buildMovementWhere = (q: GetMovements): Prisma.StockMovementWhereInput => 
   reason: q.reason,
   ...(q.startDate &&
     q.endDate && {
-      // ไทยไม่มีการปรับเวลาตามฤดูกาล ทุกวันจึงยาว 24 ชั่วโมงพอดี
-      createdAt: { gte: q.startDate, lt: new Date(q.endDate.getTime() + DAY_MS) },
+      createdAt: { gte: q.startDate, lt: nextDay(q.endDate) },
     }),
 })
-
-/** created_by_id ไม่มี foreign key ผู้ใช้จึงอาจไม่มีอยู่แล้ว */
-const findUsers = async (userIds: (string | null)[]) => {
-  const ids = [...new Set(userIds.filter((id) => id !== null))]
-  const users = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, name: true },
-  })
-  return new Map(users.map((user) => [user.id, user]))
-}
 
 export const inventoryService = {
   getAll: async (query: GetInventory) => {

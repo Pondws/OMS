@@ -1,0 +1,27 @@
+import { Request, Response } from "express"
+
+import { orderService } from "./order.service"
+
+export const orderController = {
+  getAll: async (_req: Request, res: Response) => {
+    const { data, meta } = await orderService.getAll(res.locals.query)
+    res.json({ data, meta })
+  },
+  getCounts: async (_req: Request, res: Response) => {
+    const data = await orderService.getCounts()
+    res.json({ data })
+  },
+  getSellableSkus: async (_req: Request, res: Response) => {
+    const data = await orderService.getSellableSkus(res.locals.query)
+    res.json({ data })
+  },
+  getById: async (_req: Request, res: Response) => {
+    const data = await orderService.getById(res.locals.params.id)
+    res.json({ data })
+  },
+  create: async (req: Request, res: Response) => {
+    const { order, isNew } = await orderService.create(req.user!.id, req.body)
+    // 200 บอกว่าเป็นออเดอร์เดิมจากการส่งซ้ำ ไม่ได้สร้างใหม่
+    res.status(isNew ? 201 : 200).json({ data: order })
+  },
+}

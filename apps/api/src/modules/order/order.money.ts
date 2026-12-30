@@ -1,0 +1,65 @@
+import { OrderStatus, Prisma } from "../../../generated/prisma/client"
+
+type Decimal = Prisma.Decimal
+
+const DEPOSIT_FROM = 500
+const DEPOSIT_RATE = 0.5
+const ZERO = new Prisma.Decimal(0)
+
+export const ORDER_PAYMENT_STATUSES = ["UNPAID", "PARTIAL", "PAID", "REFUNDED"] as const
+export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number]
+
+export type MoneyFields = {
+  status: OrderStatus
+  total: Decimal
+  /** ยอดที่ยืนยันแล้ว ก่อนหักยอดคืน */
+  receivedAmount: Decimal
+  refundedAmount: Decimal
+}
+
+export const orderTotals = ({
+  lines,
+  discount,
+  deliveryFee,
+}: {
+  lines: { unitPrice: Decimal; quantity: number }[]
+  discount: Decimal
+  deliveryFee: Decimal
+}) => {
+  const itemsTotal = lines.reduce(
+    (sum, { unitPrice, quantity }) => sum.plus(unitPrice.times(quantity)),
+    ZERO,
+  )
+  return { itemsTotal, total: itemsTotal.minus(discount).plus(deliveryFee) }
+}
+
+/** ตัวกรองใน order.filter.ts ใช้สูตรเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
+const paymentStatusOf = (
+  total: Decimal,
+  refundedAmount: Decimal,
+  netReceived: Decimal,
+): OrderPaymentStatus => {
+  if (refundedAmount.gt(0) && netReceived.isZero()) return "REFUNDED"
+  if (netReceived.gte(total)) return "PAID"
+  if (netReceived.gt(0)) return "PARTIAL"
+  return "UNPAID"
+}
+
+const depositRequiredOf = (total: Decimal) =>
+  total.gte(DEPOSIT_FROM)
+    ? total.times(DEPOSIT_RATE).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+    : ZERO
+
+export const moneySummary = ({ status, total, receivedAmount, refundedAmount }: MoneyFields) => {
+  const netReceived = receivedAmount.minus(refundedAmount)
+  // ออเดอร์ที่ยกเลิกไม่มีอะไรต้องจ่าย เงินที่รับไว้ทั้งหมดจึงเป็นยอดที่ต้องคืน
+  const payable = status === "CANCELLED" ? ZERO : total
+
+  return {
+    paymentStatus: paymentStatusOf(total, refundedAmount, netReceived),
+    netReceived,
+    depositRequired: depositRequiredOf(total),
+    outstanding: Prisma.Decimal.max(payable.minus(netReceived), 0),
+    amountToReturn: Prisma.Decimal.max(netReceived.minus(payable), 0),
+  }
+}

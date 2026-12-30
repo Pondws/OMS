@@ -1,0 +1,755 @@
+import { randomUUID } from "node:crypto"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { Prisma } from "../generated/prisma/client"
+import { storageBucket } from "../src/lib/image-storage"
+import { moneySummary } from "../src/modules/order/order.money"
+import { createSku, login, prisma, resetShop, waitUntilBlocked } from "./helpers/db"
+
+type Session = Awaited<ReturnType<typeof login>>
+type Body = Record<string, unknown>
+type Row = { id: string }
+
+const PATH = "/api/v1/orders"
+const PHONE = "0812345678"
+const DAY = 24 * 60 * 60 * 1000
+
+const storage = Object.getPrototypeOf(storageBucket("order-files")) as ReturnType<
+  typeof storageBucket
+>
+const signedUrl = (path: string) => `https://storage.test/${path}?token=secret-token`
+
+let staff: Session
+
+beforeAll(async () => {
+  staff = await login("STAFF")
+})
+beforeEach(async () => {
+  await resetShop()
+  vi.spyOn(storage, "createSignedUrls").mockImplementation(async (paths) => ({
+    data: paths.map((path) => ({
+      path,
+      error: null,
+      signedURL: signedUrl(path),
+      signedUrl: signedUrl(path),
+    })),
+    error: null,
+  }))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const createCustomer = (data: Partial<Prisma.CustomerUncheckedCreateInput> = {}) =>
+  prisma.customer.create({ data: { name: "สมใจ", phone: PHONE, ...data } })
+
+const skuItem = (skuId: string, overrides: Body = {}) => ({
+  type: "SKU",
+  skuId,
+  unitPrice: "350.00",
+  quantity: 1,
+  ...overrides,
+})
+const customItem = (overrides: Body = {}) => ({
+  type: "CUSTOM",
+  name: "เค้กวันเกิด 2 ปอนด์",
+  unitPrice: "1200.00",
+  quantity: 1,
+  ...overrides,
+})
+const orderBody = (overrides: Body = {}) => ({
+  requestId: randomUUID(),
+  channel: "LINE",
+  fulfillment: "PICKUP",
+  dueAt: new Date(Date.now() + 2 * DAY).toISOString(),
+  items: [customItem()],
+  ...overrides,
+})
+const deliveryBody = (customerId: string | null, overrides: Body = {}) =>
+  orderBody({
+    customerId,
+    fulfillment: "DELIVERY",
+    recipientName: "มานี",
+    recipientPhone: "089-876 5432",
+    address: "1 ถนนสุขุมวิท",
+    postalCode: "10110",
+    ...overrides,
+  })
+
+const post = (body: Body) => staff.agent.post(PATH).send(body)
+const create = async (body: Body = orderBody()) => (await post(body).expect(201)).body.data
+const detail = async (id: string) => (await staff.agent.get(`${PATH}/${id}`).expect(200)).body.data
+const list = async (query: Body = {}) =>
+  (await staff.agent.get(PATH).query(query).expect(200)).body as {
+    data: (Row & Body)[]
+    meta: Body
+  }
+const idsOf = async (query: Body = {}) => (await list(query)).data.map(({ id }) => id)
+const counts = async () => (await staff.agent.get(`${PATH}/counts`).expect(200)).body.data
+
+/** ออเดอร์ที่ใส่ลงฐานข้อมูลตรง ๆ เพื่อตั้งสถานะและยอดเงินได้ทุกแบบ */
+const seedOrder = (data: Partial<Prisma.OrderUncheckedCreateInput> = {}) =>
+  prisma.order.create({
+    data: {
+      requestId: randomUUID(),
+      channel: "STORE",
+      fulfillment: "PICKUP",
+      dueAt: new Date("2027-01-15T09:00:00Z"),
+      itemsTotal: data.total ?? "100.00",
+      total: "100.00",
+      createdById: staff.userId,
+      ...data,
+    },
+  })
+
+const referencePath = () => `references/${randomUUID()}.webp`
+
+describe("POST /orders", () => {
+  it("สร้างออเดอร์ที่มีทั้งสินค้าและเค้กสั่งทำ คิดยอดจากฐานข้อมูล และคัดลอกชื่อเบอร์จากลูกค้า", async () => {
+    const customer = await createCustomer({ allergies: "ถั่ว" })
+    const sku = await createSku(0)
+    const image = referencePath()
+
+    const res = await post(
+      deliveryBody(customer.id, {
+        dueAt: "2099-01-20T16:00:00+07:00",
+        items: [
+          skuItem(sku.id, { quantity: 3, unitPrice: "350" }),
+          customItem({
+            details: "ครีมสด\nสีชมพู",
+            cakeMessage: "สุขสันต์วันเกิด",
+            imagePaths: [image],
+          }),
+        ],
+        discount: "100.50",
+        discountReason: "ลูกค้าประจำ",
+        deliveryFee: "60",
+        allergyNote: "ไม่ใส่นม",
+        instructions: "โทรก่อนส่ง",
+      }),
+    )
+
+    expect(res.status).toBe(201)
+    expect(res.body.data).toEqual({ id: expect.any(String), number: 1001 })
+    expect(await detail(res.body.data.id)).toEqual({
+      id: res.body.data.id,
+      number: 1001,
+      status: "PENDING",
+      channel: "LINE",
+      customer: { id: customer.id, allergies: "ถั่ว", isDeleted: false },
+      customerName: "สมใจ",
+      customerPhone: PHONE,
+      fulfillment: "DELIVERY",
+      dueAt: "2099-01-20T09:00:00.000Z",
+      recipientName: "มานี",
+      recipientPhone: "0898765432",
+      address: "1 ถนนสุขุมวิท",
+      postalCode: "10110",
+      allergyNote: "ไม่ใส่นม",
+      instructions: "โทรก่อนส่ง",
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
+      money: {
+        itemsTotal: "2250.00",
+        discount: "100.50",
+        discountReason: "ลูกค้าประจำ",
+        deliveryFee: "60.00",
+        total: "2209.50",
+        paymentStatus: "UNPAID",
+        netReceived: "0.00",
+        depositRequired: "1104.75",
+        outstanding: "2209.50",
+        amountToReturn: "0.00",
+      },
+      items: [
+        {
+          id: expect.any(String),
+          type: "SKU",
+          skuId: sku.id,
+          name: "CHOC-1",
+          variantLabel: null,
+          skuCode: "CHOC-1",
+          details: null,
+          cakeMessage: null,
+          unitPrice: "350.00",
+          quantity: 3,
+          lineTotal: "1050.00",
+          images: [],
+        },
+        {
+          id: expect.any(String),
+          type: "CUSTOM",
+          skuId: null,
+          name: "เค้กวันเกิด 2 ปอนด์",
+          variantLabel: null,
+          skuCode: null,
+          details: "ครีมสด\nสีชมพู",
+          cakeMessage: "สุขสันต์วันเกิด",
+          unitPrice: "1200.00",
+          quantity: 1,
+          lineTotal: "1200.00",
+          images: [
+            {
+              path: image,
+              url: signedUrl(image),
+              smallUrl: signedUrl(image.replace(".webp", "-sm.webp")),
+            },
+          ],
+        },
+      ],
+      activities: [
+        {
+          id: expect.any(String),
+          type: "CREATED",
+          fromStatus: null,
+          toStatus: null,
+          note: null,
+          createdAt: expect.any(String),
+          createdBy: { id: staff.userId, name: "ผู้ทดสอบ" },
+        },
+      ],
+    })
+  })
+
+  it("คัดลอกตัวเลือกตามลำดับของสินค้า และแก้สินค้าหรือลูกค้าทีหลังออเดอร์เก่าไม่เปลี่ยน", async () => {
+    const customer = await createCustomer()
+    const sku = await createSku(5)
+    for (const [sortOrder, name] of ["ขนาด", "รส"].entries()) {
+      const attribute = await prisma.variantAttribute.create({
+        data: { name, options: { create: { name: `${name}หนึ่ง` } } },
+        include: { options: true },
+      })
+      await prisma.productAttribute.create({
+        data: { productId: sku.productId, attributeId: attribute.id, sortOrder },
+      })
+      await prisma.productSkuValue.create({
+        data: { skuId: sku.id, optionId: attribute.options[0].id },
+      })
+    }
+    const { id } = await create(orderBody({ customerId: customer.id, items: [skuItem(sku.id)] }))
+    const before = await detail(id)
+    expect(before.items[0].variantLabel).toBe("ขนาดหนึ่ง / รสหนึ่ง")
+
+    await prisma.productSku.update({
+      where: { id: sku.id },
+      data: { price: "999.00", sku: "NEW-1" },
+    })
+    await prisma.product.update({ where: { id: sku.productId }, data: { name: "ชื่อใหม่" } })
+    await prisma.variantOption.updateMany({ data: { name: "ค่าใหม่" } })
+    await prisma.customer.update({
+      where: { id: customer.id },
+      data: { name: "ชื่อใหม่", phone: "0800000000" },
+    })
+
+    expect(await detail(id)).toEqual(before)
+  })
+
+  it("ลูกค้าหน้าร้านไม่ต้องมีชื่อ หรือกรอกชื่อและเบอร์เองได้", async () => {
+    const anonymous = await create(orderBody({ customerName: "", customerPhone: "" }))
+    expect(await detail(anonymous.id)).toMatchObject({
+      customer: null,
+      customerName: null,
+      customerPhone: null,
+      recipientName: null,
+    })
+
+    const named = await create(orderBody({ customerName: "ปิติ", customerPhone: "081-234-5678" }))
+    expect(await detail(named.id)).toMatchObject({
+      customer: null,
+      customerName: "ปิติ",
+      customerPhone: PHONE,
+    })
+  })
+
+  const invalid: [string, () => Body, string][] = [
+    ["ลูกค้าหน้าร้านเลือกจัดส่ง", () => deliveryBody(null), "customerId"],
+    ["จัดส่งแต่ไม่มีชื่อผู้รับ", () => deliveryBody(randomUUID(), { recipientName: " " }), "recipientName"],
+    [
+      "จัดส่งแต่ไม่มีเบอร์ผู้รับ",
+      () => deliveryBody(randomUUID(), { recipientPhone: undefined }),
+      "recipientPhone",
+    ],
+    ["จัดส่งแต่ไม่มีที่อยู่", () => deliveryBody(randomUUID(), { address: "" }), "address"],
+    [
+      "ส่งชื่อมาทับชื่อลูกค้า",
+      () => orderBody({ customerId: randomUUID(), customerName: "คนอื่น" }),
+      "customerName",
+    ],
+    ["ไม่มีรายการ", () => orderBody({ items: [] }), "items"],
+    ["จำนวนเป็น 0", () => orderBody({ items: [customItem({ quantity: 0 })] }), "items.0.quantity"],
+    [
+      "จำนวนเกิน Int",
+      () => orderBody({ items: [customItem({ quantity: 3_000_000_000 })] }),
+      "items.0.quantity",
+    ],
+    [
+      "ราคาติดลบ",
+      () => orderBody({ items: [customItem({ unitPrice: "-1" })] }),
+      "items.0.unitPrice",
+    ],
+    [
+      "ราคาเป็นตัวเลข",
+      () => orderBody({ items: [customItem({ unitPrice: 1200 })] }),
+      "items.0.unitPrice",
+    ],
+    ["ส่วนลดไม่มีเหตุผล", () => orderBody({ discount: "10" }), "discountReason"],
+    [
+      "ส่วนลดเกินผลรวมรายการ",
+      () => orderBody({ discount: "1200.01", discountReason: "แถม" }),
+      "discount",
+    ],
+    [
+      "ยอดรวมเกินที่เก็บได้",
+      () => orderBody({ items: [customItem({ unitPrice: "9999999999.99", quantity: 2 })] }),
+      "items",
+    ],
+    [
+      "รูปจากโฟลเดอร์สลิป",
+      () => orderBody({ items: [customItem({ imagePaths: [`slips/${randomUUID()}.webp`] })] }),
+      "items.0.imagePaths.0",
+    ],
+    ["วันรับอยู่ไกลเกินไป", () => orderBody({ dueAt: "9999-01-01T00:00:00Z" }), "dueAt"],
+    ["วันรับไม่บอกเขตเวลา", () => orderBody({ dueAt: "2099-01-01T00:00:00" }), "dueAt"],
+  ]
+  it.each(invalid)("%s ตอบ 400", async (_label, body, field) => {
+    const res = await post(body())
+    expect(res.body.errors).toEqual([expect.objectContaining({ field })])
+    expect(res.status).toBe(400)
+    expect(await prisma.order.count()).toBe(0)
+  })
+
+  it("ค่าส่งทำให้ยอดรวมเกินที่เก็บได้ตอบ 400", async () => {
+    const { id } = await createCustomer()
+    const res = await post(
+      deliveryBody(id, {
+        items: [customItem({ unitPrice: "9999999999.99" })],
+        deliveryFee: "0.01",
+      }),
+    )
+    expect(res.status).toBe(400)
+    expect(await prisma.order.count()).toBe(0)
+  })
+
+  it("ใช้รูปเดียวกันสองรายการตอบ 400", async () => {
+    const imagePaths = [referencePath()]
+    const res = await post(
+      orderBody({ items: [customItem({ imagePaths }), customItem({ imagePaths })] }),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it.each([
+    ["ยอดรวมที่หน้าเว็บคิดเอง", { total: "1.00" }],
+    ["ค่าส่งของออเดอร์ที่รับเอง", { deliveryFee: "60" }],
+  ])("ไม่รับ%s", async (_label, extra) => {
+    expect((await post(orderBody(extra))).status).toBe(400)
+  })
+
+  it("วันรับเป็นวันนี้ที่เลยเวลาแล้วได้ แต่ก่อนวันนี้ตามเวลาไทยไม่ได้", async () => {
+    // 23:59 ของไทย ยังเป็นวันเดียวกันใน UTC ส่วน 00:00 ของไทยเป็นวันก่อนหน้าใน UTC
+    const midnight =
+      Math.floor((Date.now() + 7 * 60 * 60 * 1000) / DAY) * DAY + DAY - 7 * 60 * 60 * 1000
+    for (const now of [midnight, midnight + DAY - 1]) {
+      vi.useFakeTimers({ toFake: ["Date"], now })
+      await create(orderBody({ dueAt: new Date(midnight).toISOString() }))
+      const res = await post(orderBody({ dueAt: new Date(midnight - 1).toISOString() }))
+      expect(res.status).toBe(400)
+      expect(res.body.errors).toEqual([expect.objectContaining({ field: "dueAt" })])
+    }
+  })
+
+  it("บอกทุกรายการที่ราคาเปลี่ยนหรือขายไม่ได้ และไม่สร้างออเดอร์", async () => {
+    const changed = await createSku(1, "CHANGED")
+    const inactive = await createSku(1, "INACTIVE")
+    const inactiveProduct = await createSku(1, "INACTIVE-PRODUCT")
+    const deleted = await createSku(1, "DELETED")
+    const deletedProduct = await createSku(1, "DELETED-PRODUCT")
+    const good = await createSku(1, "GOOD")
+    const unknown = randomUUID()
+    const deletedAt = new Date()
+    await prisma.productSku.update({ where: { id: changed.id }, data: { price: "360.50" } })
+    await prisma.productSku.update({ where: { id: inactive.id }, data: { status: "INACTIVE" } })
+    await prisma.productSku.update({ where: { id: deleted.id }, data: { deletedAt } })
+    await prisma.product.update({
+      where: { id: inactiveProduct.productId },
+      data: { status: "INACTIVE" },
+    })
+    await prisma.product.update({ where: { id: deletedProduct.productId }, data: { deletedAt } })
+
+    const ids = [good, changed, inactive, inactiveProduct, deleted, deletedProduct].map((s) => s.id)
+    const res = await post(
+      orderBody({ items: [customItem(), ...ids.map((id) => skuItem(id)), skuItem(unknown)] }),
+    )
+
+    expect(res.status).toBe(409)
+    expect(res.body).toEqual({
+      message: "ราคาหรือสถานะของสินค้าเปลี่ยนไปแล้ว กรุณาตรวจสอบรายการ",
+      data: {
+        items: [
+          { index: 2, skuId: changed.id, reason: "PRICE_CHANGED", currentPrice: "360.50" },
+          { index: 3, skuId: inactive.id, reason: "INACTIVE", currentPrice: "350.00" },
+          { index: 4, skuId: inactiveProduct.id, reason: "INACTIVE", currentPrice: "350.00" },
+          { index: 5, skuId: deleted.id, reason: "DELETED", currentPrice: null },
+          { index: 6, skuId: deletedProduct.id, reason: "DELETED", currentPrice: null },
+          { index: 7, skuId: unknown, reason: "NOT_FOUND", currentPrice: null },
+        ],
+      },
+    })
+    expect(await prisma.order.count()).toBe(0)
+  })
+
+  it("รูปที่ออเดอร์อื่นใช้แล้วตอบ 409 และไม่เหลือออเดอร์ค้าง", async () => {
+    const items = [customItem({ imagePaths: [referencePath()] })]
+    await create(orderBody({ items }))
+
+    const res = await post(orderBody({ items }))
+
+    expect(res.status).toBe(409)
+    expect(await prisma.order.count()).toBe(1)
+  })
+})
+
+describe("ส่ง requestId เดิมซ้ำ", () => {
+  it("ได้ออเดอร์เดิมด้วย 200 แม้ราคา สินค้า ลูกค้า และวันรับใช้ไม่ได้แล้ว", async () => {
+    const customer = await createCustomer()
+    const sku = await createSku(1)
+    const body = orderBody({
+      customerId: customer.id,
+      dueAt: new Date().toISOString(),
+      items: [skuItem(sku.id)],
+    })
+    const first = await create(body)
+
+    await prisma.productSku.update({ where: { id: sku.id }, data: { price: "1", stock: 0 } })
+    await prisma.product.update({ where: { id: sku.productId }, data: { deletedAt: new Date() } })
+    await prisma.customer.update({ where: { id: customer.id }, data: { deletedAt: new Date() } })
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 2 * DAY })
+
+    const again = await post(body)
+    expect(again.status).toBe(200)
+    expect(again.body.data).toEqual(first)
+    expect(await prisma.order.count()).toBe(1)
+    expect(await prisma.orderActivity.count()).toBe(1)
+  })
+
+  it("ส่งพร้อมกันได้ออเดอร์เดียว", async () => {
+    const customer = await createCustomer()
+    const body = orderBody({ customerId: customer.id })
+
+    // ให้ทั้งสองคำขอผ่านการหา requestId เดิมไปแล้ว ก่อนปล่อยให้บันทึก
+    let sent: Promise<Awaited<ReturnType<typeof post>>>[] = []
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customer.id}::uuid FOR UPDATE`
+      sent = [1, 2].map(() => Promise.resolve(post(body)))
+      await waitUntilBlocked(2)
+    })
+    const results = await Promise.all(sent)
+
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 201])
+    expect(results[0].body).toEqual(results[1].body)
+    expect(await prisma.order.count()).toBe(1)
+    expect(await prisma.orderItem.count()).toBe(1)
+  })
+})
+
+describe("สร้างออเดอร์สวนกับการแก้หรือลบลูกค้า", () => {
+  const createDuring = async (data: Prisma.CustomerUpdateInput) => {
+    const customer = await createCustomer()
+    let sent: Promise<Awaited<ReturnType<typeof post>>> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.customer.update({ where: { id: customer.id }, data })
+      sent = Promise.resolve(post(orderBody({ customerId: customer.id })))
+      await waitUntilBlocked()
+    })
+    return sent!
+  }
+
+  it("ใช้ชื่อและเบอร์ล่าสุด", async () => {
+    const res = await createDuring({ name: "ชื่อใหม่", phone: "0800000000" })
+    expect(res.status).toBe(201)
+    expect(await detail(res.body.data.id)).toMatchObject({
+      customerName: "ชื่อใหม่",
+      customerPhone: "0800000000",
+    })
+  })
+
+  it("ลูกค้าที่เพิ่งถูกลบตอบ 404 และไม่เหลือออเดอร์", async () => {
+    const res = await createDuring({ deletedAt: new Date() })
+    expect(res.status).toBe(404)
+    expect(await prisma.order.count()).toBe(0)
+  })
+})
+
+describe("GET /orders", () => {
+  it("ส่งเฉพาะข้อมูลที่ตารางใช้ เรียงตามวันรับแล้วเลขออเดอร์", async () => {
+    const sku = await createSku(1)
+    const later = await seedOrder({ dueAt: new Date("2027-02-01T00:00:00Z") })
+    const first = await create(
+      orderBody({
+        customerName: "ปิติ",
+        customerPhone: PHONE,
+        dueAt: "2027-01-01T03:00:00Z",
+        items: [skuItem(sku.id, { quantity: 2 }), customItem()],
+      }),
+    )
+    const second = await seedOrder({ dueAt: new Date("2027-01-01T03:00:00Z") })
+
+    const { data, meta } = await list()
+
+    expect(meta).toEqual({ page: 1, limit: 20, total: 3, totalPages: 1 })
+    expect(data.map(({ id }) => id)).toEqual([first.id, second.id, later.id])
+    expect(data[0]).toEqual({
+      id: first.id,
+      number: first.number,
+      status: "PENDING",
+      customerName: "ปิติ",
+      fulfillment: "PICKUP",
+      dueAt: "2027-01-01T03:00:00.000Z",
+      createdAt: expect.any(String),
+      total: "1900.00",
+      paymentStatus: "UNPAID",
+      firstItem: { name: "CHOC-1", variantLabel: null, quantity: 2 },
+      itemCount: 2,
+    })
+    expect(data[1]).toMatchObject({ firstItem: null, itemCount: 0 })
+
+    const page = await list({ page: 2, limit: 1 })
+    expect(page.data.map(({ id }) => id)).toEqual([second.id])
+    expect(page.meta).toEqual({ page: 2, limit: 1, total: 3, totalPages: 3 })
+  })
+
+  it.each([
+    ["เลขออเดอร์", "1002"],
+    ["เลขออเดอร์ที่มี #", "#1002"],
+    ["ชื่อ ไม่สนตัวพิมพ์", "SOM_J"],
+    ["เบอร์ที่มีขีด", "081-234"],
+  ])("ค้นด้วย%s", async (_label, search) => {
+    await seedOrder({ customerName: "somXjai", customerPhone: "0899999999" })
+    const { id } = await seedOrder({ customerName: "som_jai", customerPhone: PHONE })
+    expect(await idsOf({ search })).toEqual([id])
+  })
+
+  it.each(["-", "#", "%", "99999999999999999999", "' OR 1=1 --"])(
+    "คำค้น %s ไม่ตรงกับออเดอร์ไหน",
+    async (search) => {
+      await seedOrder({ customerName: "สมใจ", customerPhone: PHONE })
+      expect(await idsOf({ search })).toEqual([])
+    },
+  )
+
+  it("กรองด้วยสถานะ วิธีรับ และลูกค้า พร้อมกันได้", async () => {
+    const customer = await createCustomer()
+    const target = await seedOrder({ customerId: customer.id, status: "READY" })
+    await seedOrder({ customerId: customer.id })
+    await seedOrder({ status: "READY" })
+    const delivery = await seedOrder({
+      fulfillment: "DELIVERY",
+      recipientName: "มานี",
+      recipientPhone: PHONE,
+      address: "1 ถนนสุขุมวิท",
+    })
+
+    expect(await idsOf({ customerId: customer.id, status: "READY" })).toEqual([target.id])
+    expect(await idsOf({ fulfillment: "DELIVERY" })).toEqual([delivery.id])
+    expect(await idsOf({ view: "pending", fulfillment: "DELIVERY" })).toEqual([delivery.id])
+  })
+
+  it("ช่วงวันรับนับทั้งวันตามเวลาไทย", async () => {
+    const at = (time: string) => seedOrder({ dueAt: new Date(time) })
+    await at("2027-03-09T23:59:59.999+07:00")
+    const first = await at("2027-03-10T00:00:00.000+07:00")
+    const last = await at("2027-03-11T23:59:59.999+07:00")
+    await at("2027-03-12T00:00:00.000+07:00")
+
+    expect(await idsOf({ startDate: "2027-03-10", endDate: "2027-03-11" })).toEqual([
+      first.id,
+      last.id,
+    ])
+  })
+
+  it.each([
+    { status: "DONE" },
+    { view: "late" },
+    { paymentStatus: "CONFIRMED" },
+    { startDate: "2027-03-10" },
+    { startDate: "2027-03-11", endDate: "2027-03-10" },
+  ])("ตัวกรอง %o ตอบ 400", async (query) => {
+    await staff.agent.get(PATH).query(query).expect(400)
+  })
+
+  it("ตัวกรองสถานะเงินและมุมมองค้างชำระตรงกับสูตรใน order.money ทุกแบบ", async () => {
+    const orders: Awaited<ReturnType<typeof seedOrder>>[] = []
+    for (const total of ["0", "100", "100.01"]) {
+      for (const received of ["0", "0.01", "100", "100.01", "150"]) {
+        for (const refunded of new Set(["0", "0.01", "50", received])) {
+          if (Number(refunded) > Number(received)) continue
+          for (const status of ["CONFIRMED", "CANCELLED"] as const) {
+            orders.push(
+              await seedOrder({
+                total,
+                itemsTotal: total,
+                receivedAmount: received,
+                refundedAmount: refunded,
+                status,
+              }),
+            )
+          }
+        }
+      }
+    }
+    const expected = (match: (money: ReturnType<typeof moneySummary>) => boolean) =>
+      orders.filter((order) => match(moneySummary(order))).map(({ id }) => id)
+
+    for (const paymentStatus of ["UNPAID", "PARTIAL", "PAID", "REFUNDED"]) {
+      const ids = expected((money) => money.paymentStatus === paymentStatus)
+      expect(ids.length).toBeGreaterThan(0)
+      expect(await idsOf({ paymentStatus, limit: 100 })).toEqual(ids)
+    }
+    const owed = expected((money) => money.outstanding.gt(0))
+    expect(await idsOf({ view: "outstanding", limit: 100 })).toEqual(owed)
+    expect((await counts()).outstanding).toBe(owed.length)
+  })
+})
+
+describe("GET /orders/counts", () => {
+  it("ไม่มีออเดอร์ได้ 0 ทุกมุมมอง", async () => {
+    expect(await counts()).toEqual({
+      all: 0,
+      pending: 0,
+      dueToday: 0,
+      outstanding: 0,
+      inProduction: 0,
+      completed: 0,
+    })
+  })
+
+  it("ต้องส่งวันนี้ใช้วันของไทย และทุกมุมมองนับตรงกับรายการ ทั้งตอน 00:00 และ 23:59", async () => {
+    const midnight =
+      Math.floor((Date.now() + 7 * 60 * 60 * 1000) / DAY) * DAY + DAY - 7 * 60 * 60 * 1000
+    const at = (time: number, data: Partial<Prisma.OrderUncheckedCreateInput> = {}) =>
+      seedOrder({ dueAt: new Date(time), ...data })
+    await at(midnight - 1)
+    const first = await at(midnight, { status: "IN_PRODUCTION" })
+    const last = await at(midnight + DAY - 1, { status: "READY", receivedAmount: "100" })
+    await at(midnight + DAY)
+    await at(midnight, { status: "COMPLETED", receivedAmount: "40" })
+    await at(midnight, { status: "CANCELLED" })
+
+    for (const now of [midnight, midnight + DAY - 1]) {
+      vi.useFakeTimers({ toFake: ["Date"], now })
+      const result = await counts()
+      expect(result).toEqual({
+        all: 6,
+        pending: 2,
+        dueToday: 2,
+        outstanding: 4,
+        inProduction: 1,
+        completed: 1,
+      })
+      expect(await idsOf({ view: "dueToday" })).toEqual([first.id, last.id])
+      for (const [view, count] of Object.entries(result)) {
+        expect((await list({ view })).meta.total).toBe(count)
+      }
+    }
+  })
+})
+
+describe("GET /orders/:id", () => {
+  it("ไม่พบออเดอร์ตอบ 404", async () => {
+    await staff.agent.get(`${PATH}/${randomUUID()}`).expect(404)
+  })
+
+  it("แสดงการแพ้ล่าสุดของลูกค้า ไม่ใช่ตอนสั่ง", async () => {
+    const customer = await createCustomer()
+    const { id } = await create(orderBody({ customerId: customer.id }))
+    await prisma.customer.update({ where: { id: customer.id }, data: { allergies: "กลูเตน" } })
+    expect((await detail(id)).customer.allergies).toBe("กลูเตน")
+  })
+
+  it("ประวัติเรียงใหม่สุดก่อน และบัญชีที่ไม่มีแล้วเป็น null", async () => {
+    const { id } = await seedOrder()
+    const activity = (createdById: string, createdAt: string, note: string) =>
+      prisma.orderActivity.create({
+        data: { orderId: id, type: "NOTE", createdById, createdAt: new Date(createdAt), note },
+      })
+    await activity(randomUUID(), "2026-12-01", "เก่า")
+    await activity(staff.userId, "2026-12-02", "ใหม่")
+
+    expect((await detail(id)).activities).toEqual([
+      expect.objectContaining({ note: "ใหม่", createdBy: { id: staff.userId, name: "ผู้ทดสอบ" } }),
+      expect.objectContaining({ note: "เก่า", createdBy: null }),
+    ])
+  })
+
+  it("สร้างลิงก์รูปไม่ได้ ออเดอร์ยังเปิดได้ และ log ไม่มีลิงก์", async () => {
+    const path = referencePath()
+    const { id } = await create(orderBody({ items: [customItem({ imagePaths: [path] })] }))
+    vi.spyOn(storage, "createSignedUrls").mockRejectedValue(new Error("storage ล่ม"))
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    expect((await detail(id)).items[0].images).toEqual([{ path, url: null, smallUrl: null }])
+    expect(log).toHaveBeenCalledOnce()
+    expect(JSON.stringify(log.mock.calls)).not.toContain("http")
+  })
+})
+
+describe("GET /orders/sellable-skus", () => {
+  const search = async (query: Body = {}) =>
+    (await staff.agent.get(`${PATH}/sellable-skus`).query(query).expect(200)).body.data
+
+  it("ยอดจองนับเฉพาะออเดอร์ที่ยังไม่ตัดสต็อก", async () => {
+    const sku = await createSku(4)
+    const other = await createSku(0, "VANILLA")
+    const statuses = [
+      "PENDING",
+      "CONFIRMED",
+      "IN_PRODUCTION",
+      "READY",
+      "COMPLETED",
+      "CANCELLED",
+    ] as const
+    for (const [index, status] of statuses.entries()) {
+      const { id } = await create(
+        orderBody({ items: [skuItem(sku.id, { quantity: 5 ** index }), skuItem(sku.id)] }),
+      )
+      await prisma.order.update({ where: { id }, data: { status } })
+    }
+
+    expect(await search()).toEqual([
+      {
+        id: sku.id,
+        sku: "CHOC-1",
+        productName: "CHOC-1",
+        variantLabel: null,
+        coverUrl: null,
+        price: "350.00",
+        stock: 4,
+        reserved: 34,
+      },
+      expect.objectContaining({ id: other.id, stock: 0, reserved: 0 }),
+    ])
+  })
+
+  it("ค้นด้วยชื่อสินค้าหรือรหัส SKU จำกัดจำนวน และไม่มีของที่ปิดขายหรือลบแล้ว", async () => {
+    const byName = await createSku(1, "AAA-1")
+    await prisma.product.update({ where: { id: byName.productId }, data: { name: "เค้กส้ม" } })
+    const byCode = await createSku(1, "BBB-1")
+    const hidden = await Promise.all(
+      ["BBB-2", "BBB-3", "BBB-4", "BBB-5"].map((c) => createSku(1, c)),
+    )
+    const deletedAt = new Date()
+    await prisma.productSku.update({ where: { id: hidden[0].id }, data: { status: "INACTIVE" } })
+    await prisma.productSku.update({ where: { id: hidden[1].id }, data: { deletedAt } })
+    await prisma.product.update({
+      where: { id: hidden[2].productId },
+      data: { status: "INACTIVE" },
+    })
+    await prisma.product.update({ where: { id: hidden[3].productId }, data: { deletedAt } })
+    const ids = async (query: Body) => (await search(query)).map(({ id }: Row) => id)
+
+    expect(await ids({ search: "ส้ม" })).toEqual([byName.id])
+    expect(await ids({ search: "bbb" })).toEqual([byCode.id])
+    expect(await ids({ limit: 1 })).toHaveLength(1)
+  })
+})

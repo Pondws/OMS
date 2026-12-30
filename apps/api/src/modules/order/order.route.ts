@@ -1,0 +1,20 @@
+import { Router } from "express"
+
+import { validate } from "../../middlewares/validate"
+import { getSearchOptionsSchema } from "../../shared/schemas/get-search-options"
+import { idParamsSchema } from "../../shared/schemas/params.schema"
+import { orderController } from "./order.controller"
+import { orderSchema } from "./order.schema"
+
+export const orderRouter = Router()
+
+orderRouter.get("/", validate({ query: orderSchema.get }), orderController.getAll)
+// path ที่ตายตัวต้องอยู่ก่อน /:id ไม่งั้นจะถูกอ่านเป็น id
+orderRouter.get("/counts", orderController.getCounts)
+orderRouter.get(
+  "/sellable-skus",
+  validate({ query: getSearchOptionsSchema }),
+  orderController.getSellableSkus,
+)
+orderRouter.get("/:id", validate({ params: idParamsSchema }), orderController.getById)
+orderRouter.post("/", validate({ body: orderSchema.create }), orderController.create)
