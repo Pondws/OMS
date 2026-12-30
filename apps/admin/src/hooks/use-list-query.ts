@@ -11,6 +11,7 @@ import omitBy from "lodash/omitBy"
 import { useTableQuery } from "@/hooks/use-table-query"
 import { Helper } from "@/lib/helper-function"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
+import { isShowingOldData } from "@/lib/old-data"
 import { parseListParams } from "@/lib/parse-list-params"
 import { ListResponse } from "@/types/pagination-type"
 
@@ -49,10 +50,12 @@ export function useListQuery<
   const values = normalize(parseListParams(defaultValues, queryValues))
   const params = omitBy(values, Helper.omitEmptyField) as Partial<TParams>
 
-  const { data, isFetching, isError, refetch } = useQuery({
+  const result = useQuery({
     ...query(params),
     placeholderData: keepPrevious ? keepPreviousData : undefined,
   })
+
+  const { data, isFetching, isError, isPlaceholderData, refetch } = result
 
   /** เปลี่ยนตัวกรองแล้วกลับไปหน้าแรกเสมอ */
   const setFilters = (filters: Partial<Omit<TParams, "page" | "limit">>) =>
@@ -65,6 +68,10 @@ export function useListQuery<
     setFilters,
     /** คำตอบทั้งก้อน สำหรับหน้าที่ API ส่งข้อมูลอื่นมากับรายการ */
     response: data,
+    /** คำตอบยังเป็นของหน้าหรือตัวกรองก่อนหน้า */
+    isPlaceholderData,
+    /** มีข้อมูลแสดงอยู่ แต่โหลดใหม่ไม่ได้ */
+    isOldData: !!data && isShowingOldData(result),
     tableProps: {
       data: (data?.data ?? []) as TResponse["data"],
       isLoading: isFetching,

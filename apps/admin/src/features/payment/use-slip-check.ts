@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { handleError } from "@/lib/handle-error"
+import { latestOnly } from "@/lib/latest-only"
+import { formatOrderNumber } from "@/lib/order-ref"
 import { isImageLinkOld, SIGNED_LINK_REFETCH_MS } from "@/lib/signed-link"
 
 import type { OpenSlip } from "./check-slip-button"
@@ -17,7 +19,7 @@ export function useSlipCheck(rows: PaymentType.ListItem[]) {
   const queryClient = useQueryClient()
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
-  const isLoadingRef = useRef(false)
+  const [runLatest] = useState(latestOnly)
   /** key เปลี่ยนทุกครั้งที่เปิด ค่าที่กรอกครั้งก่อนจึงไม่ติดมา */
   const [target, setTarget] = useState<{ id: string; key: number } | null>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -33,25 +35,25 @@ export function useSlipCheck(rows: PaymentType.ListItem[]) {
   // ต้องคงเดิมทุก render เพราะคอลัมน์สร้างจากค่านี้ ถ้าเปลี่ยน ปุ่มที่โฟกัสอยู่จะถูกสร้างใหม่
   const open = useCallback<OpenSlip>(
     async (id, trigger) => {
-      if (isLoadingRef.current) return
-      isLoadingRef.current = true
       try {
-        await queryClient.fetchQuery({
-          ...paymentQueries.slipCheck(id),
-          staleTime: 0,
-          // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์
-          networkMode: "always",
-        })
+        const loaded = await runLatest(() =>
+          queryClient.fetchQuery({
+            ...paymentQueries.slipCheck(id),
+            staleTime: 0,
+            // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์
+            networkMode: "always",
+          }),
+        )
+        // กดตรวจรายการอื่นไปแล้ว
+        if (!loaded) return
         triggerRef.current = trigger
         setTarget((previous) => ({ id, key: (previous?.key ?? 0) + 1 }))
         setIsOpen(true)
       } catch (error) {
         toast.error(handleError(error, "เปิดสลิปไม่ได้ กรุณาลองอีกครั้ง"))
-      } finally {
-        isLoadingRef.current = false
       }
     },
-    [queryClient],
+    [queryClient, runLatest],
   )
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export function useSlipCheck(rows: PaymentType.ListItem[]) {
         payment: data,
         props: {
           open: isOpen,
-          orderName: `ออเดอร์ #${data.order.number}`,
+          orderName: `ออเดอร์ ${formatOrderNumber(data.order.number)}`,
           outstanding: data.order.outstanding,
           onImageError: () => {
             if (isImageLinkOld(dataUpdatedAt, Date.now())) void refetch({ cancelRefetch: false })

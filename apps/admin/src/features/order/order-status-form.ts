@@ -1,6 +1,7 @@
 import { checkReason } from "@/features/payment"
+import { formatOrderNumber } from "@/lib/order-ref"
 
-import { formatOrderNumber, ORDER_STATUS_TEXT } from "./order.const"
+import { ORDER_STATUS_TEXT } from "./order.const"
 import type { OrderType } from "./order.types"
 
 type Step = OrderType.StatusStep

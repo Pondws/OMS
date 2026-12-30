@@ -1,6 +1,7 @@
 import { defineModule } from "@/lib/define-module"
 import { MODULE_PAGES } from "@/lib/module-pages"
 import { ORDER_KEY } from "@/lib/order-query-key"
+import { getOrderPath } from "@/lib/order-ref"
 
 import type { OrderType } from "./order.types"
 
@@ -20,9 +21,7 @@ export const MAX_REFERENCE_IMAGES = 10
 export const getCreateOrderPath = (customerId: string) =>
   `${ORDER.path.create}?customerId=${customerId}`
 
-export const getEditOrderPath = (id: string) => `${ORDER.path.edit(id)}/edit`
-
-export const formatOrderNumber = (number: number) => `#${number}`
+export const getEditOrderPath = (id: string) => `${getOrderPath(id)}/edit`
 
 export const ORDER_STATUS_TEXT: Record<OrderType.Status, string> = {
   PENDING: "รอยืนยัน",

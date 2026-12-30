@@ -20,6 +20,7 @@ import { REASON_HINT } from "@/features/payment"
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 import { formatBaht } from "@/lib/format-money"
 import { handleError, isResultUnknown } from "@/lib/handle-error"
+import { formatOrderNumber } from "@/lib/order-ref"
 
 import {
   checkStatusForm,
@@ -28,7 +29,7 @@ import {
   toStatusBody,
   type StatusValues,
 } from "./order-status-form"
-import { formatOrderNumber, ORDER_STATUS_TEXT } from "./order.const"
+import { ORDER_STATUS_TEXT } from "./order.const"
 import { changeOrderStatusMutation } from "./order.queries"
 import type { OrderType } from "./order.types"
 

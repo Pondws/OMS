@@ -3,12 +3,14 @@ import { CloudOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type Props = {
+  /** ข้อมูลส่วนไหนที่อาจเก่า */
+  description: string
   isLoading: boolean
   onRetry: () => void
 }
 
 /** โหลดใหม่ไม่ได้แต่ยังแสดงข้อมูลเดิมอยู่ ถ้าไม่บอกจะเข้าใจว่าเป็นข้อมูลล่าสุด */
-export function OldDataNotice({ isLoading, onRetry }: Props) {
+export function OldDataNotice({ description, isLoading, onRetry }: Props) {
   return (
     <div
       role="alert"
@@ -18,7 +20,7 @@ export function OldDataNotice({ isLoading, onRetry }: Props) {
         <CloudOff className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
         <div>
           <p className="font-semibold text-warning">โหลดข้อมูลล่าสุดไม่สำเร็จ</p>
-          <p>ข้อมูลด้านล่างอาจไม่ใช่ล่าสุด รวมถึงการแพ้อาหาร</p>
+          <p>{description}</p>
         </div>
       </div>
       <Button type="button" variant="outline" disabled={isLoading} onClick={onRetry}>

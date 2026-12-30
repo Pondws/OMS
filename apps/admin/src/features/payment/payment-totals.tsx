@@ -2,9 +2,8 @@ import { formatBaht } from "@/lib/format-money"
 import { cn } from "@/lib/utils"
 
 type Props = {
-  /** ไม่มี = ยังโหลดไม่ได้ */
+  /** ไม่มี = ยังไม่รู้ยอดของตัวกรองนี้ */
   totals: { received: string; refunded: string } | undefined
-  /** ยอดที่แสดงอาจเป็นของตัวกรองก่อนหน้า */
   isLoading: boolean
 }
 

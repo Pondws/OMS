@@ -18,13 +18,14 @@ import { NewTabLink } from "@/components/shared/new-tab-link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { getFieldError, handleError, isNotFoundError } from "@/lib/handle-error"
+import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
 
 import { OrderFormLayout } from "./order-form-layout"
 import { buildUpdatePayload } from "./order-form.payload"
 import { getEditValues, getSavedOrder, isCustomerReplaced } from "./order-form.saved"
 import { OrderImageLinks } from "./order-image-links"
 import { OrderNotFound } from "./order-not-found"
-import { formatOrderNumber, ORDER } from "./order.const"
+import { ORDER } from "./order.const"
 import { orderQueries, updateOrderMutation } from "./order.queries"
 import type { OrderType } from "./order.types"
 import { UnknownResultNotice } from "./unknown-result-notice"
@@ -67,7 +68,7 @@ export function OrderEditForm({ id }: { id: string }) {
   if (isNotFoundError(error)) return <OrderNotFound />
 
   const backLink = (
-    <Link href={ORDER.path.edit(id)} className={buttonVariants({ variant: "outline" })}>
+    <Link href={getOrderPath(id)} className={buttonVariants({ variant: "outline" })}>
       <ArrowLeft />
       กลับไปหน้าออเดอร์
     </Link>
@@ -103,7 +104,7 @@ type Props = {
 
 function EditForm({ order, latest, isReloading, onReload }: Props) {
   const router = useRouter()
-  const orderPath = ORDER.path.edit(order.id)
+  const orderPath = getOrderPath(order.id)
   const orderName = `${ORDER.name} ${formatOrderNumber(order.number)}`
   const [saved] = useState(() => getSavedOrder(order))
   const state = useOrderForm({

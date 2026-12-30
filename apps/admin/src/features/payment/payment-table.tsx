@@ -6,10 +6,11 @@ import { useQuery } from "@tanstack/react-query"
 
 import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
+import { OldDataNotice } from "@/components/shared/old-data-notice"
 import { ViewTabs } from "@/components/shared/view-tabs"
 import { useListQuery } from "@/hooks/use-list-query"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
-import { MODULE_PAGES } from "@/lib/module-pages"
+import { getOrderPath } from "@/lib/order-ref"
 
 import { CheckSlipSheet } from "./check-slip-sheet"
 import { PaymentFilters } from "./payment-filters"
@@ -24,7 +25,7 @@ import { useSlipCheck } from "./use-slip-check"
 // ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function PaymentTable() {
   const router = useRouter()
-  const { values, setFilters, response, tableProps } = useListQuery({
+  const { values, setFilters, response, isPlaceholderData, isOldData, tableProps } = useListQuery({
     defaultValues: defaultPaymentFilters,
     query: paymentQueries.list,
     normalize: normalizePaymentFilters,
@@ -35,6 +36,11 @@ export function PaymentTable() {
   const columns = useMemo(() => paymentColumns(open), [open])
   const isFiltered = hasActiveFilters(clearableFilters, values)
   const isPendingView = values.view === "pending"
+
+  const reload = () => {
+    void tableProps.onRetry()
+    void counts.refetch()
+  }
 
   const changeView = (view: PaymentType.View) => {
     setFilters(normalizePaymentFilters({ ...values, view }))
@@ -72,13 +78,27 @@ export function PaymentTable() {
               isFiltered={isFiltered}
               onClear={clearFilters}
             />
+            {isOldData && (
+              <OldDataNotice
+                description={
+                  isPlaceholderData
+                    ? "รายการด้านล่างยังเป็นของหน้าหรือตัวกรองก่อนหน้า"
+                    : "รายการและยอดเงินด้านล่างอาจไม่ใช่ล่าสุด"
+                }
+                isLoading={tableProps.isLoading}
+                onRetry={reload}
+              />
+            )}
             {isPendingView ? (
               // ยอดรับและยอดคืนของแท็บนี้เป็น 0 เสมอ
               <p className="text-sm text-muted-foreground-strong">
                 เรียงจากสลิปที่รอนานสุด ยอดเหล่านี้ยังไม่นับเป็นเงินที่รับจนกว่าจะตรวจผ่าน
               </p>
             ) : (
-              <PaymentTotals totals={response?.totals} isLoading={tableProps.isLoading} />
+              <PaymentTotals
+                totals={isPlaceholderData ? undefined : response?.totals}
+                isLoading={tableProps.isLoading}
+              />
             )}
           </div>
         }
@@ -90,7 +110,7 @@ export function PaymentTable() {
         isFiltered={isFiltered}
         onClearFilters={clearFilters}
         getRowId={(row) => row.id}
-        onRowClick={({ order }) => router.push(`${MODULE_PAGES.order.path}/${order.id}`)}
+        onRowClick={({ order }) => router.push(getOrderPath(order.id))}
         emptyTitle={isPendingView ? "ไม่มีสลิปรอตรวจ" : `ยังไม่มี${PAYMENT.name}`}
         emptyDescription={isPendingView ? undefined : "เมื่อบันทึกรับหรือคืนเงินในออเดอร์ รายการจะแสดงที่นี่"}
       />

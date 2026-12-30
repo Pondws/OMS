@@ -1,17 +1,17 @@
 import Link from "next/link"
 
-import { MODULE_PAGES } from "@/lib/module-pages"
+import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
 
 /** เลขออเดอร์ในตารางที่กดแถวแล้วไปหน้าออเดอร์เหมือนกัน */
 export function OrderNumberLink({ order }: { order: { id: string; number: number } }) {
   return (
     <Link
-      href={`${MODULE_PAGES.order.path}/${order.id}`}
+      href={getOrderPath(order.id)}
       // แถวเปิดหน้าเดียวกันอยู่แล้ว ถ้าไม่หยุดจะเปิดซ้ำ
       onClick={(e) => e.stopPropagation()}
       className="rounded-sm font-medium text-link tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      #{order.number}
+      {formatOrderNumber(order.number)}
     </Link>
   )
 }

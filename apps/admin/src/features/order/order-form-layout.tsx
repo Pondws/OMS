@@ -5,9 +5,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react"
 
 import { CardBody } from "@/components/shared/card-body"
 import { FormPage } from "@/components/shared/form-page"
+import { OldDataNotice } from "@/components/shared/old-data-notice"
 import { Button } from "@/components/ui/button"
+import { isShowingOldData } from "@/lib/old-data"
 
-import { OldDataNotice } from "./old-data-notice"
 import { OrderAllergies } from "./order-allergies"
 import { OrderCustomerStep } from "./order-customer-step"
 import { OrderFormSummary } from "./order-form-summary"
@@ -16,7 +17,6 @@ import { OrderFulfillmentStep } from "./order-fulfillment-step"
 import { OrderItemsStep } from "./order-items-step"
 import { OrderReviewStep } from "./order-review-step"
 import { OrderStepNav } from "./order-step-nav"
-import { isShowingOldData } from "./order.queries"
 import type { OrderFormState } from "./use-order-form"
 
 type Props = {
@@ -88,6 +88,7 @@ export function OrderFormLayout({
         <div ref={containerRef} className="min-w-0 space-y-4 lg:col-span-2">
           {chosenCustomer && isShowingOldData(customer) && (
             <OldDataNotice
+              description="ข้อมูลด้านล่างอาจไม่ใช่ล่าสุด รวมถึงการแพ้อาหาร"
               isLoading={customer.isFetching}
               onRetry={() => void customer.refetch()}
             />

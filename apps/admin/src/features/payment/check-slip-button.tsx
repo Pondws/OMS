@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
+import { formatOrderNumber } from "@/lib/order-ref"
 
 import type { PaymentType } from "./payment.types"
 
@@ -20,13 +21,12 @@ export function CheckSlipButton({ payment: { id, amount, order }, onOpen }: Prop
   return (
     <Button
       size="sm"
-      aria-label={`${isOpening ? "กำลังเปิดสลิป" : "ตรวจสลิป"} ออเดอร์ #${order.number} ${formatBaht(amount)}`}
-      // ไม่ใช้ disabled เพราะโฟกัสจะหลุดระหว่างโหลด
-      aria-disabled={isOpening}
+      aria-label={`${isOpening ? "กำลังเปิดสลิป" : "ตรวจสลิป"} ออเดอร์ ${formatOrderNumber(order.number)} ${formatBaht(amount)}`}
+      // กดซ้ำได้ เพราะอาจกดรายการอื่นไปแล้วกลับมาเลือกรายการนี้
+      aria-busy={isOpening}
       onClick={async (event) => {
         // แถวพาไปหน้าออเดอร์
         event.stopPropagation()
-        if (isOpening) return
         setIsOpening(true)
         await onOpen(id, event.currentTarget)
         setIsOpening(false)

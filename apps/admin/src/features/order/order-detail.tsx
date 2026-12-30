@@ -9,13 +9,15 @@ import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
+import { OldDataNotice } from "@/components/shared/old-data-notice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { OrderPayments } from "@/features/payment"
 import { formatThaiDateTime } from "@/lib/day"
 import { isNotFoundError } from "@/lib/handle-error"
+import { isShowingOldData } from "@/lib/old-data"
+import { formatOrderNumber } from "@/lib/order-ref"
 import { isImageLinkOld } from "@/lib/signed-link"
 
-import { OldDataNotice } from "./old-data-notice"
 import { OrderActivities } from "./order-activities"
 import { OrderAllergies } from "./order-allergies"
 import { OrderItems } from "./order-items"
@@ -25,8 +27,8 @@ import { OrderCustomer, OrderDelivery } from "./order-people"
 import { OrderProgress } from "./order-progress"
 import { NextStepNotice, OrderStatusActions } from "./order-status-actions"
 import { OrderStatusBadge } from "./order-status-badge"
-import { CHANNEL_TEXT, formatOrderNumber, getEditOrderPath, ORDER } from "./order.const"
-import { isShowingOldData, orderQueries } from "./order.queries"
+import { CHANNEL_TEXT, getEditOrderPath, ORDER } from "./order.const"
+import { orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
@@ -68,7 +70,11 @@ export function OrderDetail({ id }: { id: string }) {
         onImageError={reloadOldImages}
         notice={
           isShowingOldData(query) && (
-            <OldDataNotice isLoading={isFetching} onRetry={() => void refetch()} />
+            <OldDataNotice
+              description="ข้อมูลด้านล่างอาจไม่ใช่ล่าสุด รวมถึงการแพ้อาหาร"
+              isLoading={isFetching}
+              onRetry={() => void refetch()}
+            />
           )
         }
       />
