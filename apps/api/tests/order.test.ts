@@ -755,10 +755,23 @@ describe("POST /orders/:id/notes", () => {
     expect(await notesOf(id)).toEqual(["ลูกค้าโทรมา"])
   })
 
-  it("ลูกค้าที่ถูกลบไปก่อนแล้ว ยังเพิ่มบันทึกได้", async () => {
+  // ลบลูกค้าซ้ำไม่ได้ ข้อความที่บันทึกหลังการลบจึงไม่มีทางถูกล้างอีก
+  it("ลูกค้าที่ถูกลบแล้วเพิ่มบันทึกไม่ได้ และส่งซ้ำก็ไม่ได้", async () => {
     const customer = await createCustomer({ phone: null, deletedAt: new Date() })
     const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
-    await addNote(id).expect(201)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await addNote(id).expect(409)
+      expect(res.body.message).toBe("ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึงเพิ่มบันทึกไม่ได้")
+    }
+    expect(await prisma.orderActivity.count()).toBe(0)
+  })
+
+  it("หาชื่อผู้ทำไม่ได้ต้องไม่บันทึก ไม่ใช่บันทึกแล้วตอบว่าไม่สำเร็จ", async () => {
+    const { id } = await seedOrder()
+    vi.spyOn(prisma.user, "findMany").mockRejectedValue(new Error("ฐานข้อมูลล่ม"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await addNote(id).expect(500)
+    expect(await prisma.orderActivity.count()).toBe(0)
   })
 
   it("บันทึกที่ส่งก่อนการลบลูกค้าจะเสร็จ ไม่ถูกบันทึก", async () => {

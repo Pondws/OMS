@@ -1,10 +1,15 @@
-import { QueryClient } from "@tanstack/react-query"
-import { expect, it } from "vitest"
+import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query"
+import { expect, it, vi } from "vitest"
+
+import { apiClient } from "@/lib/api-client"
+import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { ORDER } from "./order.const"
 import {
+  addOrderNoteMutation,
   getImageRefetchInterval,
   isImageLinkOld,
+  isShowingOldData,
   orderQueries,
   prependActivity,
 } from "./order.queries"
@@ -53,4 +58,38 @@ it("บันทึกใหม่ขึ้นก่อน และไม่ซ
   const added = prependActivity(order([]), note)
   expect(added.activities.map(({ id }) => id)).toEqual(["n", "c"])
   expect(prependActivity(added, note)).toBe(added)
+})
+
+it("โหลดใหม่ไม่สำเร็จแต่ยังมีข้อมูลเดิม ต้องบอกว่าข้อมูลอาจเก่า จนกว่าจะโหลดได้", async () => {
+  const queryFn = vi.fn().mockResolvedValue("ใหม่").mockRejectedValueOnce(new Error("ล่ม"))
+  const client = new QueryClient()
+  client.setQueryData(["x"], "เดิม")
+  const observer = new QueryObserver(client, { queryKey: ["x"], queryFn, retry: false })
+  expect(isShowingOldData(observer.getCurrentResult())).toBe(false)
+
+  const failed = await observer.refetch()
+  expect(failed.data).toBe("เดิม")
+  expect(isShowingOldData(failed)).toBe(true)
+  expect(isShowingOldData(await observer.refetch())).toBe(false)
+})
+
+it("ออฟไลน์อยู่จึงยังโหลดใหม่ไม่ได้ ถือว่าข้อมูลอาจเก่า", () => {
+  expect(isShowingOldData({ isRefetchError: false, isPaused: true })).toBe(true)
+})
+
+it("เพิ่มบันทึกไม่ได้ก็โหลดออเดอร์ใหม่ ฟอร์มจะได้หายไปเมื่อลูกค้าเพิ่งถูกลบ", async () => {
+  vi.spyOn(apiClient, "post").mockRejectedValueOnce(new Error("409"))
+  const client = new QueryClient()
+  const { queryKey } = orderQueries.detail("a")
+  client.setQueryData(queryKey, order([]))
+
+  const add = new MutationObserver(client, addOrderNoteMutation(client, "a"))
+  await expect(add.mutate({ note: "ก" })).rejects.toThrow()
+
+  expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true)
+})
+
+it("ทุก key อยู่ใต้ ORDER_KEY การลบลูกค้าจึงล้าง cache ของออเดอร์ได้หมด", () => {
+  const keys = [orderQueries.list({}), orderQueries.counts(), orderQueries.detail("a")]
+  expect(keys.map(({ queryKey }) => queryKey[0])).toEqual([ORDER_KEY, ORDER_KEY, ORDER_KEY])
 })

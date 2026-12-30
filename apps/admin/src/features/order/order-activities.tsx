@@ -13,10 +13,20 @@ function ActivityNote({ activity }: { activity: OrderType.Activity }) {
   return <p className="mt-1 text-muted-foreground">ข้อความถูกลบพร้อมข้อมูลลูกค้า</p>
 }
 
-export function OrderActivities({ order }: { order: Pick<OrderType.Detail, "id" | "activities"> }) {
+export function OrderActivities({
+  order,
+}: {
+  order: Pick<OrderType.Detail, "id" | "activities" | "customer">
+}) {
   return (
     <CardBody title="ประวัติ" description="ใหม่สุดก่อน แก้หรือลบไม่ได้">
-      <OrderNoteForm orderId={order.id} />
+      {order.customer?.isDeleted ? (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          เพิ่มบันทึกไม่ได้ เพราะข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว
+        </p>
+      ) : (
+        <OrderNoteForm orderId={order.id} />
+      )}
       <ul className="mt-4 divide-y border-t text-sm">
         {order.activities.map((activity) => (
           <li key={activity.id} className="py-3 last:pb-0">

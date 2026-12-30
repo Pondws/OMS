@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, SearchX } from "lucide-react"
 
@@ -14,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { formatThaiDateTime } from "@/lib/day"
 import { isNotFoundError } from "@/lib/handle-error"
 
+import { OldDataNotice } from "./old-data-notice"
 import { OrderActivities } from "./order-activities"
 import { OrderItems } from "./order-items"
 import { OrderMoney } from "./order-money"
@@ -21,7 +23,7 @@ import { OrderCustomer, OrderDelivery } from "./order-people"
 import { OrderProgress } from "./order-progress"
 import { OrderStatusBadge } from "./order-status-badge"
 import { CHANNEL_TEXT, formatOrderNumber, ORDER } from "./order.const"
-import { isImageLinkOld, orderQueries } from "./order.queries"
+import { isImageLinkOld, isShowingOldData, orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
@@ -33,7 +35,8 @@ const backLink = (
 )
 
 export function OrderDetail({ id }: { id: string }) {
-  const { data, dataUpdatedAt, isFetching, error, refetch } = useQuery(orderQueries.detail(id))
+  const query = useQuery(orderQueries.detail(id))
+  const { data, dataUpdatedAt, isFetching, error, refetch } = query
 
   if (isNotFoundError(error)) {
     return (
@@ -51,7 +54,17 @@ export function OrderDetail({ id }: { id: string }) {
       // หลายรูปเสียพร้อมกันได้ ให้โหลดครั้งเดียว
       if (isImageLinkOld(dataUpdatedAt, Date.now())) void refetch({ cancelRefetch: false })
     }
-    return <OrderContent order={data} onImageError={reloadOldImages} />
+    return (
+      <OrderContent
+        order={data}
+        onImageError={reloadOldImages}
+        notice={
+          isShowingOldData(query) && (
+            <OldDataNotice isLoading={isFetching} onRetry={() => void refetch()} />
+          )
+        }
+      />
+    )
   }
 
   return (
@@ -87,9 +100,11 @@ function OrderAllergies({ order }: { order: OrderType.Detail }) {
 
 function OrderContent({
   order,
+  notice,
   onImageError,
 }: {
   order: OrderType.Detail
+  notice: ReactNode
   onImageError: () => void
 }) {
   return (
@@ -109,6 +124,7 @@ function OrderContent({
       />
 
       <div className="space-y-4">
+        {notice}
         <OrderAllergies order={order} />
         <OrderProgress order={order} />
 

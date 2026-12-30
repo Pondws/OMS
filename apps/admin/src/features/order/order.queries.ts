@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  mutationOptions,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
 
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
@@ -14,6 +20,15 @@ export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
 
 /** รูปที่เสียทั้งที่ลิงก์ยังใหม่ โหลดออเดอร์อีกครั้งก็ไม่ช่วย และจะวนไม่จบ */
 export const isImageLinkOld = (loadedAt: number, now: number) => now - loadedAt > IMAGE_LINK_OLD_MS
+
+/** โหลดใหม่ไม่ได้ ข้อมูลที่แสดงอยู่จึงอาจไม่ใช่ล่าสุด */
+export const isShowingOldData = ({
+  isRefetchError,
+  isPaused,
+}: {
+  isRefetchError: boolean
+  isPaused: boolean
+}) => isRefetchError || isPaused
 
 export const orderQueries = {
   list: (params: OrderType.ListParams) =>
@@ -41,19 +56,21 @@ export const prependActivity = (order: OrderType.Detail, activity: OrderType.Act
     ? order
     : { ...order, activities: [activity, ...order.activities] }
 
-export function useAddOrderNote(orderId: string) {
-  const queryClient = useQueryClient()
+export const addOrderNoteMutation = (queryClient: QueryClient, orderId: string) => {
   const { queryKey } = orderQueries.detail(orderId)
 
-  return useMutation({
+  return mutationOptions({
     mutationFn: (values: OrderNoteValues) => orderApi.addNote(orderId, values),
     onSuccess: (activity) => {
       // ช่องกรอกถูกล้างแล้ว บันทึกจึงต้องขึ้นทันทีแม้โหลดใหม่ไม่สำเร็จ
       queryClient.setQueryData(queryKey, (order) => order && prependActivity(order, activity))
     },
-    // API อาจบันทึกไปแล้วแม้จะหมดเวลา
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา หรือลูกค้าเพิ่งถูกลบจนเพิ่มบันทึกไม่ได้อีก
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey })
     },
   })
 }
+
+export const useAddOrderNote = (orderId: string) =>
+  useMutation(addOrderNoteMutation(useQueryClient(), orderId))

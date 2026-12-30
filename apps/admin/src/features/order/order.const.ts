@@ -1,10 +1,11 @@
 import { defineModule } from "@/lib/define-module"
 import { MODULE_PAGES } from "@/lib/module-pages"
+import { ORDER_KEY } from "@/lib/order-query-key"
 
 import type { OrderType } from "./order.types"
 
 export const ORDER = defineModule(MODULE_PAGES.order.name, {
-  key: "order",
+  key: ORDER_KEY,
   path: MODULE_PAGES.order.path,
   feature: MODULE_PAGES.order.feature,
 })
