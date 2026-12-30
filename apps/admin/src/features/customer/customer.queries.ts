@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
+import { isNotFoundError, isResultUnknown } from "@/lib/handle-error"
 import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { customerApi } from "./customer.api"
@@ -85,6 +86,10 @@ export const deleteCustomerMutation = (queryClient: QueryClient) =>
     onError: (error, { id }) => {
       const openMoney = getOpenMoneyFromError(error)
       if (openMoney) queryClient.setQueryData(customerQueries.openMoney(id).queryKey, openMoney)
+      // อาจลบไปแล้ว ใช้ reset เพราะประวัติออเดอร์ในหน้าลูกค้ายังเปิดอยู่และต้องโหลดใหม่
+      if (isResultUnknown(error) || isNotFoundError(error)) {
+        void queryClient.resetQueries({ queryKey: [ORDER_KEY] })
+      }
       void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.detail(id) })
     },
   })
