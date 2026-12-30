@@ -3,10 +3,13 @@ import { randomUUID } from "node:crypto"
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
+import { hasPermission } from "../../permissions"
 import { startOfThaiDay } from "../../utils/thai-day"
 import { lockCustomer } from "../customer/lock-customer"
 import { skuLabelSelect } from "../inventory/inventory.select"
 import { variantLabel } from "../inventory/variant-label"
+import { ledgerSelect, type Actor } from "../payment/order-ledger"
+import { saveReceipt } from "../payment/record-payment"
 import { orderTotals } from "./order.money"
 import type { CreateOrder, OrderItemInput } from "./order.schema"
 
@@ -14,6 +17,7 @@ import type { CreateOrder, OrderItemInput } from "./order.schema"
 const MAX_AMOUNT = "9999999999.99"
 
 const createdSelect = { id: true, number: true } satisfies Prisma.OrderSelect
+const savedSelect = { ...ledgerSelect, ...createdSelect } satisfies Prisma.OrderSelect
 
 const skuSelect = {
   ...skuLabelSelect,
@@ -107,7 +111,7 @@ const totalsOf = (
   return totals
 }
 
-const saveOrder = (userId: string, body: CreateOrder) =>
+const saveOrder = (actor: Actor, body: CreateOrder) =>
   prisma.$transaction(async (tx) => {
     if (body.dueAt < startOfThaiDay(new Date())) {
       throw new AppError(400, "วันรับต้องไม่ก่อนวันนี้", "dueAt")
@@ -149,10 +153,10 @@ const saveOrder = (userId: string, body: CreateOrder) =>
         deliveryFee,
         allergyNote: body.allergyNote,
         instructions: body.instructions,
-        createdById: userId,
-        activities: { create: { type: "CREATED", createdById: userId } },
+        createdById: actor.id,
+        activities: { create: { type: "CREATED", createdById: actor.id } },
       },
-      select: createdSelect,
+      select: savedSelect,
     })
 
     const items = lines.map((line) => ({ id: randomUUID(), ...line }))
@@ -168,19 +172,27 @@ const saveOrder = (userId: string, body: CreateOrder) =>
         imagePaths.map((path, sortOrder) => ({ itemId: id, path, sortOrder })),
       ),
     })
-    return order
+    if (body.payment) {
+      // ใช้ requestId ของออเดอร์ เพราะบันทึกพร้อมกันเสมอ ส่งซ้ำจึงไม่มีทางได้เงินเพิ่ม
+      await saveReceipt(tx, actor, order, body.requestId, body.payment, "payment.")
+    }
+    return { id: order.id, number: order.number }
   })
 
 const findByRequestId = (requestId: string) =>
   prisma.order.findUnique({ where: { requestId }, select: createdSelect })
 
 /** ต้องหาออเดอร์เดิมก่อนตรวจอย่างอื่น เพราะตอนส่งซ้ำ ราคาหรือวันอาจใช้ไม่ได้แล้ว */
-export const createOrder = async (userId: string, body: CreateOrder) => {
+export const createOrder = async (actor: Actor, body: CreateOrder) => {
+  // route นี้เช็กแค่สิทธิ์ออเดอร์ แต่เงินมีสิทธิ์ของตัวเอง
+  if (body.payment && !hasPermission(actor.role, "payment", "edit")) {
+    throw new AppError(403, "คุณไม่มีสิทธิ์บันทึกเงิน")
+  }
   const existing = await findByRequestId(body.requestId)
   if (existing) return { order: existing, isNew: false }
 
   try {
-    return { order: await saveOrder(userId, body), isNew: true }
+    return { order: await saveOrder(actor, body), isNew: true }
   } catch (error) {
     // คำขอเดียวกันที่ส่งมาพร้อมกันอาจบันทึกสำเร็จไปแล้ว ไม่ว่าคำขอนี้จะไม่ผ่านเพราะอะไร
     const saved = await findByRequestId(body.requestId).catch(() => null)

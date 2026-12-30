@@ -1,24 +1,27 @@
-import { Prisma } from "../../../generated/prisma/client"
+import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { signOrderFiles, smallImagePath } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { moneyActions, pendingAmountOf, receiptLimits } from "../payment/payment.rules"
 import { addOrderNote } from "./add-order-note"
 import { createOrder } from "./create-order"
+import { ORDER_NOT_FOUND } from "./lock-order"
 import { buildOrderWhere, viewConditions } from "./order.filter"
 import { moneySummary } from "./order.money"
+import { toActivity, toImage, toPayment } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
 import { getSellableSkus } from "./sellable-skus"
 
-const signReferenceImages = async (orderId: string, paths: string[]) => {
+const signImages = async (orderId: string, paths: string[]) => {
   try {
     return await signOrderFiles(paths.flatMap((path) => [path, smallImagePath(path)]))
   } catch (error) {
     // ดูออเดอร์ต้องทำได้แม้ storage ล่ม และ log เฉพาะข้อความ เพราะตัว error อาจมีลิงก์ติดมา
     const message = error instanceof Error ? error.message : "ไม่ทราบสาเหตุ"
-    console.error("[order] สร้างลิงก์รูปตัวอย่างไม่ได้", orderId, message)
+    console.error("[order] สร้างลิงก์รูปไม่ได้", orderId, message)
     return new Map<string, string>()
   }
 }
@@ -66,19 +69,25 @@ export const orderService = {
     `
     return counts
   },
-  getById: async (id: string) => {
+  getById: async (role: UserRole, id: string) => {
     const order = await prisma.order.findUnique({ where: { id }, select: orderDetailSelect })
-    if (!order) throw new AppError(404, "ไม่พบออเดอร์นี้")
+    if (!order) throw new AppError(404, ORDER_NOT_FOUND)
 
-    const { items, activities, customer, receivedAmount, refundedAmount, ...rest } = order
-    const { total, itemsTotal, discount, discountReason, deliveryFee, ...fields } = rest
-    const money = moneySummary({ status: order.status, total, receivedAmount, refundedAmount })
+    const { items, payments, activities, customer, ...rest } = order
+    const { total, itemsTotal, discount, discountReason, deliveryFee, ...withLedger } = rest
+    const { receivedAmount: _received, refundedAmount: _refunded, ...fields } = withLedger
+    const money = moneySummary(order)
+    const pendingAmount = pendingAmountOf(payments)
+    const { receivable, depositShortfall } = receiptLimits(order, pendingAmount)
     const [urls, users] = await Promise.all([
-      signReferenceImages(
-        id,
-        items.flatMap(({ images }) => images.map(({ path }) => path)),
-      ),
-      findUsers(activities.map(({ createdById }) => createdById)),
+      signImages(id, [
+        ...items.flatMap(({ images }) => images.map(({ path }) => path)),
+        ...payments.flatMap(({ slipPath }) => slipPath ?? []),
+      ]),
+      findUsers([
+        ...activities.map(({ createdById }) => createdById),
+        ...payments.flatMap(({ createdById, checkedById }) => [createdById, checkedById]),
+      ]),
     ])
 
     return {
@@ -100,21 +109,21 @@ export const orderService = {
         depositRequired: money.depositRequired.toFixed(2),
         outstanding: money.outstanding.toFixed(2),
         amountToReturn: money.amountToReturn.toFixed(2),
+        pendingAmount: pendingAmount.toFixed(2),
+        receivable: receivable.toFixed(2),
+        depositShortfall: depositShortfall.toFixed(2),
+        actions: moneyActions(role, { receivable, netReceived: money.netReceived }),
       },
       items: items.map(({ images, ...item }) => ({
         ...item,
         unitPrice: item.unitPrice.toFixed(2),
         lineTotal: item.unitPrice.times(item.quantity).toFixed(2),
-        images: images.map(({ path }) => ({
-          path,
-          url: urls.get(path) ?? null,
-          smallUrl: urls.get(smallImagePath(path)) ?? null,
-        })),
+        images: images.map(({ path }) => ({ path, ...toImage(path, urls) })),
       })),
-      activities: activities.map(({ createdById, ...activity }) => ({
-        ...activity,
-        createdBy: users.get(createdById) ?? null,
-      })),
+      payments: payments.map((payment) =>
+        toPayment(payment, { role, netReceived: money.netReceived, urls, users }),
+      ),
+      activities: activities.map((activity) => toActivity(activity, users)),
     }
   },
   create: createOrder,

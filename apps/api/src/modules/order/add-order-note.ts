@@ -1,6 +1,8 @@
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { prisma } from "../../lib/prisma"
+import { ORDER_NOT_FOUND } from "./lock-order"
+import { toActivity } from "./order.response"
 import type { CreateOrderNote } from "./order.schema"
 import { orderActivitySelect } from "./order.select"
 
@@ -8,12 +10,12 @@ export const addOrderNote = async (userId: string, orderId: string, { note }: Cr
   // หาก่อนบันทึก ไม่งั้นถ้าหาไม่ได้จะตอบว่าไม่สำเร็จทั้งที่บันทึกไปแล้ว
   const users = await findUsers([userId])
 
-  const { createdById, ...activity } = await prisma.$transaction(async (tx) => {
+  const activity = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
       select: { customerId: true },
     })
-    if (!order) throw new AppError(404, "ไม่พบออเดอร์นี้")
+    if (!order) throw new AppError(404, ORDER_NOT_FOUND)
 
     if (order.customerId) {
       // ล็อกแถวเดียวกับการลบลูกค้า บันทึกที่ส่งสวนกันจึงถูกล้างไปด้วย หรือไม่ก็มาเห็นว่าลบแล้ว
@@ -33,5 +35,5 @@ export const addOrderNote = async (userId: string, orderId: string, { note }: Cr
     })
   })
 
-  return { ...activity, createdBy: users.get(createdById) ?? null }
+  return toActivity(activity, users)
 }
