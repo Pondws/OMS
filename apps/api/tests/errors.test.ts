@@ -21,6 +21,7 @@ describe("ไม่ได้ล็อกอิน", () => {
     ["get", "/api/v1/product-tags"],
     ["get", "/api/v1/variant-attributes"],
     ["post", "/api/v1/upload-image"],
+    ["post", "/api/v1/order-files"],
   ] as const)("%s %s ตอบ 401", async (method, path) => {
     await request(app)[method](path).expect(401)
   })

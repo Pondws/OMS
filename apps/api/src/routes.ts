@@ -4,6 +4,7 @@ import { authenticate } from "./middlewares/auth.middleware"
 import { requirePermission } from "./middlewares/require-permission"
 import { inventoryRouter } from "./modules/inventory/inventory.route"
 import { meController } from "./modules/me/me.controller"
+import { orderFilesRouter } from "./modules/order-files/order-files.route"
 import { productCategoryRouter } from "./modules/product-category/product-category.route"
 import { productTagRouter } from "./modules/product-tag/product-tag.route"
 import { productRouter } from "./modules/product/product.route"
@@ -32,6 +33,7 @@ export const featureRouters: {
   { path: "/variant-attributes", feature: "product", router: variantAttributeRouter },
   { path: "/products", feature: "product", router: productRouter },
   { path: "/inventory", feature: "inventory", router: inventoryRouter },
+  { path: "/order-files", feature: "order", router: orderFilesRouter },
   // การแก้ที่นี่คือการแจกสิทธิ์ ระดับแก้ไขจึงไม่พอ
   { path: "/staff", feature: "staff", router: staffRouter, writeLevel: "manage" },
 ]
