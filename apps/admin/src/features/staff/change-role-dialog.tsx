@@ -57,7 +57,9 @@ export function ChangeRoleDialog({
   onClose,
   getReturnFocus,
 }: Props) {
-  const [role, setRole] = useState(item.role)
+  // แยกจากบทบาทปัจจุบัน เพราะแอดมินคนอื่นอาจเปลี่ยนให้ระหว่างที่กล่องเปิดอยู่
+  const [picked, setPicked] = useState<StaffType.Role | null>(null)
+  const role = picked ?? item.role
   const isChanged = role !== item.role
   const { gained, lost } = getAccessChanges(rolePermissions[item.role], rolePermissions[role])
 
@@ -92,7 +94,7 @@ export function ChangeRoleDialog({
           disabled={isPending || isLocked}
           onChange={(value) => {
             const next = roleSchema.safeParse(value)
-            if (next.success) setRole(next.data)
+            if (next.success) setPicked(next.data)
           }}
         />
 

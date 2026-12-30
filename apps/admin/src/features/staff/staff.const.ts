@@ -23,3 +23,13 @@ export const ROLE_TEXT: Record<StaffType.Role, string> = {
 export const ROLE_OPTIONS = Object.entries(ROLE_TEXT).map(([value, label]) => ({ value, label }))
 export const ROLE_FILTER = [{ label: "ทุกบทบาท", value: "" }, ...ROLE_OPTIONS]
 export const STATUS_FILTER = [{ label: "ทุกสถานะ", value: "" }, ...STATUS]
+
+const keepKnown = (options: { value: string }[], value: string) =>
+  options.some((option) => option.value === value) ? value : ""
+
+/** URL แก้เองได้ ถ้าส่งค่าที่ไม่รู้จัก API จะตอบ 400 และเปิดหน้าไม่ได้ */
+export const ignoreUnknownFilters = <T extends { role: string; status: string }>(values: T): T => ({
+  ...values,
+  role: keepKnown(ROLE_FILTER, values.role),
+  status: keepKnown(STATUS_FILTER, values.status),
+})

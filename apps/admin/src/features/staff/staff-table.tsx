@@ -10,7 +10,7 @@ import { useListQuery } from "@/hooks/use-list-query"
 import { ChangeRoleDialog } from "./change-role-dialog"
 import { StaffFilters } from "./staff-filters"
 import { staffColumns } from "./staff.columns"
-import { STAFF } from "./staff.const"
+import { ignoreUnknownFilters, STAFF } from "./staff.const"
 import { staffQueries } from "./staff.queries"
 import { useStaffActions } from "./use-staff-actions"
 
@@ -22,6 +22,7 @@ export function StaffTable() {
     defaultValues,
     query: staffQueries.list,
     keepPrevious: true,
+    normalize: ignoreUnknownFilters,
   })
   const { actions, containerRef, dialog, dialogProps, submitRole, submitClose } = useStaffActions(
     tableProps.data,

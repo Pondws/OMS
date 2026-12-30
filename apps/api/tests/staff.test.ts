@@ -174,6 +174,19 @@ describe("PATCH /staff/:id/status", () => {
     expect(await accountOf(staff.userId)).toEqual({ role: "KITCHEN", status: "ACTIVE" })
   })
 
+  it("เปิดอีกครั้งแล้ว session ที่สร้างสวนกับตอนปิดบัญชีใช้ไม่ได้", async () => {
+    const staff = await login("STAFF")
+    const session = await prisma.session.findFirstOrThrow({ where: { userId: staff.userId } })
+    await setStatus(admin, staff.userId, "INACTIVE").expect(200)
+    // การล็อกอินที่ตรวจสถานะก่อนปิดบัญชี แต่บันทึก session หลังปิด
+    await prisma.session.create({ data: session })
+
+    await setStatus(admin, staff.userId, "ACTIVE").expect(200)
+
+    await staff.agent.get("/api/v1/me").expect(401)
+    expect(await prisma.session.count({ where: { userId: staff.userId } })).toBe(0)
+  })
+
   it("เปิดบัญชีที่เปิดอยู่แล้วไม่ทำให้หลุดจากระบบ", async () => {
     const staff = await login("STAFF")
     await setStatus(admin, staff.userId, "ACTIVE").expect(200)
@@ -194,8 +207,8 @@ describe("PATCH /staff/:id/status", () => {
 
 describe("ต้องเหลือแอดมินที่ใช้งานได้เสมอ", () => {
   /** ให้คำขอทั้งหมดผ่านการตรวจสิทธิ์แล้วไปรอล็อกเดียวกันก่อนปล่อย */
-  const raceOnAdminLock = async (requests: (() => PromiseLike<request.Response>)[]) => {
-    let sent: Promise<request.Response>[] = []
+  const raceOnAdminLock = async <T>(requests: (() => PromiseLike<T>)[]) => {
+    let sent: Promise<T>[] = []
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "user" WHERE role = 'ADMIN' ORDER BY id FOR UPDATE`
       sent = requests.map((send) => Promise.resolve(send()))
@@ -244,11 +257,16 @@ describe("ต้องเหลือแอดมินที่ใช้งา�
   it("คำสั่ง user:set-role กับหน้าเว็บพร้อมกันใช้กฎเดียวกัน", async () => {
     const other = await login("ADMIN")
 
-    await Promise.allSettled([
-      setUserRole(admin.email, "STAFF"),
-      setRole(admin, other.userId, "STAFF"),
+    const succeeded = await raceOnAdminLock<boolean>([
+      () =>
+        setUserRole(admin.email, "STAFF").then(
+          () => true,
+          () => false,
+        ),
+      () => setRole(admin, other.userId, "STAFF").then(({ status }) => status === 200),
     ])
 
+    expect(succeeded.sort()).toEqual([false, true])
     expect(await activeAdmins()).toBe(1)
   })
 })

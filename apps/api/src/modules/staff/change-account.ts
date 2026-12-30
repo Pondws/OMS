@@ -39,11 +39,12 @@ export const changeAccount = (accountId: string, change: AccountChange, actorId?
       throw new AppError(409, "เปลี่ยนไม่ได้ เพราะเป็นแอดมินที่ใช้งานได้คนสุดท้าย ให้ตั้งแอดมินคนอื่นก่อน")
     }
 
-    const { count } = await tx.user.updateMany({ where: { id }, data: change })
-    if (count === 0) throw new AppError(404, "ไม่พบบัญชีนี้")
+    const current = await tx.user.findUnique({ where: { id }, select: { status: true } })
+    if (!current) throw new AppError(404, "ไม่พบบัญชีนี้")
 
-    if ("status" in change && change.status === "INACTIVE") {
+    // ตอนเปิดอีกครั้งก็ต้องลบ เพราะการล็อกอินที่สวนกับตอนปิดบัญชีอาจทิ้ง session ไว้
+    if ("status" in change && (change.status === "INACTIVE" || current.status === "INACTIVE")) {
       await tx.session.deleteMany({ where: { userId: id } })
     }
-    return tx.user.findUniqueOrThrow({ where: { id }, select: staffSelect })
+    return tx.user.update({ where: { id }, data: change, select: staffSelect })
   })

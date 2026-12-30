@@ -26,6 +26,8 @@ type Options<
   query: (params: Partial<TParams>) => UseQueryOptions<TResponse, Error, TResponse, TKey>
   /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
   keepPrevious?: boolean
+  /** ปรับค่าจาก URL ก่อนใช้ เช่น ตัดตัวกรองที่ API ไม่รู้จัก */
+  normalize?: (values: TParams) => TParams
 }
 
 /**
@@ -36,10 +38,15 @@ export function useListQuery<
   TResponse extends ListResponse<unknown>,
   TParams extends BaseParams,
   TKey extends QueryKey,
->({ defaultValues, query, keepPrevious = false }: Options<TResponse, TParams, TKey>) {
+>({
+  defaultValues,
+  query,
+  keepPrevious = false,
+  normalize = (values) => values,
+}: Options<TResponse, TParams, TKey>) {
   const { queryValues, updateQuery } = useTableQuery()
 
-  const values = parseListParams(defaultValues, queryValues)
+  const values = normalize(parseListParams(defaultValues, queryValues))
   const params = omitBy(values, Helper.omitEmptyField) as Partial<TParams>
 
   const { data, isFetching, isError, refetch } = useQuery({
