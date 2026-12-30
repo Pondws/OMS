@@ -13,7 +13,14 @@ const item = {
   createdAt: "2026-01-02T00:00:00.123Z",
   isLastActiveAdmin: false,
 }
-const permissions = { product: "view", inventory: "view", staff: "none" }
+const permissions = {
+  product: "view",
+  inventory: "view",
+  staff: "none",
+  customer: "edit",
+  order: "edit",
+  payment: "edit",
+}
 const rolePermissions = {
   ADMIN: permissions,
   MANAGER: permissions,

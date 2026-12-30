@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { findActiveUrl } from "@/lib/find-active-url"
+import type { Permissions } from "@/lib/permissions"
 
 import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
 
@@ -29,22 +30,27 @@ describe("เมนูหลัก", () => {
 })
 
 describe("getVisibleMenus", () => {
+  const NONE: Permissions = {
+    product: "none",
+    inventory: "none",
+    staff: "none",
+    customer: "none",
+    order: "none",
+    payment: "none",
+  }
   const titles = (permissions: Parameters<typeof getVisibleMenus>[0]) =>
     getVisibleMenus(permissions).map((menu) => menu.title)
 
   it("แสดงเมนูที่ดูได้ แม้แก้ไขไม่ได้", () => {
-    expect(titles({ product: "view", inventory: "view", staff: "none" })).toEqual([
-      "สินค้า",
-      "คลังสินค้า",
-    ])
+    expect(titles({ ...NONE, product: "view", inventory: "view" })).toEqual(["สินค้า", "คลังสินค้า"])
   })
 
   it("แสดงเมนูพนักงานเมื่อดูได้", () => {
-    expect(titles({ product: "none", inventory: "none", staff: "view" })).toEqual(["พนักงาน"])
+    expect(titles({ ...NONE, staff: "view" })).toEqual(["พนักงาน"])
   })
 
   it("ซ่อนทั้งกลุ่มเมื่อไม่เหลือเมนู", () => {
-    expect(titles({ product: "none", inventory: "edit", staff: "none" })).toEqual(["คลังสินค้า"])
+    expect(titles({ ...NONE, inventory: "edit" })).toEqual(["คลังสินค้า"])
   })
 
   it("ยังไม่รู้สิทธิ์ไม่แสดงเมนู", () => {

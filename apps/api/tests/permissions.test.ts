@@ -12,10 +12,38 @@ const ROLES = ["ADMIN", "MANAGER", "STAFF", "KITCHEN"] as const
 
 // เขียนแยกจากตารางในโค้ด เพื่อให้เทสต์ไม่ผ่านเมื่อมีใครแก้ตารางโดยไม่ตั้งใจ
 const PERMISSIONS = {
-  ADMIN: { product: "manage", inventory: "manage", staff: "manage" },
-  MANAGER: { product: "manage", inventory: "manage", staff: "view" },
-  STAFF: { product: "view", inventory: "view", staff: "none" },
-  KITCHEN: { product: "view", inventory: "edit", staff: "none" },
+  ADMIN: {
+    product: "manage",
+    inventory: "manage",
+    staff: "manage",
+    customer: "manage",
+    order: "manage",
+    payment: "manage",
+  },
+  MANAGER: {
+    product: "manage",
+    inventory: "manage",
+    staff: "view",
+    customer: "manage",
+    order: "manage",
+    payment: "manage",
+  },
+  STAFF: {
+    product: "view",
+    inventory: "view",
+    staff: "none",
+    customer: "edit",
+    order: "edit",
+    payment: "edit",
+  },
+  KITCHEN: {
+    product: "view",
+    inventory: "edit",
+    staff: "none",
+    customer: "none",
+    order: "none",
+    payment: "none",
+  },
 } as const
 
 const FEATURE_OF_PATH = {

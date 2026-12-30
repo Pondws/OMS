@@ -11,7 +11,14 @@ export const NO_DELETE_TEXT = "คุณไม่มีสิทธิ์ลบ"
 
 const level = z.enum(PERMISSION_LEVELS)
 
-export const permissionsSchema = z.object({ product: level, inventory: level, staff: level })
+export const permissionsSchema = z.object({
+  product: level,
+  inventory: level,
+  staff: level,
+  customer: level,
+  order: level,
+  payment: level,
+})
 
 export type Permissions = z.infer<typeof permissionsSchema>
 export type Feature = keyof Permissions

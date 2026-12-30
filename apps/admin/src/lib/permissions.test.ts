@@ -2,8 +2,22 @@ import { describe, expect, it } from "vitest"
 
 import { getPageAccess, hasPermission, type Permissions } from "./permissions"
 
-const STAFF: Permissions = { product: "view", inventory: "view", staff: "none" }
-const KITCHEN: Permissions = { product: "view", inventory: "edit", staff: "none" }
+const STAFF: Permissions = {
+  product: "view",
+  inventory: "view",
+  staff: "none",
+  customer: "edit",
+  order: "edit",
+  payment: "edit",
+}
+const KITCHEN: Permissions = {
+  product: "view",
+  inventory: "edit",
+  staff: "none",
+  customer: "none",
+  order: "none",
+  payment: "none",
+}
 
 describe("hasPermission", () => {
   it("แต่ละระดับรวมระดับก่อนหน้า", () => {
@@ -20,6 +34,8 @@ describe("hasPermission", () => {
   it("แยกตาม feature", () => {
     expect(hasPermission(KITCHEN, "inventory", "edit")).toBe(true)
     expect(hasPermission(KITCHEN, "product", "edit")).toBe(false)
+    expect(hasPermission(STAFF, "order", "edit")).toBe(true)
+    expect(hasPermission(KITCHEN, "order", "view")).toBe(false)
   })
 
   it("ยังไม่รู้สิทธิ์ถือว่าไม่มีสิทธิ์", () => {
