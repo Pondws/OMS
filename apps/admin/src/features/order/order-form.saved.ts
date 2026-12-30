@@ -2,7 +2,12 @@ import type { CustomerType } from "@/features/customer"
 import { toThaiDay, toThaiTime } from "@/lib/day"
 import { satangToText, toSatang } from "@/lib/satang"
 
-import { getInitialValues, type OrderFormItem, type OrderFormValues } from "./order-form.values"
+import {
+  getInitialValues,
+  type OrderFormItem,
+  type OrderFormValues,
+  type SkuItem,
+} from "./order-form.values"
 import type { OrderType } from "./order.types"
 
 /** ออเดอร์ตอนที่ฟอร์มแก้ไขเปิดขึ้นมา */
@@ -15,6 +20,7 @@ export type SavedOrder = {
   customer: { id: string; name: string | null; phone: string | null } | null
   /** null = รับที่ร้าน */
   address: CustomerType.Address | null
+  skuItems: SkuItem[]
 }
 
 /** วันรับที่ไม่ได้แก้ */
@@ -52,7 +58,31 @@ export const getSavedOrder = (order: OrderType.Detail): SavedOrder => ({
     phone: order.customerPhone,
   },
   address: getSavedAddress(order),
+  skuItems: order.items.map(toFormItem).filter((item) => item.type === "SKU"),
 })
+
+/** ตรงกับ `updateOrder` ของ API ซึ่งล้างบันทึกภายในเมื่อออเดอร์ย้ายจากลูกค้าเดิม */
+export const isCustomerReplaced = (
+  { customerType, customerId }: Pick<OrderFormValues, "customerType" | "customerId">,
+  { customer }: SavedOrder,
+) => !!customer && (customerType === "WALK_IN" || customerId !== customer.id)
+
+export const willClearNotes = (
+  values: Pick<OrderFormValues, "customerType" | "customerId">,
+  saved: SavedOrder,
+  activities: Pick<OrderType.Activity, "type" | "note">[],
+) =>
+  isCustomerReplaced(values, saved) &&
+  activities.some(({ type, note }) => type === "NOTE" && note !== null)
+
+/** ออเดอร์เก็บชื่อตอนสั่งไว้ตราบใดที่ไม่เปลี่ยนลูกค้า แม้ลูกค้าเปลี่ยนชื่อไปแล้ว */
+export const getSavedNameText = (
+  saved: SavedOrder | undefined,
+  current: Pick<CustomerType.Detail, "id" | "name">,
+) =>
+  saved?.customer?.id === current.id && saved.customer.name !== current.name
+    ? `ชื่อตอนสั่ง: ${saved.customer.name}`
+    : null
 
 const toFormItem = (item: OrderType.Item): OrderFormItem => {
   const common = {

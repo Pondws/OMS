@@ -22,10 +22,21 @@ const toSkuItem = (sku: OrderType.SellableSku): SkuItem => ({
   refusal: null,
 })
 
-export const addSku = (items: OrderFormItem[], sku: OrderType.SellableSku): OrderFormItem[] => {
+export const addSku = (
+  items: OrderFormItem[],
+  sku: OrderType.SellableSku,
+  /** สินค้าที่อยู่ในออเดอร์ตอนเปิดฟอร์ม */
+  savedItems: SkuItem[] = [],
+): OrderFormItem[] => {
   const added = toSkuItem(sku)
   const found = items.findIndex((item) => isSku(item, sku.id))
-  if (found === -1) return [...items, added]
+  if (found === -1) {
+    const removed = savedItems.find(({ skuId }) => skuId === sku.id)
+    if (!removed?.saved) return [...items, added]
+    // ค้นเจอแปลว่าขายอยู่ แม้ตอนเปิดฟอร์มจะปิดขาย
+    const saved = { ...removed.saved, maxQuantity: null }
+    return [...items, { ...removed, quantity: "1", saved }]
+  }
 
   return items.map((item, index) => {
     if (index !== found || !isSku(item, sku.id)) return item
@@ -41,6 +52,10 @@ export const addSku = (items: OrderFormItem[], sku: OrderType.SellableSku): Orde
     }
   })
 }
+
+/** เลิกทำการลบ ถ้าเพิ่มสินค้าเดิมกลับมาเองแล้วไม่เพิ่มซ้ำ */
+export const restoreItem = (items: OrderFormItem[], removed: OrderFormItem, index: number) =>
+  items.some(({ key }) => key === removed.key) ? items : items.toSpliced(index, 0, removed)
 
 export const applyRefusals = (
   items: OrderFormItem[],

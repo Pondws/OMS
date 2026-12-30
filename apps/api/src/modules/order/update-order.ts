@@ -235,6 +235,15 @@ export const updateOrder = (actor: Actor, id: string, body: UpdateOrder) =>
       const changes = describeOrderChanges(before, { ...fields, lines })
       if (!changes.length) return { id, status: order.status, updatedAt: order.updatedAt }
 
+      if (order.customerId && order.customerId !== fields.customerId) {
+        // การลบลูกค้าเดิมหลังจากนี้หาออเดอร์นี้ไม่เจอแล้ว ข้อความเรื่องของเขาจึงไม่มีทางถูกล้างอีก
+        const cleared = await tx.orderActivity.updateMany({
+          where: { orderId: id, type: "NOTE", note: { not: null } },
+          data: { note: null },
+        })
+        if (cleared.count > 0) changes.push("ล้างบันทึกภายในของลูกค้าเดิม")
+      }
+
       await saveLines(tx, id, order.items, lines)
       const updatedAt = nextUpdatedAt(order.updatedAt)
       const saved = await tx.order.update({

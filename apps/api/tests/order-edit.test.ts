@@ -43,6 +43,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const createCustomer = (data: Partial<Prisma.CustomerUncheckedCreateInput> = {}) =>
   prisma.customer.create({ data: { name: "สมใจ", phone: PHONE, ...data } })
+const createNext = () => createCustomer({ name: "ปิติ", phone: "0800000000" })
 const imagePath = () => `references/${randomUUID()}.webp`
 
 const customItem = (overrides: Body = {}) => ({
@@ -162,6 +163,12 @@ const editsOf = async (orderId: string) =>
     where: { orderId, type: "EDITED" },
     orderBy: { createdAt: "asc" },
   })
+const sendNote = async (id: string) =>
+  (await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "สมใจแพ้ถั่ว" })) as Answer
+const notesOf = async (orderId: string) => {
+  const notes = await prisma.orderActivity.findMany({ where: { orderId, type: "NOTE" } })
+  return notes.map(({ note }) => note)
+}
 /** ถูกปฏิเสธแล้วต้องไม่มีอะไรเปลี่ยน */
 const refused = async (id: string, send: () => Promise<Answer>, status: number) => {
   const before = await snapshot(id)
@@ -519,6 +526,54 @@ describe("เปลี่ยนลูกค้า", () => {
     for (const { note } of await editsOf(id)) expect(note).not.toMatch(/ปิติ|ป้าแดง|สมใจ|08/)
   })
 
+  it.each([
+    ["ลูกค้าอีกคน", async () => ({ customerId: (await createNext()).id })],
+    ["ลูกค้าหน้าร้าน", async () => ({ customerId: undefined, customerName: "ป้าแดง" })],
+  ])("เปลี่ยนเป็น%s บันทึกภายในของคนเดิมถูกล้าง ลบคนเดิมแล้วจึงไม่เหลือ", async (_label, getNext) => {
+    const from = await createCustomer()
+    const id = await create({ customerId: from.id })
+    const other = await create({ customerId: from.id }, { status: "COMPLETED" })
+    for (const orderId of [id, id, other]) expect((await sendNote(orderId)).status).toBe(201)
+
+    await editOk(id, await getNext())
+
+    expect(await notesOf(id)).toEqual([null, null])
+    expect(await notesOf(other)).toEqual(["สมใจแพ้ถั่ว"])
+    expect((await editsOf(id))[0].note).toMatch(/\nล้างบันทึกภายในของลูกค้าเดิม\nยอดรวม/)
+    await manager.agent.delete(`/api/v1/customers/${from.id}`).expect(204)
+    const { activities } = await snapshot(id)
+    expect(JSON.stringify(activities)).not.toMatch(/สมใจ/)
+  })
+
+  it("ไม่ได้เปลี่ยนลูกค้า หรือเดิมเป็นลูกค้าหน้าร้าน บันทึกภายในยังอยู่", async () => {
+    const customer = await createCustomer()
+    const id = await create({ customerId: customer.id })
+    await sendNote(id)
+    await editOk(id, { channel: "PHONE" })
+    expect(await notesOf(id)).toEqual(["สมใจแพ้ถั่ว"])
+
+    const walkIn = await create()
+    await sendNote(walkIn)
+    await editOk(walkIn, { customerId: customer.id, customerName: undefined })
+    expect(await notesOf(walkIn)).toEqual(["สมใจแพ้ถั่ว"])
+    for (const orderId of [id, walkIn]) {
+      expect((await editsOf(orderId))[0].note).not.toMatch(/ล้างบันทึก/)
+    }
+  })
+
+  it("ไม่มีบันทึกให้ล้าง ประวัติไม่บอกว่าล้าง และส่งซ้ำไม่ล้างบันทึกของลูกค้าใหม่", async () => {
+    const [from, to] = [await createCustomer(), await createNext()]
+    const id = await create({ customerId: from.id })
+    const body = { ...(await formBody(id)), customerId: to.id }
+    expect((await put(id, body)).status).toBe(200)
+    expect((await editsOf(id))[0].note).not.toMatch(/ล้างบันทึก/)
+
+    await sendNote(id)
+    const before = await snapshot(id)
+    expect((await put(id, body)).status).toBe(200)
+    expect(await snapshot(id)).toEqual(before)
+  })
+
   it("ลูกค้าที่ถูกลบหรือไม่มีอยู่ ตอบ 404", async () => {
     const id = await create()
     const erased = await createCustomer({ phone: null, deletedAt: new Date() })
@@ -667,21 +722,16 @@ describe("คำขอพร้อมกัน", () => {
     expect(customerId).toBe(moved.status === 200 ? to.id : from.id)
   })
 
-  it("บันทึกที่รอลูกค้าเดิมอยู่ระหว่างที่ออเดอร์ย้ายไปลูกค้าใหม่ อ่านลูกค้าใหม่ก่อนตัดสิน", async () => {
+  it("บันทึกที่รอลูกค้าเดิมอยู่ระหว่างที่ออเดอร์ย้ายไปลูกค้าใหม่ ไม่ถูกเพิ่ม", async () => {
     const [from, to] = [
       await createCustomer(),
       await createCustomer({ name: "ปิติ", phone: "0800000000" }),
     ]
     const id = await create({ customerId: from.id })
-    const sendNote = () =>
-      staff.agent
-        .post(`${PATH}/${id}/notes`)
-        .send({ note: "ก" })
-        .then((res) => res)
     let sent: ReturnType<typeof sendNote>
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM customer WHERE id = ${from.id}::uuid FOR UPDATE`
-      sent = sendNote()
+      sent = sendNote(id)
       await waitUntilBlocked()
       await tx.order.update({ where: { id }, data: { customerId: to.id, status: "COMPLETED" } })
       await tx.customer.update({
@@ -693,27 +743,25 @@ describe("คำขอพร้อมกัน", () => {
     expect(await prisma.orderActivity.count({ where: { orderId: id, type: "NOTE" } })).toBe(0)
   })
 
-  it("ลูกค้าเดิมถูกลบไปแล้วแต่ออเดอร์ย้ายไปคนที่ยังอยู่ เพิ่มบันทึกได้", async () => {
-    const [from, to] = [
-      await createCustomer(),
-      await createCustomer({ name: "ปิติ", phone: "0800000000" }),
-    ]
+  it.each([
+    ["บันทึกมาก่อน", true],
+    ["เปลี่ยนลูกค้ามาก่อน", false],
+  ])("เพิ่มบันทึกพร้อมกับเปลี่ยนลูกค้า (%s) ข้อความเรื่องลูกค้าเดิมไม่เหลือ", async (_label, isNoteFirst) => {
+    const [from, to] = [await createCustomer(), await createNext()]
     const id = await create({ customerId: from.id })
-    let sent: Promise<{ status: number }> | undefined
+    const body = { ...(await formBody(id)), customerId: to.id }
+    const sends = [() => sendNote(id), () => put(id, body)]
+    let sent: Promise<Answer>[] = []
     await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM customer WHERE id = ${from.id}::uuid FOR UPDATE`
-      sent = staff.agent
-        .post(`${PATH}/${id}/notes`)
-        .send({ note: "ก" })
-        .then((res) => res)
-      await waitUntilBlocked()
-      await tx.order.update({ where: { id }, data: { customerId: to.id } })
-      await tx.customer.update({
-        where: { id: from.id },
-        data: { phone: null, deletedAt: new Date() },
-      })
+      await tx.$queryRaw`SELECT id FROM "order" WHERE id = ${id}::uuid FOR UPDATE`
+      for (const send of isNoteFirst ? sends : sends.toReversed()) {
+        sent.push(send())
+        await waitUntilBlocked(sent.length)
+      }
     })
-    expect((await sent!).status).toBe(201)
+    const statuses = (await Promise.all(sent)).map(({ status }) => status)
+    expect(statuses).toEqual(isNoteFirst ? [201, 200] : [200, 409])
+    expect(await notesOf(id)).toEqual(isNoteFirst ? [null] : [])
   })
 
   it("ล็อกลูกค้า ออเดอร์ แล้ว SKU ตามลำดับ คำขอที่รออยู่จึงไม่ถืออะไรที่คนอื่นต้องใช้ต่อ", async () => {
@@ -778,7 +826,10 @@ describe("คำขอพร้อมกัน", () => {
         send("post", "/orders", createBody({ customerId: a.id, items: [...lines].reverse() })),
         send("delete", `/customers/${a.id}`),
       ])
-      expect(answers.map(({ status }) => status)).toEqual([200, 200, 201, 201, 201, 200, 201, 409])
+      const [edit1, edit2, note1, note2, ...others] = answers.map(({ status }) => status)
+      expect([edit1, edit2, ...others]).toEqual([200, 200, 201, 200, 201, 409])
+      // ลูกค้าเปลี่ยนระหว่างที่บันทึกรออยู่ได้ แต่ต้องไม่รอกันเป็นวงจนตอบ 500
+      for (const note of [note1, note2]) expect([201, 409]).toContain(note)
     }
   }, 30_000)
 })

@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest"
 
 import { address, NOW, orderDetail, savedItems, sellableSku, skuItem } from "./order-form.fixtures"
-import { addSku, applyRefusals } from "./order-form.items"
+import { addSku, applyRefusals, restoreItem } from "./order-form.items"
 import { buildUpdatePayload } from "./order-form.payload"
-import { getEditValues, getMoneyAfterEdit, getSavedOrder } from "./order-form.saved"
+import {
+  getEditValues,
+  getMoneyAfterEdit,
+  getSavedNameText,
+  getSavedOrder,
+  willClearNotes,
+} from "./order-form.saved"
 import { findInvalidStep, getStepIssues } from "./order-form.schema"
 import { getAddressOptions, type OrderFormValues, type OrderStepId } from "./order-form.values"
 import type { OrderType } from "./order.types"
@@ -119,6 +125,60 @@ describe("เลือกสินค้าที่มีอยู่แล้�
     const [sku] = savedItems()
     const items = addSku([sku, { ...sku, key: "item-9" }], sellableSku())
     expect(items.map(({ quantity }) => quantity)).toEqual(["3", "2"])
+  })
+})
+
+describe("ลบสินค้าเดิมออกแล้วเพิ่มกลับ", () => {
+  const { saved } = open()
+  const [sku, cake] = savedItems()
+  const readded = addSku([cake], sellableSku({ price: "999.00", reserved: 9 }), saved.skuItems)
+
+  it("ได้รายการเดิมกลับมา 1 ชิ้น ด้วยราคาเดิมและสต็อกที่ไม่นับยอดจองของตัวเอง", () => {
+    expect(readded).toEqual([cake, { ...sku, quantity: "1" }])
+  })
+
+  it("กดเลิกทำหลังเพิ่มกลับแล้ว ไม่ได้รายการซ้ำ", () => {
+    expect(restoreItem(readded, sku, 0)).toEqual(readded)
+    expect(restoreItem([cake], sku, 0)).toEqual([sku, cake])
+  })
+
+  it("สินค้าที่ไม่เคยอยู่ในออเดอร์เป็นรายการใหม่ราคาปัจจุบัน", () => {
+    const [added] = addSku([], sellableSku({ id: "sku-2", price: "999.00" }), saved.skuItems)
+    expect(added).toMatchObject({ key: "sku-2", unitPrice: "999.00" })
+    expect(added.saved).toBeUndefined()
+  })
+})
+
+describe("เปลี่ยนลูกค้าของออเดอร์เดิม", () => {
+  const note = (text: string | null) => ({ type: "NOTE", note: text }) as OrderType.Activity
+  const willClear = (
+    change: Partial<OrderFormValues>,
+    activities = [note("โทรแล้ว")],
+    override: Partial<OrderType.Detail> = {},
+  ) => {
+    const { values, saved } = open(override)
+    return willClearNotes({ ...values, ...change }, saved, activities)
+  }
+
+  it("เตือนว่าบันทึกจะถูกล้างเมื่อเปลี่ยนคนหรือเป็นลูกค้าหน้าร้าน และมีบันทึกที่มีข้อความ", () => {
+    expect(willClear({ customerId: "customer-2" })).toBe(true)
+    expect(willClear({ customerType: "WALK_IN" })).toBe(true)
+    expect(willClear({})).toBe(false)
+    expect(willClear({ customerId: "customer-2" }, [note(null)])).toBe(false)
+    expect(willClear({ customerId: "customer-2" }, [{ ...note("x"), type: "EDITED" }])).toBe(false)
+  })
+
+  it("เดิมเป็นลูกค้าหน้าร้าน บันทึกไม่ถูกล้าง", () => {
+    const change = { customerType: "CUSTOMER", customerId: "customer-2" } as const
+    expect(willClear(change, undefined, { customer: null, fulfillment: "PICKUP" })).toBe(false)
+  })
+
+  it("บอกชื่อตอนสั่งเฉพาะเมื่อเป็นลูกค้าคนเดิมที่เปลี่ยนชื่อแล้ว", () => {
+    const { saved } = open()
+    expect(getSavedNameText(saved, { id: "customer-1", name: "สมใจ ใหม่" })).toBe("ชื่อตอนสั่ง: สมใจ")
+    expect(getSavedNameText(saved, { id: "customer-1", name: "สมใจ" })).toBeNull()
+    expect(getSavedNameText(saved, { id: "customer-2", name: "ปิติ" })).toBeNull()
+    expect(getSavedNameText(undefined, { id: "customer-1", name: "ปิติ" })).toBeNull()
   })
 })
 

@@ -4,6 +4,7 @@ import { CardBody } from "@/components/shared/card-body"
 import { formatBaht } from "@/lib/format-money"
 import { cn } from "@/lib/utils"
 
+import { getDepositAdvice } from "./order.display"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
@@ -32,7 +33,8 @@ export function DepositMissingNotice({ money }: { money: OrderType.Money }) {
       <p className="font-semibold text-warning">
         มัดจำยังไม่ครบ ขาดอีก {formatBaht(money.depositMissing)}
       </p>
-      <p>ยอดรวมตอนนี้ต้องมัดจำอย่างน้อย {formatBaht(money.depositRequired)} กรุณาเก็บเงินเพิ่มจากลูกค้า</p>
+      <p>ยอดรวมตอนนี้ต้องมัดจำอย่างน้อย {formatBaht(money.depositRequired)}</p>
+      <p>{getDepositAdvice(money)}</p>
     </div>
   )
 }
