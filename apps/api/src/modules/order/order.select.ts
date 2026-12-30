@@ -24,6 +24,16 @@ export const orderListSelect = {
   _count: { select: { items: true } },
 } satisfies Prisma.OrderSelect
 
+export const orderActivitySelect = {
+  id: true,
+  type: true,
+  fromStatus: true,
+  toStatus: true,
+  note: true,
+  createdById: true,
+  createdAt: true,
+} satisfies Prisma.OrderActivitySelect
+
 export const orderDetailSelect = {
   ...moneySelect,
   id: true,
@@ -64,14 +74,6 @@ export const orderDetailSelect = {
   },
   activities: {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: {
-      id: true,
-      type: true,
-      fromStatus: true,
-      toStatus: true,
-      note: true,
-      createdById: true,
-      createdAt: true,
-    },
+    select: orderActivitySelect,
   },
 } satisfies Prisma.OrderSelect

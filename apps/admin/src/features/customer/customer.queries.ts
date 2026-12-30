@@ -1,4 +1,12 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  mutationOptions,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
+
+import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { customerApi } from "./customer.api"
 import { CUSTOMER } from "./customer.const"
@@ -55,12 +63,12 @@ export function useSaveCustomer() {
   })
 }
 
-export function useDeleteCustomer() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
+export const deleteCustomerMutation = (queryClient: QueryClient) =>
+  mutationOptions({
     mutationFn: customerApi.deleteById,
     onSuccess: (_data, id) => {
+      // ลบออก ไม่ใช่แค่โหลดใหม่ เพราะระหว่างโหลดจะยังเห็นชื่อ เบอร์ และที่อยู่ที่ลบไปแล้ว
+      queryClient.removeQueries({ queryKey: [ORDER_KEY] })
       // หน้ารายละเอียดยังเปิดอยู่จนกว่าจะเปลี่ยนหน้า ถ้าโหลดใหม่ตอนนี้จะได้ 404
       void queryClient.invalidateQueries({
         queryKey: CUSTOMER.queryKey.detail(id),
@@ -72,7 +80,8 @@ export function useDeleteCustomer() {
       void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.detail(id) })
     },
   })
-}
+
+export const useDeleteCustomer = () => useMutation(deleteCustomerMutation(useQueryClient()))
 
 function useAddressMutation<TVariables>(
   customerId: string,

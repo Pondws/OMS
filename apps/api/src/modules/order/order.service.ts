@@ -4,6 +4,7 @@ import { findUsers } from "../../lib/find-users"
 import { signOrderFiles, smallImagePath } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { addOrderNote } from "./add-order-note"
 import { createOrder } from "./create-order"
 import { buildOrderWhere, viewConditions } from "./order.filter"
 import { moneySummary } from "./order.money"
@@ -26,10 +27,12 @@ export const orderService = {
   getAll: async (query: GetOrders) => {
     const { skip, take } = getPagination(query.page, query.limit)
     const where = buildOrderWhere(query)
+    const direction = query.sort === "dueAtDesc" ? "desc" : "asc"
+    const orderBy = Prisma.raw(`due_at ${direction}, number ${direction}`)
 
     const [ids, [{ total }]] = await Promise.all([
       prisma.$queryRaw<{ id: string }[]>`
-        SELECT id FROM "order" WHERE ${where} ORDER BY due_at, number LIMIT ${take} OFFSET ${skip}
+        SELECT id FROM "order" WHERE ${where} ORDER BY ${orderBy} LIMIT ${take} OFFSET ${skip}
       `,
       prisma.$queryRaw<{ total: number }[]>`
         SELECT COUNT(*)::int AS total FROM "order" WHERE ${where}
@@ -38,7 +41,7 @@ export const orderService = {
     const orders = await prisma.order.findMany({
       where: { id: { in: ids.map(({ id }) => id) } },
       select: orderListSelect,
-      orderBy: [{ dueAt: "asc" }, { number: "asc" }],
+      orderBy: [{ dueAt: direction }, { number: direction }],
     })
 
     return {
@@ -115,5 +118,6 @@ export const orderService = {
     }
   },
   create: createOrder,
+  addNote: addOrderNote,
   getSellableSkus,
 }

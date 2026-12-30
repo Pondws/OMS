@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest"
+
+import { parseListParams } from "@/lib/parse-list-params"
+
+import {
+  clearableFilters,
+  defaultOrderFilters,
+  getPaymentStatusOptions,
+  getStatusOptions,
+  normalizeOrderFilters,
+  usesDateRange,
+} from "./order.filters"
+
+/** เหมือนที่ useListQuery อ่านจาก URL */
+const fromUrl = (query: Record<string, unknown>) =>
+  normalizeOrderFilters(parseListParams(defaultOrderFilters, query))
+
+describe("normalizeOrderFilters", () => {
+  it("URL ว่างได้ค่าเริ่มต้น", () => {
+    expect(fromUrl({})).toEqual(defaultOrderFilters)
+  })
+
+  it("เก็บตัวกรองที่ใช้ได้ทั้งหมด", () => {
+    const query = {
+      page: 2,
+      limit: 20,
+      view: "outstanding",
+      search: "สมใจ",
+      status: "READY",
+      paymentStatus: "PARTIAL",
+      fulfillment: "DELIVERY",
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+    }
+    expect(fromUrl(query)).toEqual(query)
+  })
+
+  it("ตัดค่าที่ API ไม่รู้จัก และตัวกรองที่หน้านี้ไม่แสดง", () => {
+    expect(
+      fromUrl({
+        view: "late",
+        status: "DONE",
+        paymentStatus: "x",
+        fulfillment: "MAIL",
+        customerId: "c",
+      }),
+    ).toEqual(defaultOrderFilters)
+  })
+
+  it.each([
+    ["pending", { status: "COMPLETED" }],
+    ["pending", { status: "PENDING" }],
+    ["completed", { status: "CANCELLED" }],
+    ["dueToday", { status: "COMPLETED" }],
+    ["dueToday", { startDate: "2026-12-01", endDate: "2026-12-31" }],
+    ["outstanding", { status: "CANCELLED" }],
+    ["outstanding", { paymentStatus: "PAID" }],
+  ])("มุมมอง %s ตัดตัวกรองที่ซ้ำหรือขัดกัน %o", (view, filters) => {
+    expect(fromUrl({ view, ...filters })).toEqual({ ...defaultOrderFilters, view })
+  })
+
+  it.each([
+    { startDate: "2026-12-01" },
+    { endDate: "2026-12-01" },
+    { startDate: "2026-12-02", endDate: "2026-12-01" },
+    { startDate: "2026-2-1", endDate: "2026-12-01" },
+    { startDate: "2026-02-30", endDate: "2026-12-01" },
+    { startDate: "1999-12-31", endDate: "2026-12-01" },
+    { startDate: "2026-12-01", endDate: "2101-01-01" },
+  ])("ช่วงวัน %o ที่ API ไม่รับ ไม่ถูกส่ง", (range) => {
+    expect(fromUrl(range)).toEqual(defaultOrderFilters)
+  })
+})
+
+it("ล้างตัวกรองแล้วมุมมองคงเดิม", () => {
+  expect(clearableFilters).not.toHaveProperty("view")
+  expect(clearableFilters).toHaveProperty("status", "")
+})
+
+describe("ตัวเลือกของแต่ละมุมมอง", () => {
+  const valuesOf = (options: { value: string }[]) => options.map(({ value }) => value)
+
+  it("มุมมองที่กำหนดสถานะไว้แล้วไม่มีตัวกรองสถานะ", () => {
+    expect(getStatusOptions("pending")).toEqual([])
+    expect(getStatusOptions("inProduction")).toEqual([])
+    expect(getStatusOptions("completed")).toEqual([])
+  })
+
+  it("มุมมองอื่นมีเฉพาะสถานะที่พบได้", () => {
+    expect(valuesOf(getStatusOptions("all"))).toHaveLength(7)
+    expect(valuesOf(getStatusOptions("dueToday"))).toEqual([
+      "",
+      "PENDING",
+      "CONFIRMED",
+      "IN_PRODUCTION",
+      "READY",
+    ])
+    expect(valuesOf(getPaymentStatusOptions("outstanding"))).toEqual([
+      "",
+      "UNPAID",
+      "PARTIAL",
+      "REFUNDED",
+    ])
+  })
+
+  it("ต้องส่งวันนี้ไม่มีช่วงวัน", () => {
+    expect(usesDateRange("dueToday")).toBe(false)
+    expect(usesDateRange("all")).toBe(true)
+  })
+})

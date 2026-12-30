@@ -55,6 +55,8 @@ describe("getPageAccess", () => {
     ["/inventory", "inventory", "view"],
     ["/inventory/movements", "inventory", "view"],
     ["/staff", "staff", "view"],
+    ["/orders", "order", "view"],
+    ["/orders/abc", "order", "view"],
     ["/customers", "customer", "view"],
     ["/customers/abc", "customer", "view"],
   ])("%s ต้องมีสิทธิ์ %s ระดับ %s", (pathname, feature, level) => {

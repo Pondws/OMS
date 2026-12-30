@@ -19,6 +19,8 @@ export const ORDER_VIEWS = [
 ] as const
 export type OrderView = (typeof ORDER_VIEWS)[number]
 
+export const ORDER_SORTS = ["dueAt", "dueAtDesc"] as const
+
 const MAX_ITEMS = 50
 const MAX_ITEM_QUANTITY = 10_000
 const MAX_ITEM_IMAGES = 10
@@ -98,6 +100,7 @@ export const orderSchema = {
     .extend({
       search: textSchema().max(200).optional(),
       view: z.enum(ORDER_VIEWS).default("all"),
+      sort: z.enum(ORDER_SORTS).default("dueAt"),
       status: z.enum(OrderStatus).optional(),
       paymentStatus: z.enum(ORDER_PAYMENT_STATUSES).optional(),
       fulfillment: z.enum(OrderFulfillment).optional(),
@@ -107,8 +110,12 @@ export const orderSchema = {
     })
     .superRefine(checkDateRange),
   create: createOrderSchema,
+  note: z.strictObject({
+    note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
+  }),
 }
 
 export type GetOrders = z.infer<typeof orderSchema.get>
 export type CreateOrder = z.infer<typeof orderSchema.create>
+export type CreateOrderNote = z.infer<typeof orderSchema.note>
 export type OrderItemInput = CreateOrder["items"][number]

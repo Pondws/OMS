@@ -12,6 +12,12 @@ export const MODULE_PAGES = {
     parentPath: "/inventory",
     feature: "inventory",
   },
+  order: {
+    name: "ออเดอร์",
+    path: "/orders",
+    recordName: "รายละเอียดออเดอร์",
+    feature: "order",
+  },
   customer: {
     name: "ลูกค้า",
     path: "/customers",

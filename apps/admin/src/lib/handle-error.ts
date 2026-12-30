@@ -17,6 +17,10 @@ const getAuthErrorMessage = (error: unknown) => {
 export const isConflictError = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 409
 
+/** ใช้กับหน้าที่ id มาจาก URL ซึ่งแก้เองได้ ถ้าไม่ใช่ uuid API จะตอบ 400 */
+export const isNotFoundError = (error: unknown) =>
+  axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)
+
 /** ข้อความของช่องที่ API บอกว่าผิด */
 export const getFieldError = (error: unknown, field: string) =>
   axios.isAxiosError<{ errors?: { field: string; message: string }[] }>(error)
