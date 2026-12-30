@@ -5,7 +5,7 @@
 
 **ทำให้ได้:** รับออเดอร์ ดูว่าวันไหนต้องส่งอะไร และรู้ว่าใครยังค้างเงิน ครบในระบบเดียว ไม่ต้องจดแยก
 
-**เริ่มโค้ดได้เมื่อ:** ปิดเฟส 2–4 แล้ว และแผนนี้ได้รับอนุมัติ
+**สถานะ:** เริ่มโค้ดเมื่อ 2026-12-30 ตามที่ผู้ใช้สั่ง ทั้งที่รายการตรวจก่อนปิดเฟส 2–4 ยังไม่ครบ ต้องทำให้ครบก่อนให้พนักงานใช้ระบบจริง
 
 ## ข้อตกลง
 
@@ -23,7 +23,7 @@
 
 ### ข้อเสนอที่ต้องตรวจ
 
-ข้อเหล่านี้ผมเลือกเองตอนเขียนแผน ยังไม่ได้คุยกัน
+ข้อเหล่านี้ Claude เลือกเองตอนเขียนแผน ไม่เคยคุยกันทีละข้อ และใช้ตามนี้ตั้งแต่ merge แผนใน #159 จนกว่าผู้ใช้จะเปลี่ยน
 
 | เรื่อง | ข้อเสนอ |
 |---|---|
@@ -140,7 +140,7 @@
 | | `allergy_note`, `instructions`, `created_by_id`, `updated_at` | – |
 | `order_item` | `order_id`, `type` (`SKU`, `CUSTOM`), `sku_id`, `name`, `variant_label`, `sku_code`, `details`, `cake_message`, `unit_price`, `quantity`, `sort_order` | `SKU` ต้องมี `sku_id`, `CUSTOM` ต้องไม่มี จำนวนมากกว่า 0 |
 | `order_item_image` | `item_id`, `path`, `sort_order` | `path` ไม่ซ้ำ |
-| `order_activity` | `order_id`, `type`, `from_status`, `to_status`, `note`, `created_by_id` | – |
+| `order_activity` | `order_id`, `type`, `from_status`, `to_status`, `note`, `payment_id` ว่างได้, `created_by_id` | – |
 | `payment` | `order_id`, `request_id`, `kind` (`RECEIPT`, `REFUND`), `method` (`CASH`, `TRANSFER`), `status` (`PENDING`, `CONFIRMED`, `REJECTED`, `VOIDED`), `amount`, `slip_path`, `reason`, `created_by_id`, `checked_by_id`, `checked_at` | `amount` มากกว่า 0, `request_id` ไม่ซ้ำ |
 | `stock_movement` | เพิ่ม `order_id` ว่างได้ | – |
 
@@ -231,6 +231,7 @@
 - [ ] `POST /payments/:id/confirm` กรอกยอดที่ได้รับจริงได้ และบันทึกยอดเดิมไว้ในประวัติ
 - [ ] `POST /payments/:id/reject` ต้องมีเหตุผล
 - [ ] `POST /payments/refunds` และ `POST /payments/:id/void` ต้องระดับจัดการและมีเหตุผล ยอดคืนไม่เกินรับสุทธิ ยกเลิกรายการแล้วรับสุทธิติดลบไม่ได้
+- [ ] ทุกเหตุการณ์ของเงินบันทึกลงประวัติพร้อม `payment_id` และเหตุผล เพราะ `payment.reason` ถูกเขียนทับเมื่อยกเลิกรายการ
 - [ ] ทุกคำสั่งล็อกแถวออเดอร์ก่อน แล้วแก้ `received_amount` และ `refunded_amount` ใน transaction เดียวกัน
 - [ ] ตรวจสลิปและคืนเงินของออเดอร์ที่ยกเลิกแล้วได้ เพราะเงินอาจเข้ามาจริง
 - [ ] หน้าออเดอร์มีรายการเงิน และกล่องรับเงิน ตรวจสลิป คืนเงิน กล่องคืนเงินบอกว่าต้องโอนเองนอกระบบ

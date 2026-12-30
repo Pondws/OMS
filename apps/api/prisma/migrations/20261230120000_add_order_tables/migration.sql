@@ -108,6 +108,7 @@ CREATE TABLE "order_activity" (
   "from_status" "order_status",
   "to_status" "order_status",
   "note" TEXT,
+  "payment_id" UUID,
   "created_by_id" UUID NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -142,6 +143,7 @@ CREATE INDEX "order_item_sku_id_idx" ON "order_item"("sku_id");
 CREATE UNIQUE INDEX "order_item_image_path_key" ON "order_item_image"("path");
 CREATE INDEX "order_item_image_item_id_idx" ON "order_item_image"("item_id");
 CREATE INDEX "order_activity_order_id_created_at_idx" ON "order_activity"("order_id", "created_at");
+CREATE INDEX "order_activity_payment_id_idx" ON "order_activity"("payment_id");
 CREATE UNIQUE INDEX "payment_request_id_key" ON "payment"("request_id");
 CREATE INDEX "payment_status_created_at_idx" ON "payment"("status", "created_at");
 CREATE INDEX "payment_order_id_idx" ON "payment"("order_id");
@@ -154,6 +156,7 @@ ALTER TABLE "order_item" ADD CONSTRAINT "order_item_order_id_fkey" FOREIGN KEY (
 ALTER TABLE "order_item" ADD CONSTRAINT "order_item_sku_id_fkey" FOREIGN KEY ("sku_id") REFERENCES "product_sku"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "order_item_image" ADD CONSTRAINT "order_item_image_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "order_item"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "order_activity" ADD CONSTRAINT "order_activity_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "order_activity" ADD CONSTRAINT "order_activity_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "payment"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "payment" ADD CONSTRAINT "payment_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- ต้องตั้ง START ด้วย ไม่ใช่แค่ RESTART เพื่อให้ TRUNCATE … RESTART IDENTITY กลับมาที่ 1001

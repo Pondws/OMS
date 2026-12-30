@@ -90,24 +90,36 @@ describe("customer", () => {
 })
 
 describe("customer_address", () => {
+  const create = (customerId: string, isDefault: boolean) =>
+    prisma.customerAddress.create({
+      data: {
+        customerId,
+        isDefault,
+        recipientName: "สมใจ",
+        recipientPhone: PHONE,
+        address: "1 ถนนสุขุมวิท",
+      },
+    })
+
   it("ที่อยู่หลักได้ 1 ที่ต่อคน", async () => {
     const [a, b] = [await createCustomer(), await createCustomer({ phone: "0898765432" })]
-    const create = (customerId: string, isDefault: boolean) =>
-      prisma.customerAddress.create({
-        data: {
-          customerId,
-          isDefault,
-          recipientName: "สมใจ",
-          recipientPhone: PHONE,
-          address: "1 ถนนสุขุมวิท",
-        },
-      })
 
     await create(a.id, true)
     await create(b.id, true)
     await create(a.id, false)
     await create(a.id, false)
     expect(await errorOf(create(a.id, true))).toEqual(conflict("มีที่อยู่หลักอยู่แล้ว"))
+  })
+
+  it("ลบลูกค้าแล้วที่อยู่ถูกลบตาม", async () => {
+    const [a, b] = [await createCustomer(), await createCustomer({ phone: "0898765432" })]
+    await create(a.id, true)
+    const kept = await create(b.id, true)
+
+    await prisma.customer.delete({ where: { id: a.id } })
+    expect(await prisma.customerAddress.findMany({ select: { id: true } })).toEqual([
+      { id: kept.id },
+    ])
   })
 })
 
@@ -237,6 +249,27 @@ describe("order_item_image", () => {
     expect(await errorOf(prisma.orderItemImage.create({ data: { itemId: b.id, path } }))).toEqual(
       conflict("มีรูปที่ถูกใช้ในออเดอร์อื่นแล้ว กรุณาอัปโหลดใหม่"),
     )
+  })
+})
+
+describe("order_activity", () => {
+  const createActivity = (orderId: string, paymentId: string) =>
+    prisma.orderActivity.create({
+      data: { orderId, paymentId, type: "PAYMENT_RECEIVED", createdById: userId },
+      include: { payment: true },
+    })
+
+  it("ผูกกับรายการเงินได้ และรายการเงินนั้นลบไม่ได้", async () => {
+    const { id: orderId } = await createOrder()
+    const { id } = await createPayment(orderId)
+
+    expect((await createActivity(orderId, id)).payment?.id).toBe(id)
+    await expect(prisma.payment.delete({ where: { id } })).rejects.toMatchObject(deleteBlocked)
+  })
+
+  it("ผูกกับรายการเงินที่ไม่มีจริงไม่ได้", async () => {
+    const { id: orderId } = await createOrder()
+    await expect(createActivity(orderId, randomUUID())).rejects.toMatchObject({ code: "P2003" })
   })
 })
 
