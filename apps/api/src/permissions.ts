@@ -4,7 +4,8 @@ import { UserRole } from "../generated/prisma/client"
 const PERMISSION_LEVELS = ["none", "view", "edit", "manage"] as const
 
 export type PermissionLevel = (typeof PERMISSION_LEVELS)[number]
-export type Feature = "product" | "inventory" | "staff" | "customer" | "order" | "payment"
+export type Feature =
+  "product" | "inventory" | "staff" | "customer" | "order" | "payment" | "production"
 
 export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>> = {
   ADMIN: {
@@ -14,6 +15,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     customer: "manage",
     order: "manage",
     payment: "manage",
+    production: "manage",
   },
   MANAGER: {
     product: "manage",
@@ -22,6 +24,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     customer: "manage",
     order: "manage",
     payment: "manage",
+    production: "manage",
   },
   STAFF: {
     product: "view",
@@ -30,6 +33,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     customer: "edit",
     order: "edit",
     payment: "edit",
+    production: "view",
   },
   KITCHEN: {
     product: "view",
@@ -38,6 +42,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     customer: "none",
     order: "none",
     payment: "none",
+    production: "edit",
   },
 }
 

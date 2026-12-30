@@ -19,6 +19,7 @@ const PERMISSIONS = {
     customer: "manage",
     order: "manage",
     payment: "manage",
+    production: "manage",
   },
   MANAGER: {
     product: "manage",
@@ -27,6 +28,7 @@ const PERMISSIONS = {
     customer: "manage",
     order: "manage",
     payment: "manage",
+    production: "manage",
   },
   STAFF: {
     product: "view",
@@ -35,6 +37,7 @@ const PERMISSIONS = {
     customer: "edit",
     order: "edit",
     payment: "edit",
+    production: "view",
   },
   KITCHEN: {
     product: "view",
@@ -43,6 +46,7 @@ const PERMISSIONS = {
     customer: "none",
     order: "none",
     payment: "none",
+    production: "edit",
   },
 } as const
 
@@ -57,6 +61,7 @@ const FEATURE_OF_PATH = {
   "/payments": "payment",
   "/order-files": "order",
   "/orders": "order",
+  "/production": "production",
   "/customers": "customer",
   "/customers/:id/addresses": "customer",
 } as const

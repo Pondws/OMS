@@ -9,6 +9,7 @@ const FEATURE_TEXT: Record<Feature, string> = {
   customer: "ลูกค้า",
   order: "ออเดอร์",
   payment: "การเงิน",
+  production: "งานผลิต",
 }
 
 const LEVEL_TEXT: Record<Permissions[Feature], string> = {

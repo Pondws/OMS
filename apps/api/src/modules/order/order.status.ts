@@ -19,6 +19,8 @@ export type Transition = {
   to: OrderStatus
   kind: "FORWARD" | "BACK" | "CANCEL"
   level: PermissionLevel
+  /** ทำได้ด้วยสิทธิ์แก้ไขงานผลิตด้วย แม้ไม่มีสิทธิ์ออเดอร์ */
+  isKitchen?: boolean
   needsReason?: boolean
   conditions?: Condition[]
   /** CHOOSE = ผู้ใช้เลือกว่าคืนสต็อกหรือเป็นของเสีย */
@@ -28,16 +30,24 @@ export type Transition = {
 /** ตารางสถานะทั้งหมด สถานะที่ไม่อยู่ในช่อง from เปลี่ยนต่อไม่ได้ */
 export const TRANSITIONS: Transition[] = [
   { from: "PENDING", to: "CONFIRMED", kind: "FORWARD", level: "edit", conditions: ["DEPOSIT"] },
-  { from: "CONFIRMED", to: "IN_PRODUCTION", kind: "FORWARD", level: "edit" },
+  { from: "CONFIRMED", to: "IN_PRODUCTION", kind: "FORWARD", level: "edit", isKitchen: true },
   {
     from: "CONFIRMED",
     to: "READY",
     kind: "FORWARD",
     level: "edit",
+    isKitchen: true,
     conditions: ["NO_CUSTOM_CAKE"],
     stock: "CUT",
   },
-  { from: "IN_PRODUCTION", to: "READY", kind: "FORWARD", level: "edit", stock: "CUT" },
+  {
+    from: "IN_PRODUCTION",
+    to: "READY",
+    kind: "FORWARD",
+    level: "edit",
+    isKitchen: true,
+    stock: "CUT",
+  },
   { from: "READY", to: "COMPLETED", kind: "FORWARD", level: "edit", conditions: ["PAID"] },
   { from: "CONFIRMED", to: "PENDING", kind: "BACK", level: "edit", needsReason: true },
   { from: "IN_PRODUCTION", to: "CONFIRMED", kind: "BACK", level: "manage", needsReason: true },
@@ -165,7 +175,9 @@ const isPrimary = ({ from, to, kind }: Transition, { hasCustomCake }: StatusFact
 const toStep = (transition: Transition, facts: StatusFacts): StatusStep => {
   const canManage = hasPermission(facts.role, "order", "manage")
   const unpaid = unpaidMessage(transition, facts)
-  const isRoleLow = !hasPermission(facts.role, "order", transition.level)
+  const isRoleLow =
+    !hasPermission(facts.role, "order", transition.level) &&
+    !(transition.isKitchen && hasPermission(facts.role, "production", "edit"))
 
   const roleMessages = isRoleLow
     ? [transition.level === "manage" ? "ต้องให้ผู้จัดการหรือแอดมินทำ" : "คุณไม่มีสิทธิ์แก้ไขออเดอร์"]
