@@ -1,0 +1,81 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useRef } from "react"
+import { useQuery } from "@tanstack/react-query"
+
+import { Header } from "@/components/layout/header"
+import { DataTable } from "@/components/shared/data-table"
+import { useListQuery } from "@/hooks/use-list-query"
+import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
+
+import { OrderFilters } from "./order-filters"
+import { OrderViews } from "./order-views"
+import { orderColumns } from "./order.columns"
+import { ORDER, VIEW_TEXT } from "./order.const"
+import { clearableFilters, defaultOrderFilters, normalizeOrderFilters } from "./order.filters"
+import { orderQueries } from "./order.queries"
+import type { OrderType } from "./order.types"
+
+// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
+export function OrderTable() {
+  const router = useRouter()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const { values, setFilters, tableProps } = useListQuery({
+    defaultValues: defaultOrderFilters,
+    query: orderQueries.list,
+    normalize: normalizeOrderFilters,
+    keepPrevious: true,
+  })
+  const counts = useQuery(orderQueries.counts())
+  const isFiltered = hasActiveFilters(clearableFilters, values)
+
+  const changeView = (view: OrderType.View) => {
+    setFilters(normalizeOrderFilters({ ...values, view }))
+    // ไม่งั้นตัวเลขบนแท็บอาจเก่ากว่ารายการที่เพิ่งโหลด
+    void counts.refetch()
+  }
+
+  const clearFilters = () => {
+    setFilters(clearedFilters(clearableFilters))
+    // ปุ่มที่กดหายไปหลังล้าง โฟกัสจะได้ไม่หลุดไปต้นหน้า
+    containerRef.current?.focus()
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="flex h-full flex-col overflow-hidden p-4 outline-none"
+    >
+      <Header
+        title={ORDER.name}
+        filterBox={
+          <div className="space-y-3">
+            <OrderViews value={values.view} counts={counts.data} onChange={changeView} />
+            <OrderFilters
+              values={values}
+              onChange={setFilters}
+              isFiltered={isFiltered}
+              onClear={clearFilters}
+            />
+          </div>
+        }
+      />
+
+      <DataTable
+        columns={orderColumns}
+        {...tableProps}
+        isFiltered={isFiltered}
+        onClearFilters={clearFilters}
+        getRowId={(row) => row.id}
+        onRowClick={({ id }) => router.push(ORDER.path.edit(id))}
+        emptyTitle={
+          values.view === "all"
+            ? `ยังไม่มี${ORDER.name}`
+            : `ไม่มี${ORDER.name}ในมุมมอง "${VIEW_TEXT[values.view]}"`
+        }
+      />
+    </div>
+  )
+}

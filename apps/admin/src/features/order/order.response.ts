@@ -1,0 +1,150 @@
+import { z } from "zod"
+
+// ค่าทั้งหมดต้องตรงกับ enum ใน schema.prisma และ ORDER_VIEWS, ORDER_PAYMENT_STATUSES ของ API
+export const ORDER_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "IN_PRODUCTION",
+  "READY",
+  "COMPLETED",
+  "CANCELLED",
+] as const
+export const ORDER_PAYMENT_STATUSES = ["UNPAID", "PARTIAL", "PAID", "REFUNDED"] as const
+export const ORDER_FULFILLMENTS = ["PICKUP", "DELIVERY"] as const
+export const ORDER_CHANNELS = ["STORE", "PHONE", "LINE", "FACEBOOK", "INSTAGRAM", "OTHER"] as const
+export const ORDER_ACTIVITY_TYPES = [
+  "CREATED",
+  "NOTE",
+  "STATUS_CHANGED",
+  "EDITED",
+  "STOCK_SKIPPED",
+  "PAYMENT_RECEIVED",
+  "PAYMENT_CONFIRMED",
+  "PAYMENT_REJECTED",
+  "PAYMENT_REFUNDED",
+  "PAYMENT_VOIDED",
+] as const
+export const ORDER_VIEWS = [
+  "all",
+  "pending",
+  "dueToday",
+  "outstanding",
+  "inProduction",
+  "completed",
+] as const
+
+const status = z.enum(ORDER_STATUSES)
+const paymentStatus = z.enum(ORDER_PAYMENT_STATUSES)
+const fulfillment = z.enum(ORDER_FULFILLMENTS)
+const dateTime = z.iso.datetime()
+/** จำนวนเงินเป็นข้อความทศนิยม 2 ตำแหน่งทุกช่อง */
+const money = z.string()
+
+const listItem = z.object({
+  id: z.string(),
+  number: z.number(),
+  status,
+  /** null = ลูกค้าหน้าร้านที่ไม่ได้บอกชื่อ หรือลูกค้าที่ถูกลบข้อมูลแล้ว */
+  customerName: z.string().nullable(),
+  fulfillment,
+  dueAt: dateTime,
+  createdAt: dateTime,
+  total: money,
+  paymentStatus,
+  firstItem: z
+    .object({ name: z.string(), variantLabel: z.string().nullable(), quantity: z.number() })
+    .nullable(),
+  itemCount: z.number(),
+})
+
+const image = z.object({
+  path: z.string(),
+  /** ลิงก์อายุ 10 นาที เป็น null เมื่อ API สร้างลิงก์ไม่ได้ */
+  url: z.string().nullable(),
+  smallUrl: z.string().nullable(),
+})
+
+const item = z.object({
+  id: z.string(),
+  type: z.enum(["SKU", "CUSTOM"]),
+  skuId: z.string().nullable(),
+  name: z.string(),
+  variantLabel: z.string().nullable(),
+  skuCode: z.string().nullable(),
+  details: z.string().nullable(),
+  cakeMessage: z.string().nullable(),
+  unitPrice: money,
+  quantity: z.number(),
+  lineTotal: money,
+  images: z.array(image),
+})
+
+const activity = z.object({
+  id: z.string(),
+  type: z.enum(ORDER_ACTIVITY_TYPES),
+  fromStatus: status.nullable(),
+  toStatus: status.nullable(),
+  note: z.string().nullable(),
+  createdAt: dateTime,
+  createdBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+})
+
+const detail = z.object({
+  id: z.string(),
+  number: z.number(),
+  status,
+  channel: z.enum(ORDER_CHANNELS),
+  fulfillment,
+  dueAt: dateTime,
+  createdAt: dateTime,
+  updatedAt: dateTime,
+  /** null = ลูกค้าหน้าร้าน ส่วน allergies เป็นข้อมูลของลูกค้าตอนนี้ ไม่ใช่ตอนสั่ง */
+  customer: z
+    .object({ id: z.string(), allergies: z.string().nullable(), isDeleted: z.boolean() })
+    .nullable(),
+  customerName: z.string().nullable(),
+  customerPhone: z.string().nullable(),
+  recipientName: z.string().nullable(),
+  recipientPhone: z.string().nullable(),
+  address: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  allergyNote: z.string().nullable(),
+  instructions: z.string().nullable(),
+  money: z.object({
+    itemsTotal: money,
+    discount: money,
+    discountReason: z.string().nullable(),
+    deliveryFee: money,
+    total: money,
+    paymentStatus,
+    netReceived: money,
+    depositRequired: money,
+    outstanding: money,
+    amountToReturn: money,
+  }),
+  items: z.array(item),
+  /** ใหม่สุดก่อน */
+  activities: z.array(activity),
+})
+
+const counts = z.object({
+  all: z.number(),
+  pending: z.number(),
+  dueToday: z.number(),
+  outstanding: z.number(),
+  inProduction: z.number(),
+  completed: z.number(),
+} satisfies Record<(typeof ORDER_VIEWS)[number], z.ZodNumber>)
+
+export const orderResponse = {
+  list: z.object({
+    data: z.array(listItem),
+    meta: z.object({ total: z.number(), totalPages: z.number() }),
+  }),
+  counts: z.object({ data: counts }),
+  detail: z.object({ data: detail }),
+  activity: z.object({ data: activity }),
+}
+
+export type ListItemResponse = z.infer<typeof listItem>
+export type DetailResponse = z.infer<typeof detail>

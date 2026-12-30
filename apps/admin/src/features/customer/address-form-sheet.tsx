@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { SideSheet } from "@/components/shared/side-sheet"
+import { TextareaField } from "@/components/shared/textarea-field"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,7 +16,6 @@ import { CUSTOMER } from "./customer.const"
 import { useSaveAddress } from "./customer.queries"
 import { addressFormSchema, type AddressFormValues } from "./customer.schema"
 import type { CustomerType } from "./customer.types"
-import { TextareaField } from "./textarea-field"
 
 type FormProps = {
   customer: CustomerType.Detail

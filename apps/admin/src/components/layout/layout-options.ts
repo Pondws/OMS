@@ -1,12 +1,14 @@
 import {
   Box,
   Boxes,
+  ClipboardList,
   Contact,
   ContactRound,
   History,
   Layers,
   Package,
   Puzzle,
+  ShoppingBag,
   Tag,
   UserCog,
   Users,
@@ -42,6 +44,12 @@ export const SIDEBAR_MENUS = [
       { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
       { ...toItem(MODULE_PAGES.movement), icon: History },
     ],
+  },
+  {
+    id: "order-group",
+    title: "ออเดอร์",
+    icon: ShoppingBag,
+    items: [{ ...toItem(MODULE_PAGES.order), icon: ClipboardList }],
   },
   {
     id: "customer-group",

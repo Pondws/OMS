@@ -2,21 +2,13 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useId, useRef, useState } from "react"
+import { useId, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
-import {
-  ArrowLeft,
-  EllipsisVertical,
-  Pencil,
-  Phone,
-  Trash2,
-  TriangleAlert,
-  UserX,
-} from "lucide-react"
+import { ArrowLeft, EllipsisVertical, Pencil, Phone, Trash2, UserX } from "lucide-react"
 import { toast } from "sonner"
 
 import { Header } from "@/components/layout/header"
+import { AllergyAlert } from "@/components/shared/allergy-alert"
 import { CardBody } from "@/components/shared/card-body"
 import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -32,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useCan } from "@/hooks/use-me"
 import { formatThaiDay } from "@/lib/day"
-import { handleError } from "@/lib/handle-error"
+import { handleError, isNotFoundError } from "@/lib/handle-error"
 import { NO_DELETE_TEXT } from "@/lib/permissions"
 
 import { CustomerAddresses } from "./customer-addresses"
@@ -42,10 +34,6 @@ import { formatPhone } from "./customer.phone"
 import { customerQueries, useDeleteCustomer } from "./customer.queries"
 import type { CustomerType } from "./customer.types"
 
-// id ใน URL แก้เองได้ ถ้าไม่ใช่ uuid API จะตอบ 400
-const isNotFound = (error: unknown) =>
-  isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)
-
 const backLink = (
   <Link href={CUSTOMER.path.list} className={buttonVariants({ variant: "outline" })}>
     <ArrowLeft />
@@ -53,11 +41,17 @@ const backLink = (
   </Link>
 )
 
-export function CustomerDetail({ id }: { id: string }) {
+type Props = {
+  id: string
+  /** ประวัติออเดอร์ รับจากหน้า เพราะโมดูลออเดอร์ import โมดูลนี้อยู่ จะวนกัน */
+  orders?: ReactNode
+}
+
+export function CustomerDetail({ id, orders }: Props) {
   const { data, isFetching, error, refetch } = useQuery(customerQueries.detail(id))
 
   // ตรวจก่อน data เพราะลูกค้าที่ถูกลบไปแล้วอาจยังอยู่ใน cache
-  if (isNotFound(error)) {
+  if (isNotFoundError(error)) {
     return (
       <EmptyState
         icon={UserX}
@@ -67,7 +61,7 @@ export function CustomerDetail({ id }: { id: string }) {
       />
     )
   }
-  if (data) return <CustomerContent customer={data} />
+  if (data) return <CustomerContent customer={data} orders={orders} />
 
   return (
     <div className="p-4">
@@ -79,7 +73,10 @@ export function CustomerDetail({ id }: { id: string }) {
   )
 }
 
-function CustomerContent({ customer }: { customer: CustomerType.Detail }) {
+function CustomerContent({
+  customer,
+  orders,
+}: Pick<Props, "orders"> & { customer: CustomerType.Detail }) {
   const router = useRouter()
   const canEdit = useCan(CUSTOMER.feature, "edit")
   const canDelete = useCan(CUSTOMER.feature, "manage")
@@ -141,16 +138,9 @@ function CustomerContent({ customer }: { customer: CustomerType.Detail }) {
 
       <div className="space-y-4">
         {customer.allergies && (
-          <section
-            aria-label="แพ้อาหาร"
-            className="flex items-start gap-3 rounded-md border border-destructive bg-destructive-soft p-4"
-          >
-            <TriangleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
-            <div className="min-w-0 wrap-anywhere">
-              <p className="font-semibold text-destructive">แพ้อาหาร</p>
-              <p className="whitespace-pre-line">{customer.allergies}</p>
-            </div>
-          </section>
+          <AllergyAlert>
+            <p className="whitespace-pre-line">{customer.allergies}</p>
+          </AllergyAlert>
         )}
 
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -173,6 +163,8 @@ function CustomerContent({ customer }: { customer: CustomerType.Detail }) {
           </div>
           <CustomerAddresses customer={customer} canEdit={canEdit} />
         </div>
+
+        {orders}
       </div>
 
       <CustomerFormSheet

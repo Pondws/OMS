@@ -1,0 +1,56 @@
+import { QueryClient } from "@tanstack/react-query"
+import { expect, it } from "vitest"
+
+import { ORDER } from "./order.const"
+import {
+  getImageRefetchInterval,
+  isImageLinkOld,
+  orderQueries,
+  prependActivity,
+} from "./order.queries"
+import type { OrderType } from "./order.types"
+
+const LINK_LIFETIME = 10 * 60_000
+
+const note = { id: "n", type: "NOTE" } as OrderType.Activity
+const order = (images: unknown[]) =>
+  ({
+    items: [{ images: [] }, { images }],
+    activities: [{ id: "c" }],
+  }) as unknown as OrderType.Detail
+
+it("key ของแต่ละตัวกรองไม่ซ้ำกัน และโหลดรายการใหม่รวมจำนวนบนแท็บด้วย", async () => {
+  const client = new QueryClient()
+  const list = orderQueries.list({ page: 1, view: "pending" }).queryKey
+  const counts = orderQueries.counts().queryKey
+  const detail = orderQueries.detail("a").queryKey
+  expect(list).not.toEqual(orderQueries.list({ page: 1, view: "all" }).queryKey)
+
+  for (const key of [list, counts, detail]) client.setQueryData<unknown>(key, {})
+  await client.invalidateQueries({ queryKey: ORDER.queryKey.lists })
+
+  expect(client.getQueryState(list)?.isInvalidated).toBe(true)
+  expect(client.getQueryState(counts)?.isInvalidated).toBe(true)
+  expect(client.getQueryState(detail)?.isInvalidated).toBe(false)
+})
+
+it("โหลดใหม่ก่อนลิงก์รูปหมดอายุ เฉพาะออเดอร์ที่มีรูป", () => {
+  const interval = getImageRefetchInterval(order([{ path: "a", url: null, smallUrl: null }]))
+  expect(interval).toBeGreaterThan(0)
+  expect(interval).toBeLessThan(LINK_LIFETIME)
+  expect(getImageRefetchInterval(order([]))).toBe(false)
+  expect(getImageRefetchInterval(undefined)).toBe(false)
+})
+
+it("รูปเสียทั้งที่ลิงก์ยังใหม่ ไม่ถือว่าหมดอายุ จึงไม่โหลดวน", () => {
+  const loadedAt = 1_000_000
+  expect(isImageLinkOld(loadedAt, loadedAt + 1_000)).toBe(false)
+  // คำตอบใช้เวลาเดินทางได้ถึง 15 วินาที ลิงก์จึงหมดอายุก่อนครบ 10 นาทีนับจากที่ได้รับ
+  expect(isImageLinkOld(loadedAt, loadedAt + LINK_LIFETIME - 15_000)).toBe(true)
+})
+
+it("บันทึกใหม่ขึ้นก่อน และไม่ซ้ำเมื่อโหลดประวัติใหม่มาแล้ว", () => {
+  const added = prependActivity(order([]), note)
+  expect(added.activities.map(({ id }) => id)).toEqual(["n", "c"])
+  expect(prependActivity(added, note)).toBe(added)
+})

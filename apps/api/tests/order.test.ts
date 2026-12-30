@@ -538,6 +538,19 @@ describe("GET /orders", () => {
     },
   )
 
+  it("sort=dueAtDesc เรียงวันรับใหม่สุดก่อน ทั้งในหน้าเดียวกันและข้ามหน้า", async () => {
+    const ids: string[] = []
+    for (const day of ["10", "12", "11", "12"]) {
+      ids.push((await seedOrder({ dueAt: new Date(`2027-01-${day}T09:00:00Z`) })).id)
+    }
+    const [a, b, c, d] = ids
+
+    expect(await idsOf()).toEqual([a, c, b, d])
+    expect(await idsOf({ sort: "dueAtDesc", limit: 3 })).toEqual([d, b, c])
+    expect(await idsOf({ sort: "dueAtDesc", limit: 3, page: 2 })).toEqual([a])
+    await staff.agent.get(PATH).query({ sort: "total" }).expect(400)
+  })
+
   it("กรองด้วยสถานะ วิธีรับ และลูกค้า พร้อมกันได้", async () => {
     const customer = await createCustomer()
     const target = await seedOrder({ customerId: customer.id, status: "READY" })
@@ -691,6 +704,100 @@ describe("GET /orders/:id", () => {
     expect((await detail(id)).items[0].images).toEqual([{ path, url: null, smallUrl: null }])
     expect(log).toHaveBeenCalledOnce()
     expect(JSON.stringify(log.mock.calls)).not.toContain("http")
+  })
+})
+
+describe("POST /orders/:id/notes", () => {
+  const addNote = (id: string, body: Body = { note: "ลูกค้าโทรมา" }) =>
+    staff.agent.post(`${PATH}/${id}/notes`).send(body)
+  const notesOf = async (id: string) =>
+    (await detail(id)).activities.map(({ note }: { note: string | null }) => note)
+
+  it("ตัดช่องว่างหัวท้าย คงการขึ้นบรรทัด และคืนรูปแบบเดียวกับประวัติ", async () => {
+    const { id } = await create()
+    const before = await prisma.order.findUniqueOrThrow({ where: { id } })
+
+    const res = await addNote(id, { note: "  ลูกค้าโทรมา\nขอเลื่อนเวลา " }).expect(201)
+
+    expect(res.body.data).toEqual({
+      id: expect.any(String),
+      type: "NOTE",
+      fromStatus: null,
+      toStatus: null,
+      note: "ลูกค้าโทรมา\nขอเลื่อนเวลา",
+      createdAt: expect.any(String),
+      createdBy: { id: staff.userId, name: "ผู้ทดสอบ" },
+    })
+    expect((await detail(id)).activities[0]).toEqual(res.body.data)
+    // บันทึกภายในไม่ใช่การแก้ออเดอร์ คนที่กำลังแก้อยู่ต้องไม่ถูกบอกว่าข้อมูลเก่า
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).updatedAt).toEqual(
+      before.updatedAt,
+    )
+  })
+
+  it.each([{}, { note: " \n " }, { note: "ก".repeat(1001) }, { note: "ก", type: "EDITED" }])(
+    "ข้อความใช้ไม่ได้ตอบ 400 (%#)",
+    async (body) => {
+      const { id } = await seedOrder()
+      await addNote(id, body).expect(400)
+      expect(await prisma.orderActivity.count()).toBe(0)
+    },
+  )
+
+  it("ไม่พบออเดอร์ตอบ 404", async () => {
+    const res = await addNote(randomUUID()).expect(404)
+    expect(res.body.message).toBe("ไม่พบออเดอร์นี้")
+  })
+
+  it.each(["COMPLETED", "CANCELLED"] as const)("ออเดอร์ที่ %s ยังเพิ่มได้", async (status) => {
+    const { id } = await seedOrder({ status })
+    await addNote(id).expect(201)
+    expect(await notesOf(id)).toEqual(["ลูกค้าโทรมา"])
+  })
+
+  it("ลูกค้าที่ถูกลบไปก่อนแล้ว ยังเพิ่มบันทึกได้", async () => {
+    const customer = await createCustomer({ phone: null, deletedAt: new Date() })
+    const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
+    await addNote(id).expect(201)
+  })
+
+  it("บันทึกที่ส่งก่อนการลบลูกค้าจะเสร็จ ไม่ถูกบันทึก", async () => {
+    const customer = await createCustomer()
+    const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
+    let sent: Promise<{ status: number }> | undefined
+
+    await prisma.$transaction(async (tx) => {
+      await tx.customer.update({
+        where: { id: customer.id },
+        data: { phone: null, deletedAt: new Date() },
+      })
+      sent = Promise.resolve(addNote(id))
+      await waitUntilBlocked()
+    })
+
+    expect((await sent)?.status).toBe(409)
+    expect(await prisma.orderActivity.count()).toBe(0)
+  })
+
+  it("ส่งบันทึกพร้อมกับลบลูกค้า ไม่เหลือข้อความไว้ไม่ว่าใครได้ก่อน", async () => {
+    const manager = await login("MANAGER")
+    const customer = await createCustomer()
+    const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
+    let sent: Promise<{ status: number }[]> | undefined
+
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customer.id}::uuid FOR UPDATE`
+      const note = Promise.resolve(addNote(id))
+      await waitUntilBlocked(1)
+      const erase = Promise.resolve(manager.agent.delete(`/api/v1/customers/${customer.id}`))
+      await waitUntilBlocked(2)
+      sent = Promise.all([note, erase])
+    })
+
+    const [note, erase] = await sent!
+    expect([201, 409]).toContain(note.status)
+    expect(erase.status).toBe(204)
+    expect(await prisma.orderActivity.count({ where: { note: { not: null } } })).toBe(0)
   })
 })
 

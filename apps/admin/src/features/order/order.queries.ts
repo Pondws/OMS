@@ -1,0 +1,59 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+
+import { orderApi } from "./order.api"
+import { ORDER } from "./order.const"
+import type { OrderNoteValues } from "./order.schema"
+import type { OrderType } from "./order.types"
+
+// ลิงก์รูปจาก API มีอายุ 10 นาที
+const IMAGE_REFETCH_MS = 8 * 60_000
+const IMAGE_LINK_OLD_MS = 9 * 60_000
+
+export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
+  order?.items.some(({ images }) => images.length > 0) ? IMAGE_REFETCH_MS : false
+
+/** รูปที่เสียทั้งที่ลิงก์ยังใหม่ โหลดออเดอร์อีกครั้งก็ไม่ช่วย และจะวนไม่จบ */
+export const isImageLinkOld = (loadedAt: number, now: number) => now - loadedAt > IMAGE_LINK_OLD_MS
+
+export const orderQueries = {
+  list: (params: OrderType.ListParams) =>
+    queryOptions({
+      queryKey: ORDER.queryKey.list(params),
+      queryFn: () => orderApi.getAll(params),
+    }),
+  /** อยู่ใต้ key ของรายการ เพราะทุกอย่างที่ทำให้รายการเปลี่ยนทำให้จำนวนเปลี่ยนด้วย */
+  counts: () =>
+    queryOptions({
+      queryKey: [...ORDER.queryKey.lists, "counts"] as const,
+      queryFn: orderApi.getCounts,
+    }),
+  /** ไม่ตั้ง staleTime เพราะการแพ้อาหารของลูกค้าต้องเป็นข้อมูลล่าสุดทุกครั้งที่เปิด */
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: ORDER.queryKey.detail(id),
+      queryFn: () => orderApi.getById(id),
+      refetchInterval: (query) => getImageRefetchInterval(query.state.data),
+    }),
+}
+
+export const prependActivity = (order: OrderType.Detail, activity: OrderType.Activity) =>
+  order.activities.some(({ id }) => id === activity.id)
+    ? order
+    : { ...order, activities: [activity, ...order.activities] }
+
+export function useAddOrderNote(orderId: string) {
+  const queryClient = useQueryClient()
+  const { queryKey } = orderQueries.detail(orderId)
+
+  return useMutation({
+    mutationFn: (values: OrderNoteValues) => orderApi.addNote(orderId, values),
+    onSuccess: (activity) => {
+      // ช่องกรอกถูกล้างแล้ว บันทึกจึงต้องขึ้นทันทีแม้โหลดใหม่ไม่สำเร็จ
+      queryClient.setQueryData(queryKey, (order) => order && prependActivity(order, activity))
+    },
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+}

@@ -8,6 +8,7 @@ import { toast } from "sonner"
 
 import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { SideSheet } from "@/components/shared/side-sheet"
+import { TextareaField } from "@/components/shared/textarea-field"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -21,7 +22,6 @@ import { isPhone, stripPhone } from "./customer.phone"
 import { customerQueries, useSaveCustomer } from "./customer.queries"
 import { customerFormSchema, type CustomerFormValues } from "./customer.schema"
 import type { CustomerType } from "./customer.types"
-import { TextareaField } from "./textarea-field"
 
 const toFormValues = (customer: CustomerType.Detail): CustomerFormValues => ({
   name: customer.name,

@@ -1,0 +1,46 @@
+import { ACTIVITY_TEXT, ORDER_STATUS_TEXT } from "./order.const"
+import type { OrderType } from "./order.types"
+
+const isFinished = (status: OrderType.Status) => status === "COMPLETED" || status === "CANCELLED"
+
+export const isOverdue = (
+  { dueAt, status }: Pick<OrderType.ListItem, "dueAt" | "status">,
+  now: number,
+) => !isFinished(status) && Date.parse(dueAt) < now
+
+const STEPS = ["PENDING", "CONFIRMED", "IN_PRODUCTION", "READY", "COMPLETED"] as const
+
+export type OrderStep = {
+  status: OrderType.Status
+  state: "done" | "current" | "upcoming"
+}
+
+type StepSource = {
+  status: OrderType.Status
+  items: Pick<OrderType.Item, "type">[]
+  activities: Pick<OrderType.Activity, "toStatus">[]
+}
+
+/** ใช้กับออเดอร์ที่ไม่ได้ยกเลิกเท่านั้น */
+export const getOrderSteps = ({ status, items, activities }: StepSource): OrderStep[] => {
+  // ออเดอร์ที่ไม่มีเค้กสั่งทำข้ามขั้นผลิตได้ ถ้าแสดงไว้จะดูเหมือนผลิตแล้วทั้งที่ไม่ได้ผลิต
+  const hasProduction =
+    status === "IN_PRODUCTION" ||
+    items.some(({ type }) => type === "CUSTOM") ||
+    activities.some(({ toStatus }) => toStatus === "IN_PRODUCTION")
+  const steps = STEPS.filter((step) => step !== "IN_PRODUCTION" || hasProduction)
+  const current = steps.findIndex((step) => step === status)
+
+  return steps.map((step, index) => {
+    const isDone = index < current || status === "COMPLETED"
+    return { status: step, state: isDone ? "done" : index === current ? "current" : "upcoming" }
+  })
+}
+
+export const getActivityTitle = ({ type, fromStatus, toStatus }: OrderType.Activity) =>
+  type === "STATUS_CHANGED" && fromStatus && toStatus
+    ? `เปลี่ยนสถานะจาก${ORDER_STATUS_TEXT[fromStatus]}เป็น${ORDER_STATUS_TEXT[toStatus]}`
+    : ACTIVITY_TEXT[type]
+
+export const findCancellation = (activities: OrderType.Activity[]) =>
+  activities.find(({ type, toStatus }) => type === "STATUS_CHANGED" && toStatus === "CANCELLED")
