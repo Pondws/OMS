@@ -1,8 +1,10 @@
 import { z } from "zod"
 
-import { PaymentMethod } from "../../../generated/prisma/client"
+import { PaymentKind, PaymentMethod } from "../../../generated/prisma/client"
+import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
 import { positiveMoneySchema } from "../../shared/schemas/money"
 import { requiredTextSchema, textSchema } from "../../shared/schemas/text"
+import { thaiDaySchema } from "../../shared/schemas/thai-day"
 import { orderFilePathSchema } from "../order-files/order-files.schema"
 
 const MAX_REASON = 200
@@ -25,6 +27,17 @@ const requestFields = { requestId: z.uuid(), orderId: z.uuid().toLowerCase() }
 export const receiptSchema = z.discriminatedUnion("method", [cashFields, transferFields])
 
 export const paymentSchema = {
+  get: listQuerySchema
+    .pick({ page: true, limit: true })
+    .extend({
+      view: z.enum(["all", "pending"]).default("all"),
+      kind: z.enum(PaymentKind).optional(),
+      method: z.enum(PaymentMethod).optional(),
+      /** วันที่บันทึกรายการ */
+      startDate: thaiDaySchema.optional(),
+      endDate: thaiDaySchema.optional(),
+    })
+    .superRefine(checkDateRange),
   receive: z.discriminatedUnion("method", [
     cashFields.extend(requestFields),
     transferFields.extend(requestFields),
@@ -39,6 +52,7 @@ export const paymentSchema = {
   reason: z.strictObject({ reason: reasonSchema }),
 }
 
+export type GetPayments = z.infer<typeof paymentSchema.get>
 export type Receipt = z.infer<typeof receiptSchema>
 export type ReceivePayment = z.infer<typeof paymentSchema.receive>
 export type RefundPayment = z.infer<typeof paymentSchema.refund>

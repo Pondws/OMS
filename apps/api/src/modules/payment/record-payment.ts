@@ -12,7 +12,7 @@ import {
   type Actor,
   type OrderLedger,
 } from "./order-ledger"
-import { receiptLimits } from "./payment.rules"
+import { COUNTED_STATUS, receiptLimits } from "./payment.rules"
 import type { Receipt, ReceivePayment, RefundPayment } from "./payment.schema"
 
 type Tx = Prisma.TransactionClient
@@ -83,7 +83,7 @@ export const saveReceipt = async (
       orderId: order.id,
       kind: "RECEIPT",
       method: receipt.method,
-      status: receipt.method === "CASH" ? "CONFIRMED" : "PENDING",
+      status: receipt.method === "CASH" ? COUNTED_STATUS : "PENDING",
       amount: receipt.amount,
       slipPath,
       reason: receipt.reason || null,
@@ -91,7 +91,7 @@ export const saveReceipt = async (
     },
     select: paymentSelect,
   })
-  if (payment.status === "CONFIRMED") await addToLedger(tx, order, { received: payment.amount })
+  if (payment.status === COUNTED_STATUS) await addToLedger(tx, order, { received: payment.amount })
   await addPaymentActivity(tx, actor, payment, "PAYMENT_RECEIVED", receipt.reason)
   return payment
 }
@@ -146,7 +146,7 @@ export const refundPayment = (actor: Actor, body: RefundPayment) =>
         orderId,
         kind: "REFUND",
         method,
-        status: "CONFIRMED",
+        status: COUNTED_STATUS,
         amount,
         reason,
         createdById: actor.id,
