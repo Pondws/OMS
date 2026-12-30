@@ -73,7 +73,11 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
               คืนเงิน
             </Button>
           )}
-          {money.actions.includes("RECEIVE") && <Button onClick={receive.open}>รับเงิน</Button>}
+          {money.actions.includes("RECEIVE") && (
+            <Button variant="outline" onClick={receive.open}>
+              รับเงิน
+            </Button>
+          )}
         </div>
       }
     >

@@ -202,6 +202,10 @@ const toStep = (transition: Transition, facts: StatusFacts): StatusStep => {
 export const findTransition = (from: OrderStatus, to: OrderStatus) =>
   TRANSITIONS.find((row) => row.from === from && row.to === to)
 
+/** มีขั้นถัดไปที่ตัดหรือคืนสต็อก */
+export const movesStockNext = (status: OrderStatus) =>
+  TRANSITIONS.some(({ from, stock }) => from === status && stock)
+
 export const statusSteps = (facts: StatusFacts) =>
   TRANSITIONS.filter(({ from }) => from === facts.status).map((row) => toStep(row, facts))
 

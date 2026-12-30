@@ -15,7 +15,7 @@ import { moneySummary } from "./order.money"
 import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
-import { statusSteps } from "./order.status"
+import { movesStockNext, statusSteps } from "./order.status"
 import { getSellableSkus } from "./sellable-skus"
 
 const signImages = async (orderId: string, paths: string[]) => {
@@ -91,7 +91,7 @@ export const orderService = {
         ...activities.map(({ createdById }) => createdById),
         ...payments.flatMap(({ createdById, checkedById }) => [createdById, checkedById]),
       ]),
-      getStockLines(prisma, order),
+      movesStockNext(order.status) ? getStockLines(prisma, order) : [],
     ])
 
     return {

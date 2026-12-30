@@ -517,6 +517,23 @@ describe("ข้อมูลที่หน้าเว็บเห็นเก�
   })
 })
 
+it("เลือกของเสียแต่ SKU ถูกลบก่อนส่ง จึงไม่มีของให้ย้าย ส่งซ้ำยังได้คำตอบว่าสำเร็จ", async () => {
+  const sku = await createSku(5)
+  const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
+  // รอบก่อนหน้ามีรายการคืนอยู่แล้ว ต้องไม่ถูกนับว่าเป็นของการยกเลิก
+  await ok(id, "READY")
+  await ok(id, "IN_PRODUCTION", { reason: "แต่งใหม่" })
+  await ok(id, "READY")
+  const body = { ...(await versionOf(id)), to: "CANCELLED", reason: "เค้กล้ม", stock: "DAMAGED" }
+  await deleteSku(sku.id)
+  expect((await post(id, body)).status).toBe(200)
+  const before = await snapshot(id)
+
+  expect((await post(id, body)).status).toBe(200)
+  expect((await post(id, body, staff)).status).toBe(409)
+  expect(await snapshot(id)).toEqual(before)
+})
+
 describe("คำขอพร้อมกัน", () => {
   const statusesOf = (answers: { status: number }[]) => answers.map(({ status }) => status).sort()
 

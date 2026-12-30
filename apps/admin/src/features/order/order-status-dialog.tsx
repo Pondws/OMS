@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useRef, useState, type SubmitEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
@@ -78,11 +78,25 @@ export function OrderStatusDialog({ open, order, to, onClose, getReturnFocus }: 
 
   const isSending = isPending || isSuccess
   const isSameVersion = order.updatedAt === opened.updatedAt
+  const isStale = !isSameVersion && !isSending && !unknownBody
+  const problem = isPending
+    ? undefined
+    : unknownBody
+      ? "unknown"
+      : isStale
+        ? "stale"
+        : error
+          ? "refused"
+          : undefined
+  // ปุ่มที่กดเสียโฟกัสไปตอนกำลังส่ง และกล่องข้อความรับโฟกัสได้หลังแสดงแล้วเท่านั้น
+  useEffect(() => {
+    if (open && problem) problemRef.current?.focus()
+  }, [open, problem])
+
   // เวอร์ชันเดิมแต่เงินหรือสต็อกอาจเปลี่ยน จึงใช้ขั้นจากข้อมูลล่าสุด
   const step = (isSameVersion ? order : opened).statusSteps.find((item) => item.to === to)
   if (!step) return null
 
-  const isStale = !isSameVersion && !isSending && !unknownBody
   const isLocked = isSending || !!unknownBody || isStale || !step.isAllowed
   const isCancel = step.kind === "CANCEL"
   const { action, description } = getStepText(step)
@@ -98,8 +112,6 @@ export function OrderStatusDialog({ open, order, to, onClose, getReturnFocus }: 
       onError: (failure) => {
         // ปฏิเสธการส่งซ้ำ เช่น เพิ่งเสียสิทธิ์ ไม่ได้บอกว่าครั้งแรกไม่สำเร็จ แต่ข้อมูลที่โหลดใหม่บอกได้
         setUnknownBody(isResultUnknown(failure) ? body : null)
-        // ปุ่มที่กดเสียโฟกัสไปตอนกำลังส่ง
-        problemRef.current?.focus()
       },
     })
 
@@ -218,8 +230,8 @@ function DialogProblem({
       </div>
     )
   }
-  // API ปฏิเสธด้วยเหตุผลเดียวกับที่ขั้นล่าสุดบอก จึงแสดงครั้งเดียว
-  const messages = blockers.length > 0 ? blockers : error ? [error] : []
+  // API ปฏิเสธด้วยเหตุผลเดียวกับที่ข้อมูลล่าสุดบอก จึงแสดงครั้งเดียว
+  const messages = staleStatus ? [] : blockers.length > 0 ? blockers : error ? [error] : []
   if (!messages.length && !staleStatus) return null
   return (
     <div role="alert" className="space-y-1 text-sm wrap-anywhere text-destructive">

@@ -45,9 +45,14 @@ const isAlreadyApplied = async (
     first.note === (reason ?? null)
   if (!isSame || to !== "CANCELLED") return isSame
 
-  // ของเสียเกิดได้เฉพาะตอนยกเลิก ซึ่งมีครั้งเดียวต่อออเดอร์
-  const wasted = await tx.stockMovement.count({ where: { orderId, reason: "DAMAGED" } })
-  return wasted > 0 === (stock === "DAMAGED")
+  // หลังเวอร์ชันที่เห็น รายการคืนเกิดได้จากการยกเลิกครั้งนี้เท่านั้น เพราะยกเลิกแล้วเปลี่ยนต่อไม่ได้
+  const moved = await tx.stockMovement.findMany({
+    where: { orderId, reason: { in: ["RETURN", "DAMAGED"] }, createdAt: { gt: updatedAt } },
+    select: { reason: true },
+  })
+  // SKU ถูกลบหมดก่อนยกเลิก สิ่งที่เลือกจึงไม่มีผล
+  if (!moved.length) return true
+  return moved.some(({ reason }) => reason === "DAMAGED") === (stock === "DAMAGED")
 }
 
 const assertAllowed = (step: StatusStep, { reason, stock }: ChangeOrderStatus) => {
