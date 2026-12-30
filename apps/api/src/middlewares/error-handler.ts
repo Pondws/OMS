@@ -20,6 +20,12 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     return res.status(400).json({ message: "รูปแบบ JSON ไม่ถูกต้อง" })
   }
 
+  if (err?.type === "entity.too.large") {
+    return res
+      .status(413)
+      .json({ message: "ข้อมูลมีขนาดใหญ่เกินไป กรุณาลดข้อความหรือจำนวนรายการแล้วลองใหม่" })
+  }
+
   const appError = err instanceof AppError ? err : toAppError(err)
   if (appError) {
     const { statusCode, message, field, data } = appError

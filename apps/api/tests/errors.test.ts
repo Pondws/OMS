@@ -153,3 +153,11 @@ it("JSON ผิดรูปแบบตอบ 400", async () => {
   expect(res.status).toBe(400)
   expect(res.body.message).toBe("รูปแบบ JSON ไม่ถูกต้อง")
 })
+
+it("ข้อมูลเกินขนาดที่รับได้ตอบ 413 พร้อมบอกว่าต้องทำอย่างไร", async () => {
+  const res = await agent.post("/api/v1/customers").send({ name: "ก".repeat(40_000) })
+  expect(res.status).toBe(413)
+  expect(res.body).toEqual({
+    message: "ข้อมูลมีขนาดใหญ่เกินไป กรุณาลดข้อความหรือจำนวนรายการแล้วลองใหม่",
+  })
+})
