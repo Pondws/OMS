@@ -1,8 +1,9 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
+import { Button } from "@/components/ui/button"
 import {
   Combobox,
   ComboboxChip,
@@ -13,6 +14,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxStatus,
   ComboboxTrigger,
   ComboboxValue,
   useComboboxAnchor,
@@ -21,6 +23,7 @@ import { InputGroupButton } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
 import { useDebounce } from "@/hooks/use-debounce"
 import { getAutocompleteEmptyText } from "@/lib/autocomplete-empty-text"
+import { isSearchTooShort } from "@/lib/autocomplete-search-length"
 import { hasStaleResults } from "@/lib/autocomplete-stale-results"
 import { cn } from "@/lib/utils"
 
@@ -32,9 +35,18 @@ export type AutocompleteOption<TData = unknown> = {
   description?: string
 }
 
+export type AutocompleteResult<TData = unknown> = {
+  options: AutocompleteOption<TData>[]
+  /** แสดงใต้รายการ เช่น บอกว่ายังมีรายการที่ไม่ได้แสดง */
+  note?: string
+}
+
 type OptionsLoader<TData> = (
   search: string,
-) => AutocompleteOption<TData>[] | Promise<AutocompleteOption<TData>[]>
+) =>
+  | AutocompleteOption<TData>[]
+  | AutocompleteResult<TData>
+  | Promise<AutocompleteOption<TData>[] | AutocompleteResult<TData>>
 
 type BaseProps<TData> = {
   label?: string
@@ -56,21 +68,41 @@ type BaseProps<TData> = {
   helperText?: string
   className?: string
   debounceMs?: number
+  maxLength?: number
+  /** ยังไม่ค้นหาจนกว่าจะพิมพ์ครบ ใช้กับ `options` ที่เป็นฟังก์ชัน */
+  minSearchLength?: number
+  /** ใช้แทนชื่อและคำอธิบายของแต่ละรายการ */
+  renderOption?: (option: AutocompleteOption<TData>) => ReactNode
+  /** แสดงปุ่มลองอีกครั้งแทนรายการเมื่อโหลดไม่สำเร็จ */
+  showRetry?: boolean
 }
 
 type SingleProps<TData> = BaseProps<TData> & {
   multiple?: false
+  clearOnSelect?: false
   value?: AutocompleteOption<TData> | null
-  onChange?: (value: AutocompleteOption | null) => void
+  onChange?: (value: AutocompleteOption<TData> | null) => void
+}
+
+/** เลือกแล้วส่งต่อทันที ช่องจึงไม่เก็บค่าที่เลือก และคำที่พิมพ์ยังอยู่จนกว่าจะเลือก */
+type ClearOnSelectProps<TData> = BaseProps<TData> & {
+  multiple?: false
+  clearOnSelect: true
+  value?: never
+  onChange: (value: AutocompleteOption<TData>) => void
+  /** เรียกทันทีที่ข้อความในช่องเปลี่ยน */
+  onSearchChange?: (search: string) => void
 }
 
 type MultipleProps<TData> = BaseProps<TData> & {
   multiple: true
+  clearOnSelect?: false
   value?: AutocompleteOption<TData>[]
   onChange?: (value: AutocompleteOption<TData>[]) => void
 }
 
-export type AutocompleteProps<TData = unknown> = SingleProps<TData> | MultipleProps<TData>
+export type AutocompleteProps<TData = unknown> =
+  SingleProps<TData> | ClearOnSelectProps<TData> | MultipleProps<TData>
 
 const isSameOption = (a: AutocompleteOption, b: AutocompleteOption) => a.value === b.value
 const getLabel = (item: AutocompleteOption) => item.label
@@ -91,6 +123,10 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
     helperText,
     className,
     debounceMs = 300,
+    maxLength,
+    minSearchLength = 0,
+    renderOption,
+    showRetry = false,
   } = props
 
   const id = useId()
@@ -100,21 +136,32 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
   const debouncedSearch = useDebounce(search, debounceMs)
 
   const isAsync = typeof options === "function"
+  const isTooShort = isAsync && isSearchTooShort(search, minSearchLength)
 
   const query = useQuery({
     queryKey: ["autocomplete", id, debouncedSearch],
-    queryFn: () => (options as OptionsLoader<TData>)(debouncedSearch),
-    enabled: isAsync && open,
+    queryFn: async (): Promise<AutocompleteResult<TData>> => {
+      const result = await (options as OptionsLoader<TData>)(debouncedSearch)
+      return Array.isArray(result) ? { options: result } : result
+    },
+    enabled: isAsync && open && !isTooShort && !isSearchTooShort(debouncedSearch, minSearchLength),
     placeholderData: keepPreviousData,
   })
 
-  const items: AutocompleteOption<TData>[] = (isAsync ? (query.data ?? []) : options).filter(
-    (item) => !exclude.includes(item.value),
-  )
-  const isLoading = loading || query.isFetching
   // รายการเดิมยังแสดงระหว่างค้นหา แต่เลือกไม่ได้ ไม่งั้นพิมพ์แล้วกด Enter ทันทีจะได้แถวแรกของคำค้นเก่า
   const isStale =
     isAsync && hasStaleResults({ search, debouncedSearch, isPrevious: query.isPlaceholderData })
+  const canRetry = showRetry && query.isError && !query.isFetching && !isTooShort && !isStale
+  const result = isTooShort || canRetry ? undefined : query.data
+  const items = (isAsync ? (result?.options ?? []) : options).filter(
+    (item) => !exclude.includes(item.value),
+  )
+  const isLoading = loading || query.isFetching || isStale
+
+  const changeSearch = (text: string) => {
+    setSearch(text)
+    if (props.clearOnSelect) props.onSearchChange?.(text)
+  }
 
   return (
     <div className="grid grid-cols-1 content-start gap-1">
@@ -131,7 +178,15 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
           // Base UI clears everything on Escape — too easy to do by accident
           if (details.reason === "escape-key") return details.cancel()
 
-          if (props.multiple) {
+          if (props.clearOnSelect) {
+            // ไม่งั้น Base UI จะเติมชื่อที่เลือกลงในช่อง
+            details.cancel()
+            // ลบข้อความจนหมดก็เรียกมาที่นี่ด้วยค่า null
+            if (!next || Array.isArray(next)) return
+            changeSearch("")
+            setOpen(false)
+            props.onChange(next as AutocompleteOption<TData>)
+          } else if (props.multiple) {
             props.onChange?.(Array.isArray(next) ? (next as AutocompleteOption<TData>[]) : [])
           } else {
             props.onChange?.(
@@ -139,14 +194,22 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
             )
           }
         }}
+        inputValue={props.clearOnSelect ? search : undefined}
         onInputValueChange={(text, details) => {
           // Only search when the user types (not when an item fills the input)
-          if (details.reason === "input-change") setSearch(text)
+          if (details.reason === "input-change") changeSearch(text)
         }}
         open={open}
-        onOpenChange={(nextOpen) => {
+        onOpenChange={(nextOpen, details) => {
+          // กด Enter ทันทีหลังพิมพ์ยังไม่มีแถวให้เลือก ถ้าปิดรายการ ผลค้นหาที่ตามมาจะไม่แสดง
+          if (props.clearOnSelect && !nextOpen && details.reason === "none") {
+            details.cancel()
+            // กด Tab ไปที่ปุ่มลองอีกครั้งไม่ได้ เพราะรายการปิดเมื่อออกจากช่อง
+            if (canRetry) void query.refetch()
+            return
+          }
           setOpen(nextOpen)
-          if (!nextOpen) setSearch("")
+          if (!nextOpen && !props.clearOnSelect) setSearch("")
         }}
         isItemEqualToValue={isSameOption}
         itemToStringLabel={getLabel}
@@ -164,7 +227,10 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
                       {item.label}
                     </ComboboxChip>
                   ))}
-                  <ComboboxChipsInput placeholder={selected.length ? undefined : placeholder} />
+                  <ComboboxChipsInput
+                    placeholder={selected.length ? undefined : placeholder}
+                    maxLength={maxLength}
+                  />
                 </>
               )}
             </ComboboxValue>
@@ -183,6 +249,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
             <ComboboxInput
               aria-label={ariaLabel}
               placeholder={placeholder}
+              maxLength={maxLength}
               className="w-full"
               disabled={disabled}
               showClear={clearable}
@@ -193,21 +260,44 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
 
         <ComboboxContent anchor={anchor}>
           <ComboboxEmpty>
-            {getAutocompleteEmptyText({ isLoading, isError: query.isError, emptyText })}
+            {getAutocompleteEmptyText({
+              isLoading,
+              isError: query.isError,
+              emptyText,
+              minSearchLength: isTooShort ? minSearchLength : undefined,
+            })}
           </ComboboxEmpty>
+          {canRetry && (
+            <div className="flex justify-center pb-2">
+              <Button
+                variant="outline"
+                size="sm"
+                // ปุ่มหายไประหว่างโหลด โฟกัสจึงต้องอยู่ที่ช่องค้นหา ไม่งั้นรายการจะปิด
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => void query.refetch()}
+              >
+                ลองอีกครั้ง
+              </Button>
+            </div>
+          )}
 
-          <ComboboxList>
+          <ComboboxList aria-label={label ?? ariaLabel}>
             {(item: AutocompleteOption<TData>) => (
               <ComboboxItem key={item.value} value={item} disabled={item.disabled || isStale}>
-                <div>
-                  <div>{item.label}</div>
-                  {item.description && (
-                    <div className="text-xs text-muted-foreground">{item.description}</div>
-                  )}
-                </div>
+                {renderOption ? (
+                  renderOption(item)
+                ) : (
+                  <div>
+                    <div>{item.label}</div>
+                    {item.description && (
+                      <div className="text-xs text-muted-foreground">{item.description}</div>
+                    )}
+                  </div>
+                )}
               </ComboboxItem>
             )}
           </ComboboxList>
+          <ComboboxStatus>{!isStale && items.length > 0 ? result?.note : null}</ComboboxStatus>
         </ComboboxContent>
       </Combobox>
 
