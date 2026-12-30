@@ -36,4 +36,8 @@ export const orderController = {
     const data = await orderService.addNote(req.user!.id, res.locals.params.id, req.body)
     res.status(201).json({ data })
   },
+  erasePersonalData: async (req: Request, res: Response) => {
+    await orderService.erasePersonalData(req.user!, res.locals.params.id, req.body)
+    res.status(204).end()
+  },
 }

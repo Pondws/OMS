@@ -12,7 +12,9 @@ export const getOpenMoneyFromError = (error: unknown) =>
     ? customerResponse.openMoney.safeParse(error.response?.data).data?.data
     : undefined
 
-export const describeOpenMoney = (order: CustomerType.OpenMoneyOrder) =>
+export const describeOpenMoney = (
+  order: Pick<CustomerType.OpenMoneyOrder, "outstanding" | "amountToReturn" | "pendingAmount">,
+) =>
   [
     ["ค้างชำระ", order.outstanding],
     ["ต้องคืน", order.amountToReturn],

@@ -83,6 +83,26 @@ export const changeOrderStatusMutation = (queryClient: QueryClient, orderId: str
     },
   })
 
+export const eraseOrderMutation = (queryClient: QueryClient, orderId: string) => {
+  const keys = [ORDER.queryKey.all, PAYMENT.queryKey.all]
+  const refresh = () =>
+    Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+
+  return mutationOptions({
+    mutationFn: (body: OrderType.EraseBody) => orderApi.erasePersonalData(orderId, body),
+    networkMode: "always",
+    onSuccess: () => {
+      // ลบออก ไม่ใช่แค่โหลดใหม่ เพราะระหว่างโหลดจะยังเห็นชื่อที่ล้างไปแล้ว
+      for (const queryKey of keys) queryClient.removeQueries({ queryKey, type: "inactive" })
+      return refresh()
+    },
+    // ยอดค้างอาจเพิ่งเปลี่ยน หรือ API อาจล้างไปแล้วแม้จะหมดเวลา
+    onError: () => {
+      void refresh()
+    },
+  })
+}
+
 export const prependActivity = (order: OrderType.Detail, activity: OrderType.Activity) =>
   order.activities.some(({ id }) => id === activity.id)
     ? order
