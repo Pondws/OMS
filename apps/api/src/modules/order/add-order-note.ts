@@ -1,39 +1,41 @@
+import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { prisma } from "../../lib/prisma"
-import { ORDER_NOT_FOUND } from "./lock-order"
+import { lockCustomerRow } from "../customer/lock-customer"
+import { lockOrder, ORDER_NOT_FOUND } from "./lock-order"
 import { toActivity } from "./order.response"
 import type { CreateOrderNote } from "./order.schema"
 import { orderActivitySelect } from "./order.select"
+
+const findCustomerId = async (tx: Prisma.TransactionClient, orderId: string) => {
+  const order = await tx.order.findUnique({ where: { id: orderId }, select: { customerId: true } })
+  if (!order) throw new AppError(404, ORDER_NOT_FOUND)
+  return order.customerId
+}
 
 export const addOrderNote = async (userId: string, orderId: string, { note }: CreateOrderNote) => {
   // หาก่อนบันทึก ไม่งั้นถ้าหาไม่ได้จะตอบว่าไม่สำเร็จทั้งที่บันทึกไปแล้ว
   const users = await findUsers([userId])
 
   const activity = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      select: { customerId: true },
-    })
-    if (!order) throw new AppError(404, ORDER_NOT_FOUND)
-
-    if (order.customerId) {
-      // ล็อกแถวเดียวกับการลบลูกค้า บันทึกที่ส่งสวนกันจึงถูกล้างไปด้วย หรือไม่ก็มาเห็นว่าลบแล้ว
-      const [customer] = await tx.$queryRaw<{ isErased: boolean }[]>`
-        SELECT deleted_at IS NOT NULL AS "isErased" FROM customer
-        WHERE id = ${order.customerId}::uuid FOR UPDATE
-      `
-      // ลบลูกค้าซ้ำไม่ได้ ข้อมูลส่วนตัวในบันทึกที่เพิ่มหลังจากนี้จึงไม่มีทางถูกล้างอีก
-      if (customer.isErased) {
-        throw new AppError(409, "ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึงเพิ่มบันทึกไม่ได้")
-      }
+    const customerId = await findCustomerId(tx, orderId)
+    // ล็อกแถวเดียวกับการลบลูกค้า บันทึกที่ส่งสวนกันจึงถูกล้างไปด้วย หรือไม่ก็มาเห็นว่าลบแล้ว
+    const customer = customerId ? await lockCustomerRow(tx, customerId) : undefined
+    await lockOrder(tx, orderId)
+    // ข้อความอาจพูดถึงลูกค้าเดิม ถ้าบันทึกให้ลูกค้าใหม่ การลบลูกค้าเดิมจะล้างไม่ถึง
+    if ((await findCustomerId(tx, orderId)) !== customerId) {
+      throw new AppError(409, "ลูกค้าของออเดอร์นี้เพิ่งถูกเปลี่ยน จึงยังไม่ได้เพิ่มบันทึก กรุณาตรวจข้อความแล้วลองใหม่")
     }
 
+    // ลบลูกค้าซ้ำไม่ได้ ข้อมูลส่วนตัวในบันทึกที่เพิ่มหลังจากนี้จึงไม่มีทางถูกล้างอีก
+    if (customer?.isErased) {
+      throw new AppError(409, "ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึงเพิ่มบันทึกไม่ได้")
+    }
     return tx.orderActivity.create({
       data: { orderId, type: "NOTE", note, createdById: userId },
       select: orderActivitySelect,
     })
   })
-
   return toActivity(activity, users)
 }

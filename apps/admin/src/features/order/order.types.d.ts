@@ -43,46 +43,60 @@ export namespace OrderType {
 
   export type SellableSkuParams = { search?: string; limit?: number }
 
-  type CreateItem =
-    | { type: "SKU"; skuId: string; unitPrice: string; quantity: number }
-    | {
-        type: "CUSTOM"
-        name: string
-        details: string
-        cakeMessage: string
-        unitPrice: string
-        quantity: number
-        imagePaths: string[]
-      }
+  type SkuItem = { type: "SKU"; skuId: string; unitPrice: string; quantity: number }
 
-  type CreateFields = {
-    requestId: string
+  type CustomItem = {
+    type: "CUSTOM"
+    name: string
+    details: string
+    cakeMessage: string
+    unitPrice: string
+    quantity: number
+    imagePaths: string[]
+  }
+
+  type ContentFields = {
     channel: Channel
     dueAt: string
-    items: CreateItem[]
     discount: string
     discountReason?: string
     allergyNote: string
     instructions: string
-    /** ไม่ส่ง = ยังไม่ชำระ */
-    payment?: PaymentType.ReceiptBody
   }
 
   /** API ไม่รับช่องที่ไม่ใช่ของวิธีรับหรือประเภทลูกค้านั้น */
-  export type CreateBody = CreateFields &
-    (
-      | { fulfillment: "PICKUP"; customerId: string }
-      | { fulfillment: "PICKUP"; customerName: string; customerPhone: string }
-      | {
-          fulfillment: "DELIVERY"
-          customerId: string
-          recipientName: string
-          recipientPhone: string
-          address: string
-          postalCode: string | null
-          deliveryFee: string
-        }
-    )
+  type Recipient =
+    | { fulfillment: "PICKUP"; customerId: string }
+    | { fulfillment: "PICKUP"; customerName: string; customerPhone: string }
+    | {
+        fulfillment: "DELIVERY"
+        customerId: string
+        recipientName: string
+        recipientPhone: string
+        address: string
+        postalCode: string | null
+        deliveryFee: string
+      }
+
+  export type CreateBody = ContentFields &
+    Recipient & {
+      requestId: string
+      items: (SkuItem | CustomItem)[]
+      /** ไม่ส่ง = ยังไม่ชำระ */
+      payment?: PaymentType.ReceiptBody
+    }
+
+  /** แทนที่เนื้อหาทั้งออเดอร์ ถ้า `updatedAt` ไม่ตรงกับปัจจุบัน API ตอบ 409 */
+  export type UpdateBody = ContentFields &
+    Recipient & {
+      updatedAt: string
+      items: (
+        | SkuItem
+        /** สินค้าที่อยู่ในออเดอร์แล้ว ใช้ราคาเดิมเสมอจึงไม่ส่งราคา */
+        | { type: "SAVED_SKU"; id: string; quantity: number }
+        | (CustomItem & { id?: string })
+      )[]
+    }
 
   /** ค่าว่าง = ไม่กรอง */
   export type Filters = {

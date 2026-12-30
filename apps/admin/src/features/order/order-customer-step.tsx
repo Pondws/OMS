@@ -5,6 +5,7 @@ import { TextareaField } from "@/components/shared/textarea-field"
 import { Input } from "@/components/ui/input"
 
 import { OrderCustomerPicker } from "./order-customer-picker"
+import { getSavedNameText } from "./order-form.saved"
 import type { OrderStepProps } from "./order-form.types"
 import { chooseCustomer, chooseCustomerType, type OrderFormValues } from "./order-form.values"
 import { CHANNEL_TEXT } from "./order.const"
@@ -17,7 +18,7 @@ const CUSTOMER_TYPES = [
 
 const CHANNELS = ORDER_CHANNELS.map((value) => ({ value, label: CHANNEL_TEXT[value] }))
 
-export function OrderCustomerStep({ form, values, customer }: OrderStepProps) {
+export function OrderCustomerStep({ form, values, customer, saved }: OrderStepProps) {
   const { register, setValue, getValues, clearErrors } = form
   const { errors } = form.formState
 
@@ -42,6 +43,7 @@ export function OrderCustomerStep({ form, values, customer }: OrderStepProps) {
         <OrderCustomerPicker
           customerId={values.customerId}
           customer={customer}
+          savedNameText={customer.data ? getSavedNameText(saved, customer.data) : null}
           error={errors.customerId?.message}
           onSelect={(id) => applyCustomer(chooseCustomer(getValues(), id))}
         />

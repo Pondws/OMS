@@ -1,10 +1,16 @@
-import { Prisma } from "../../../generated/prisma/client"
+import { Prisma, type Status } from "../../../generated/prisma/client"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import type { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { containsInsensitive } from "../../utils/contains-insensitive"
 import { inventorySelect } from "../inventory/inventory.select"
 import { variantLabel } from "../inventory/variant-label"
+
+type SaleState = { status: Status; deletedAt: Date | null }
+
+/** เงื่อนไขเดียวกับ `sellableWhere` */
+const isSellable = ({ product, ...sku }: SaleState & { product: SaleState }) =>
+  [sku, product].every(({ status, deletedAt }) => status === "ACTIVE" && !deletedAt)
 
 const sellableWhere = ({ search }: GetSearchOptions): Prisma.ProductSkuWhereInput => ({
   status: "ACTIVE",
@@ -26,6 +32,42 @@ export const getReservedQuantities = async (skuIds: string[]) => {
     _sum: { quantity: true },
   })
   return new Map(rows.map((row) => [row.skuId, row._sum.quantity ?? 0]))
+}
+
+type SavedItem = { id: string; skuId: string | null; quantity: number }
+
+/** ข้อมูลที่ฟอร์มแก้ไขใช้กับสินค้าที่อยู่ในออเดอร์แล้ว ใช้กับออเดอร์ที่ยังไม่ตัดสต็อกเท่านั้น */
+export const getItemSales = async (items: SavedItem[]) => {
+  const skuIds = items.flatMap(({ skuId }) => skuId ?? [])
+  const [skus, reserved] = await Promise.all([
+    prisma.productSku.findMany({
+      where: { id: { in: skuIds } },
+      select: {
+        id: true,
+        stock: true,
+        status: true,
+        deletedAt: true,
+        product: { select: { status: true, deletedAt: true } },
+      },
+    }),
+    getReservedQuantities(skuIds),
+  ])
+  const ownQuantity = (skuId: string) =>
+    items.reduce((sum, item) => (item.skuId === skuId ? sum + item.quantity : sum), 0)
+
+  return new Map(
+    items.flatMap((item) => {
+      const sku = skus.find(({ id }) => id === item.skuId)
+      if (!sku) return []
+      const sale = {
+        /** สต็อกหักยอดจองของออเดอร์อื่น */
+        available: sku.stock - (reserved.get(sku.id) ?? 0) + ownQuantity(sku.id),
+        /** เพิ่มจำนวนได้ไม่เกินนี้ null = ไม่จำกัด */
+        maxQuantity: isSellable(sku) ? null : item.quantity,
+      }
+      return [[item.id, sale] as const]
+    }),
+  )
 }
 
 export const getSellableSkus = async (query: GetSearchOptions) => {

@@ -10,7 +10,7 @@ function ActivityNote({ activity }: { activity: OrderType.Activity }) {
     return <p className="mt-1 wrap-anywhere whitespace-pre-line">{activity.note}</p>
   }
   if (activity.type !== "NOTE") return null
-  return <p className="mt-1 text-muted-foreground">ข้อความถูกลบพร้อมข้อมูลลูกค้า</p>
+  return <p className="mt-1 text-muted-foreground">ข้อความถูกล้างแล้ว เพราะเปลี่ยนลูกค้าหรือลบข้อมูลลูกค้า</p>
 }
 
 export function OrderActivities({

@@ -4,6 +4,7 @@ import { CardBody } from "@/components/shared/card-body"
 import { formatBaht } from "@/lib/format-money"
 import { cn } from "@/lib/utils"
 
+import { getDepositAdvice } from "./order.display"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
@@ -20,6 +21,20 @@ export function MoneyRow({ label, children, className }: RowProps) {
     <div className={cn("flex items-baseline justify-between gap-4", className)}>
       <dt className="min-w-0 wrap-anywhere">{label}</dt>
       <dd className="shrink-0 tabular-nums">{children}</dd>
+    </div>
+  )
+}
+
+/** สถานะไม่ย้อนกลับเองเมื่อยอดรวมเพิ่ม จึงต้องบอกให้เก็บเงินเพิ่ม */
+export function DepositMissingNotice({ money }: { money: OrderType.Money }) {
+  if (!isPositive(money.depositMissing)) return null
+  return (
+    <div className="rounded-md border border-warning bg-warning-soft p-3 text-sm">
+      <p className="font-semibold text-warning">
+        มัดจำยังไม่ครบ ขาดอีก {formatBaht(money.depositMissing)}
+      </p>
+      <p>ยอดรวมตอนนี้ต้องมัดจำอย่างน้อย {formatBaht(money.depositRequired)}</p>
+      <p>{getDepositAdvice(money)}</p>
     </div>
   )
 }

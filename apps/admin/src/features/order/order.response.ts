@@ -77,6 +77,15 @@ const item = z.object({
   cakeMessage: z.string().nullable(),
   unitPrice: money,
   quantity: z.number(),
+  /** ข้อมูลสำหรับแก้สินค้านี้ null = เค้กสั่งทำ หรือออเดอร์ที่แก้ไม่ได้ */
+  sale: z
+    .object({
+      /** สต็อกหักยอดจองของออเดอร์อื่น */
+      available: z.number(),
+      /** มี = ไม่ได้ขายแล้ว เพิ่มจำนวนเกินนี้ไม่ได้ */
+      maxQuantity: z.number().nullable(),
+    })
+    .nullable(),
   lineTotal: money,
   images: z.array(image),
 })
@@ -138,7 +147,11 @@ const detail = z.object({
     total: money,
     paymentStatus,
     depositRequired: money,
+    /** ยอดที่ยังขาดของออเดอร์ที่ยืนยันแล้ว เช่น แก้จนยอดรวมเพิ่ม */
+    depositMissing: money,
   }),
+  /** null = แก้ไม่ได้อีกแล้ว */
+  editing: z.object({ isAllowed: z.boolean(), blocker: z.string().nullable() }).nullable(),
   statusSteps: z.array(statusStep),
   items: z.array(item),
   /** ใหม่สุดก่อน */
@@ -159,8 +172,10 @@ const sellableSku = z.object({
   reserved: z.number(),
 })
 
-/** สินค้าที่ทำให้สร้างออเดอร์ไม่ได้ มากับ 409 */
+/** สินค้าที่ทำให้สร้างหรือแก้ออเดอร์ไม่ได้ มากับ 409 */
 const refusedItem = z.object({
+  /** ตำแหน่งในรายการที่ส่งไป */
+  index: z.number(),
   skuId: z.string(),
   reason: z.enum(["PRICE_CHANGED", "INACTIVE", "DELETED", "NOT_FOUND"]),
   currentPrice: money.nullable(),
@@ -183,7 +198,8 @@ export const orderResponse = {
   counts: z.object({ data: counts }),
   detail: z.object({ data: detail }),
   activity: z.object({ data: activity }),
-  statusChanged: z.object({ data: z.object({ id: z.string(), status, updatedAt: dateTime }) }),
+  /** ผลของการเปลี่ยนสถานะหรือแก้เนื้อหา */
+  changed: z.object({ data: z.object({ id: z.string(), status, updatedAt: dateTime }) }),
   created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
   sellableSkus: z.object({ data: z.array(sellableSku) }),
   refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),

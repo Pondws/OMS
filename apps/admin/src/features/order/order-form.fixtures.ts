@@ -1,3 +1,4 @@
+import { getEditValues } from "./order-form.saved"
 import type { CustomItem, OrderFormValues, SkuItem } from "./order-form.values"
 import { getInitialValues } from "./order-form.values"
 import type { OrderType } from "./order.types"
@@ -67,3 +68,81 @@ export const validValues = (override: Partial<OrderFormValues> = {}): OrderFormV
   paymentChoice: "NONE",
   ...override,
 })
+
+/** ออเดอร์จาก API ที่ยังแก้ได้ */
+export const orderDetail = (override: Partial<OrderType.Detail> = {}): OrderType.Detail => ({
+  id: "order-1",
+  number: 1042,
+  status: "PENDING",
+  channel: "LINE",
+  fulfillment: "DELIVERY",
+  // วินาทีไม่แสดงในฟอร์ม
+  dueAt: "2026-03-11T07:00:30.000Z",
+  createdAt: "2026-03-01T00:00:00.000Z",
+  updatedAt: "2026-03-01T00:00:00.123Z",
+  customer: { id: "customer-1", allergies: null, isDeleted: false },
+  customerName: "สมใจ",
+  customerPhone: "0812345678",
+  recipientName: "สมใจ",
+  recipientPhone: "0812345678",
+  address: "1 ถนนสุขุมวิท",
+  postalCode: "10110",
+  allergyNote: "ถั่ว",
+  instructions: null,
+  money: {
+    itemsTotal: "2100.50",
+    discount: "50.00",
+    discountReason: "ลูกค้าประจำ",
+    deliveryFee: "60.00",
+    total: "2110.50",
+    paymentStatus: "UNPAID",
+    netReceived: "0.00",
+    depositRequired: "1055.25",
+    depositMissing: "0.00",
+    outstanding: "2110.50",
+    amountToReturn: "0.00",
+    pendingAmount: "0.00",
+    receivable: "2110.50",
+    depositShortfall: "1055.25",
+    actions: [],
+  },
+  editing: { isAllowed: true, blocker: null },
+  statusSteps: [],
+  items: [
+    {
+      id: "item-1",
+      type: "SKU",
+      skuId: "sku-1",
+      name: "เค้กช็อกโกแลต",
+      variantLabel: "1 ปอนด์",
+      skuCode: "CK-01",
+      details: null,
+      cakeMessage: null,
+      unitPrice: "450.00",
+      quantity: 2,
+      sale: { available: 3, maxQuantity: null },
+      lineTotal: "900.00",
+      images: [],
+    },
+    {
+      id: "item-2",
+      type: "CUSTOM",
+      skuId: null,
+      name: "เค้กวันเกิด",
+      variantLabel: null,
+      skuCode: null,
+      details: null,
+      cakeMessage: "HBD",
+      unitPrice: "1200.50",
+      quantity: 1,
+      sale: null,
+      lineTotal: "1200.50",
+      images: [{ path: "references/a.webp", url: null, smallUrl: null }],
+    },
+  ],
+  payments: [],
+  activities: [],
+  ...override,
+})
+
+export const savedItems = () => getEditValues(orderDetail()).items as [SkuItem, CustomItem]

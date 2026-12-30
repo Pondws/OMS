@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react"
 import { getShortage } from "./order-form.items"
 import type { OrderFormItem } from "./order-form.values"
 
-/** เตือนอย่างเดียว ยังสร้างออเดอร์ได้ เพราะร้านทำเพิ่มก่อนวันรับได้ */
+/** เตือนอย่างเดียว ยังบันทึกออเดอร์ได้ เพราะร้านทำเพิ่มก่อนวันรับได้ */
 export function StockWarning({ item }: { item: OrderFormItem }) {
   if (item.type !== "SKU" || getShortage(item) === 0) return null
 

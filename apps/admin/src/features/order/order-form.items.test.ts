@@ -32,7 +32,7 @@ describe("ราคาหรือสถานะเปลี่ยนระห�
 
   it("ทำเครื่องหมายเฉพาะสินค้าที่เปลี่ยน ค่าที่กรอกอยู่ครบ", () => {
     const refusal = { reason: "PRICE_CHANGED", currentPrice: "480.00" } as const
-    expect(applyRefusals(items, [{ skuId: "sku-2", ...refusal }])).toEqual([
+    expect(applyRefusals(items, [{ index: 2, skuId: "sku-2", ...refusal }])).toEqual([
       items[0],
       items[1],
       { ...items[2], refusal },

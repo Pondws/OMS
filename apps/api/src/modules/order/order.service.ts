@@ -10,13 +10,15 @@ import { changeOrderStatus } from "./change-order-status"
 import { createOrder } from "./create-order"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
+import { editAccess } from "./order.edit"
 import { buildOrderWhere, viewConditions } from "./order.filter"
-import { moneySummary } from "./order.money"
+import { depositMissingOf, moneySummary } from "./order.money"
 import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
 import { movesStockNext, statusSteps } from "./order.status"
-import { getSellableSkus } from "./sellable-skus"
+import { getItemSales, getSellableSkus } from "./sellable-skus"
+import { updateOrder } from "./update-order"
 
 const signImages = async (orderId: string, paths: string[]) => {
   try {
@@ -82,7 +84,12 @@ export const orderService = {
     const money = moneySummary(order)
     const pendingAmount = pendingAmountOf(payments)
     const { receivable, depositShortfall } = receiptLimits(order, pendingAmount)
-    const [urls, users, stockLines] = await Promise.all([
+    const { isAllowed, isFinal, blocker } = editAccess({
+      status: order.status,
+      role,
+      isCustomerErased: !!customer?.deletedAt,
+    })
+    const [urls, users, stockLines, sales] = await Promise.all([
       signImages(id, [
         ...items.flatMap(({ images }) => images.map(({ path }) => path)),
         ...payments.flatMap(({ slipPath }) => slipPath ?? []),
@@ -92,6 +99,7 @@ export const orderService = {
         ...payments.flatMap(({ createdById, checkedById }) => [createdById, checkedById]),
       ]),
       movesStockNext(order.status) ? getStockLines(prisma, order) : [],
+      isAllowed ? getItemSales(items) : null,
     ])
 
     return {
@@ -116,8 +124,11 @@ export const orderService = {
         pendingAmount: pendingAmount.toFixed(2),
         receivable: receivable.toFixed(2),
         depositShortfall: depositShortfall.toFixed(2),
+        depositMissing: depositMissingOf(order).toFixed(2),
         actions: moneyActions(role, { receivable, netReceived: money.netReceived }),
       },
+      // null = แก้ไม่ได้อีกแล้ว เหมือน statusSteps ที่ว่าง
+      editing: isFinal ? null : { isAllowed, blocker },
       statusSteps: statusSteps({
         ...order,
         role,
@@ -128,6 +139,7 @@ export const orderService = {
       items: items.map(({ images, ...item }) => ({
         ...item,
         unitPrice: item.unitPrice.toFixed(2),
+        sale: sales?.get(item.id) ?? null,
         lineTotal: item.unitPrice.times(item.quantity).toFixed(2),
         images: images.map(({ path }) => ({ path, ...toImage(path, urls) })),
       })),
@@ -138,6 +150,7 @@ export const orderService = {
     }
   },
   create: createOrder,
+  update: updateOrder,
   addNote: addOrderNote,
   changeStatus: changeOrderStatus,
   getSellableSkus,

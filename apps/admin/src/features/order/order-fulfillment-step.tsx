@@ -12,7 +12,7 @@ import type { OrderStepProps } from "./order-form.types"
 import { FULFILLMENT_TEXT } from "./order.const"
 import type { OrderType } from "./order.types"
 
-export function OrderFulfillmentStep({ form, values, customer }: OrderStepProps) {
+export function OrderFulfillmentStep({ form, values, customer, saved }: OrderStepProps) {
   const { register, setValue } = form
   const { errors } = form.formState
   const now = useNow()
@@ -43,7 +43,7 @@ export function OrderFulfillmentStep({ form, values, customer }: OrderStepProps)
             aria-labelledby="order-due-day"
             className="rounded-md border"
             today={today}
-            disabled={today && { before: today }}
+            disabled={today && ((date) => date < today && toDay(date) !== saved?.dueDay)}
             defaultMonth={parseDay(values.dueDay) ?? today}
             selected={parseDay(values.dueDay)}
             onSelect={(date) =>
@@ -84,6 +84,8 @@ export function OrderFulfillmentStep({ form, values, customer }: OrderStepProps)
           <OrderAddressPicker
             customer={customer.data}
             chosen={values.address}
+            // ที่อยู่ของลูกค้าคนเดิมต้องไม่ติดไปกับคนใหม่
+            saved={saved?.customer?.id === values.customerId ? saved.address : null}
             error={errors.address?.message}
             onSelect={(address) => setValue("address", address, { shouldValidate: true })}
           />

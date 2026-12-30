@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 
 import type { PaymentType } from "@/features/payment"
 
-import { findCancellation, getActivityTitle, getOrderSteps, isOverdue } from "./order.display"
+import {
+  findCancellation,
+  getActivityTitle,
+  getDepositAdvice,
+  getOrderSteps,
+  isOverdue,
+} from "./order.display"
 import type { OrderType } from "./order.types"
 
 const activity = (override: Partial<OrderType.Activity>): OrderType.Activity => ({
@@ -118,4 +124,12 @@ describe("ประวัติ", () => {
     expect(findCancellation([activity({ type: "NOTE" }), cancelled])).toBe(cancelled)
     expect(findCancellation([activity({ toStatus: "CONFIRMED" })])).toBeUndefined()
   })
+})
+
+it.each([
+  ["ไม่มีสลิป", "0.00", "กรุณาเก็บเงินเพิ่มจากลูกค้า"],
+  ["สลิปพอดี", "300.00", "มีสลิปรอตรวจ ฿300 ถ้าผ่านแล้วมัดจำจะครบ"],
+  ["สลิปไม่พอ", "120.50", "มีสลิปรอตรวจ ฿120.50 ถ้าผ่านแล้วยังต้องเก็บเพิ่มอีก ฿179.50"],
+])("คำแนะนำเมื่อมัดจำไม่ครบ: %s", (_label, pendingAmount, text) => {
+  expect(getDepositAdvice({ depositMissing: "300.00", pendingAmount })).toBe(text)
 })

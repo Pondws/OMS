@@ -18,6 +18,11 @@ orderRouter.get(
 )
 orderRouter.get("/:id", validate({ params: idParamsSchema }), orderController.getById)
 orderRouter.post("/", validate({ body: orderSchema.create }), orderController.create)
+orderRouter.put(
+  "/:id",
+  validate({ params: idParamsSchema, body: orderSchema.update }),
+  orderController.update,
+)
 orderRouter.post(
   "/:id/notes",
   validate({ params: idParamsSchema, body: orderSchema.note }),

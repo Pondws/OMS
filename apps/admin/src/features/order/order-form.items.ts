@@ -22,15 +22,30 @@ const toSkuItem = (sku: OrderType.SellableSku): SkuItem => ({
   refusal: null,
 })
 
-export const addSku = (items: OrderFormItem[], sku: OrderType.SellableSku): OrderFormItem[] => {
+export const addSku = (
+  items: OrderFormItem[],
+  sku: OrderType.SellableSku,
+  /** สินค้าที่อยู่ในออเดอร์ตอนเปิดฟอร์ม */
+  savedItems: SkuItem[] = [],
+): OrderFormItem[] => {
   const added = toSkuItem(sku)
-  if (!items.some((item) => isSku(item, sku.id))) return [...items, added]
+  const found = items.findIndex((item) => isSku(item, sku.id))
+  if (found === -1) {
+    const removed = savedItems.find(({ skuId }) => skuId === sku.id)
+    if (!removed?.saved) return [...items, added]
+    // ค้นเจอแปลว่าขายอยู่ แม้ตอนเปิดฟอร์มจะปิดขาย
+    const saved = { ...removed.saved, maxQuantity: null }
+    return [...items, { ...removed, quantity: "1", saved }]
+  }
 
-  return items.map((item) => {
-    if (!isSku(item, sku.id)) return item
+  return items.map((item, index) => {
+    if (index !== found || !isSku(item, sku.id)) return item
+    const quantity = String(Math.min(parseQuantity(item.quantity) + 1, MAX_QUANTITY))
+    // ยอดจองที่ค้นได้รวมของออเดอร์นี้เองด้วย จึงใช้ยอดที่ได้มากับออเดอร์
+    if (item.saved) return { ...item, quantity, saved: { ...item.saved, maxQuantity: null } }
     return {
       ...added,
-      quantity: String(Math.min(parseQuantity(item.quantity) + 1, MAX_QUANTITY)),
+      quantity,
       unitPrice: item.unitPrice,
       refusal:
         item.unitPrice === sku.price ? null : { reason: "PRICE_CHANGED", currentPrice: sku.price },
@@ -38,13 +53,21 @@ export const addSku = (items: OrderFormItem[], sku: OrderType.SellableSku): Orde
   })
 }
 
+/** เลิกทำการลบ ถ้าเพิ่มสินค้าเดิมกลับมาเองแล้วไม่เพิ่มซ้ำ */
+export const restoreItem = (items: OrderFormItem[], removed: OrderFormItem, index: number) =>
+  items.some(({ key }) => key === removed.key) ? items : items.toSpliced(index, 0, removed)
+
 export const applyRefusals = (
   items: OrderFormItem[],
   refused: OrderType.RefusedItem[],
 ): OrderFormItem[] =>
-  items.map((item) => {
-    const found = refused.find(({ skuId }) => isSku(item, skuId))
+  items.map((item, position) => {
+    // สินค้าเดียวกันมีได้หลายบรรทัด และอาจถูกปฏิเสธแค่บรรทัดเดียว
+    const found = refused.find(({ index, skuId }) => index === position && isSku(item, skuId))
     if (!found || item.type !== "SKU") return item
+    if (item.saved) {
+      return { ...item, saved: { ...item.saved, maxQuantity: item.saved.quantity } }
+    }
     return { ...item, refusal: { reason: found.reason, currentPrice: found.currentPrice } }
   })
 

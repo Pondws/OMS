@@ -73,6 +73,18 @@ export const createOrderMutation = (queryClient: QueryClient) =>
     },
   })
 
+export const updateOrderMutation = (queryClient: QueryClient, orderId: string) =>
+  mutationOptions({
+    mutationFn: (body: OrderType.UpdateBody) => orderApi.update(orderId, body),
+    // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์ พนักงานจึงไม่รู้ว่ายังไม่ได้บันทึก
+    networkMode: "always",
+    // ไม่สำเร็จก็ต้องโหลดใหม่ เพราะ API อาจบันทึกไปแล้ว หรือคนอื่นเพิ่งแก้ไป
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.all })
+      void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+    },
+  })
+
 export const changeOrderStatusMutation = (queryClient: QueryClient, orderId: string) =>
   mutationOptions({
     mutationFn: (body: OrderType.StatusBody) => orderApi.changeStatus(orderId, body),

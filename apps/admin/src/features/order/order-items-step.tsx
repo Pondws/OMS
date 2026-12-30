@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 
 import { CustomCakeSheet } from "./custom-cake-sheet"
 import { OrderFormItemCard } from "./order-form-item"
-import { acceptPrice, addSku } from "./order-form.items"
+import { acceptPrice, addSku, restoreItem } from "./order-form.items"
 import type { CustomCakeValues } from "./order-form.schema"
 import { getOrderSummary } from "./order-form.summary"
 import type { OrderStepProps } from "./order-form.types"
@@ -22,7 +22,7 @@ type Props = OrderStepProps & {
   showUndo: (message: string, onUndo: () => void) => void
 }
 
-export function OrderItemsStep({ form, values, createPreview, showUndo }: Props) {
+export function OrderItemsStep({ form, values, saved, createPreview, showUndo }: Props) {
   const { register, setValue, getValues, clearErrors } = form
   const { errors } = form.formState
   const { items } = values
@@ -51,12 +51,7 @@ export function OrderItemsStep({ form, values, createPreview, showUndo }: Props)
   const removeItem = (removed: OrderFormItem, index: number) => {
     changeItems((current) => current.filter(({ key }) => key !== removed.key))
     showUndo(`ลบ "${removed.name}" แล้ว`, () =>
-      changeItems((current) =>
-        // เพิ่มสินค้าเดิมกลับมาเองแล้วก่อนกดเลิกทำ
-        current.some(({ key }) => key === removed.key)
-          ? current
-          : current.toSpliced(index, 0, removed),
-      ),
+      changeItems((current) => restoreItem(current, removed, index)),
     )
   }
 
@@ -70,7 +65,9 @@ export function OrderItemsStep({ form, values, createPreview, showUndo }: Props)
             เพิ่มเค้กสั่งทำ
           </Button>
         </div>
-        <OrderSkuPicker onAdd={(sku) => changeItems((current) => addSku(current, sku))} />
+        <OrderSkuPicker
+          onAdd={(sku) => changeItems((current) => addSku(current, sku, saved?.skuItems))}
+        />
       </section>
 
       <section aria-label="รายการในออเดอร์" className="space-y-3 border-t pt-4">

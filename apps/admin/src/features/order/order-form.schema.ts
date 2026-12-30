@@ -10,9 +10,22 @@ import { multilineTextSchema, requiredTextSchema, textSchema } from "@/lib/text-
 
 import { parseQuantity } from "./order-form.items"
 import { getFormReceipt, RECEIPT_FIELDS } from "./order-form.payment"
+import { isDueSame, type SavedOrder } from "./order-form.saved"
 import { getOrderSummary } from "./order-form.summary"
-import { ORDER_STEPS, type OrderFormValues, type OrderStepId } from "./order-form.values"
+import {
+  ORDER_STEPS,
+  type OrderFormItem,
+  type OrderFormValues,
+  type OrderStepId,
+} from "./order-form.values"
 import { MAX_ITEMS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
+
+export type OrderFormContext = {
+  /** รับเงินน้อยกว่ามัดจำขั้นต่ำได้เมื่อมีเหตุผล */
+  canReceiveLess?: boolean
+  /** มี = กำลังแก้ออเดอร์เดิม ซึ่งไม่มีการรับเงิน */
+  saved?: SavedOrder
+}
 
 export type FormIssue = { path: string; message: string }
 
@@ -50,7 +63,9 @@ export const customCakeSchema = z.object({
   cakeMessage: multilineTextSchema().max(200, tooLong(200)),
   unitPrice: moneySchema("กรุณากรอกราคา"),
   quantity: quantitySchema,
-  images: z.array(z.object({ path: z.string(), url: z.string() })).max(MAX_REFERENCE_IMAGES),
+  images: z
+    .array(z.object({ path: z.string(), url: z.string().nullable() }))
+    .max(MAX_REFERENCE_IMAGES),
 })
 
 export type CustomCakeValues = z.infer<typeof customCakeSchema>
@@ -74,6 +89,23 @@ const checkCustomer = (values: OrderFormValues) => [
   ...check("allergyNote", values.allergyNote, allergyNoteSchema),
 ]
 
+export const getMaxQuantityText = (max: number) =>
+  `สินค้านี้ไม่ได้ขายแล้ว เก็บไว้หรือลดได้ แต่เพิ่มเกิน ${max.toLocaleString()} ชิ้นไม่ได้`
+
+/** จำนวนสูงสุดของสินค้าเดิมที่ไม่ได้ขายแล้ว */
+export const getMaxQuantity = (item: OrderFormItem) =>
+  item.type === "SKU" ? (item.saved?.maxQuantity ?? null) : null
+
+const checkMaxQuantity = (item: OrderFormItem, index: number) => {
+  const max = getMaxQuantity(item)
+  if (max === null) return []
+  return when(
+    parseQuantity(item.quantity) > max,
+    `items.${index}.quantity`,
+    getMaxQuantityText(max),
+  )
+}
+
 const checkItems = (values: OrderFormValues) => {
   const { items } = values
   // ยอดที่ฐานข้อมูลเก็บได้มีจำนวนหลักสูงสุดเท่ากับราคาที่กรอกได้
@@ -85,6 +117,7 @@ const checkItems = (values: OrderFormValues) => {
     ...when(isTooExpensive, "items", "ยอดรวมสูงเกินกว่าที่ระบบรองรับ"),
     ...items.flatMap((item, index) => [
       ...check(`items.${index}.quantity`, item.quantity, quantitySchema),
+      ...checkMaxQuantity(item, index),
       ...when(
         item.type === "SKU" && item.refusal !== null,
         `items.${index}.refusal`,
@@ -101,12 +134,12 @@ const checkDueDay = (day: string, now: number) => {
   return when(day > LAST_DAY, "dueDay", "วันรับต้องไม่เกินปี 2100")
 }
 
-const checkFulfillment = (values: OrderFormValues, now: number) => {
+const checkFulfillment = (values: OrderFormValues, now: number, saved?: SavedOrder) => {
   const isDelivery = values.fulfillment === "DELIVERY"
   const isWalkIn = values.customerType === "WALK_IN"
 
   return [
-    ...checkDueDay(values.dueDay, now),
+    ...(saved && isDueSame(values, saved) ? [] : checkDueDay(values.dueDay, now)),
     ...when(!values.dueTime, "dueTime", "กรอกเวลารับ"),
     ...when(!values.fulfillment, "fulfillment", "เลือกวิธีรับ"),
     ...(isDelivery && isWalkIn
@@ -154,7 +187,7 @@ export const getStepIssues = (
   step: OrderStepId,
   values: OrderFormValues,
   now: number,
-  canReceiveLess = false,
+  { canReceiveLess = false, saved }: OrderFormContext = {},
 ): FormIssue[] => {
   switch (step) {
     case "customer":
@@ -162,19 +195,18 @@ export const getStepIssues = (
     case "items":
       return checkItems(values)
     case "fulfillment":
-      return checkFulfillment(values, now)
+      return checkFulfillment(values, now, saved)
     case "review":
-      return [...checkDiscount(values), ...checkPayment(values, canReceiveLess)]
+      return [...checkDiscount(values), ...(saved ? [] : checkPayment(values, canReceiveLess))]
   }
 }
 
 export const findInvalidStep = (
   values: OrderFormValues,
   now: number,
-  canReceiveLess = false,
+  context?: OrderFormContext,
 ): OrderStepId | null =>
-  ORDER_STEPS.find(({ id }) => getStepIssues(id, values, now, canReceiveLess).length > 0)?.id ??
-  null
+  ORDER_STEPS.find(({ id }) => getStepIssues(id, values, now, context).length > 0)?.id ?? null
 
 /** ขั้นถัดไปหลังขั้นนี้ผ่านแล้ว */
 export const getNextStep = (
@@ -182,8 +214,9 @@ export const getNextStep = (
   values: OrderFormValues,
   now: number,
   hasReviewed: boolean,
+  context?: OrderFormContext,
 ): OrderStepId => {
-  if (hasReviewed) return findInvalidStep(values, now) ?? "review"
+  if (hasReviewed) return findInvalidStep(values, now, context) ?? "review"
   const index = ORDER_STEPS.findIndex(({ id }) => id === step)
   return ORDER_STEPS[index + 1]?.id ?? "review"
 }
@@ -204,20 +237,13 @@ export const STEP_FIELDS = {
   ],
 } as const satisfies Record<OrderStepId, readonly (keyof OrderFormValues)[]>
 
-export type OrderFormContext = {
-  /** รับเงินน้อยกว่ามัดจำขั้นต่ำได้เมื่อมีเหตุผล */
-  canReceiveLess: boolean
-}
-
 /** ไม่ใช้ zodResolver เพราะ zod ข้ามเงื่อนไขข้ามช่องเมื่อมีช่องอื่นผิด จึงบอกช่องที่ขาดไม่ครบ */
 export const orderFormResolver: Resolver<OrderFormValues, OrderFormContext> = (
   values,
   context,
   options,
 ) => {
-  const issues = ORDER_STEPS.flatMap(({ id }) =>
-    getStepIssues(id, values, Date.now(), context?.canReceiveLess),
-  )
+  const issues = ORDER_STEPS.flatMap(({ id }) => getStepIssues(id, values, Date.now(), context))
   if (issues.length === 0) return { values, errors: {} }
 
   const errors: FieldErrors = {}

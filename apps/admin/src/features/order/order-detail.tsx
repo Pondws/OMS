@@ -3,14 +3,13 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, SearchX } from "lucide-react"
+import { Pencil } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
-import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { OrderPayments } from "@/features/payment"
 import { formatThaiDateTime } from "@/lib/day"
 import { isNotFoundError } from "@/lib/handle-error"
@@ -19,37 +18,43 @@ import { OldDataNotice } from "./old-data-notice"
 import { OrderActivities } from "./order-activities"
 import { OrderAllergies } from "./order-allergies"
 import { OrderItems } from "./order-items"
-import { OrderMoney } from "./order-money"
+import { DepositMissingNotice, OrderMoney } from "./order-money"
+import { backToListLink, OrderNotFound } from "./order-not-found"
 import { OrderCustomer, OrderDelivery } from "./order-people"
 import { OrderProgress } from "./order-progress"
 import { NextStepNotice, OrderStatusActions } from "./order-status-actions"
 import { OrderStatusBadge } from "./order-status-badge"
-import { CHANNEL_TEXT, formatOrderNumber, ORDER } from "./order.const"
+import { CHANNEL_TEXT, formatOrderNumber, getEditOrderPath, ORDER } from "./order.const"
 import { isImageLinkOld, isShowingOldData, orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
-const backLink = (
-  <Link href={ORDER.path.list} className={buttonVariants({ variant: "outline" })}>
-    <ArrowLeft />
-    กลับ
-  </Link>
-)
+/** id ของเหตุผลที่แก้ไขไม่ได้ ซึ่งแสดงแยกจากปุ่ม */
+const EDIT_BLOCKED_ID = "order-edit-blocked"
+
+function EditAction({ order: { id, editing } }: { order: OrderType.Detail }) {
+  if (!editing) return null
+  if (!editing.isAllowed) {
+    return (
+      <Button variant="outline" disabled aria-describedby={EDIT_BLOCKED_ID}>
+        <Pencil />
+        แก้ไข
+      </Button>
+    )
+  }
+  return (
+    <Link href={getEditOrderPath(id)} className={buttonVariants({ variant: "outline" })}>
+      <Pencil />
+      แก้ไข
+    </Link>
+  )
+}
 
 export function OrderDetail({ id }: { id: string }) {
   const query = useQuery(orderQueries.detail(id))
   const { data, dataUpdatedAt, isFetching, error, refetch } = query
 
-  if (isNotFoundError(error)) {
-    return (
-      <EmptyState
-        icon={SearchX}
-        title="ไม่พบออเดอร์นี้"
-        description="ลิงก์อาจไม่ถูกต้อง ลองค้นด้วยเลขออเดอร์ในหน้ารายการ"
-        action={backLink}
-      />
-    )
-  }
+  if (isNotFoundError(error)) return <OrderNotFound />
 
   if (data) {
     const reloadOldImages = () => {
@@ -71,7 +76,7 @@ export function OrderDetail({ id }: { id: string }) {
 
   return (
     <div className="p-4">
-      <Header title={ORDER.name} actionButton={backLink} />
+      <Header title={ORDER.name} actionButton={backToListLink} />
       <CardBody>
         {isFetching ? <FormSkeleton fields={4} /> : <ErrorState onRetry={refetch} />}
       </CardBody>
@@ -94,7 +99,8 @@ function OrderContent({
         title={`${ORDER.name} ${formatOrderNumber(order.number)}`}
         actionButton={
           <>
-            {backLink}
+            {backToListLink}
+            <EditAction order={order} />
             <OrderStatusActions key={order.id} order={order} />
           </>
         }
@@ -105,12 +111,16 @@ function OrderContent({
             <span className="text-muted-foreground-strong">
               ช่องทาง {CHANNEL_TEXT[order.channel]} · สั่งเมื่อ {formatThaiDateTime(order.createdAt)}
             </span>
+            {order.editing && !order.editing.isAllowed && (
+              <span id={EDIT_BLOCKED_ID}>แก้ไขไม่ได้: {order.editing.blocker}</span>
+            )}
           </div>
         }
       />
 
       <div className="space-y-4">
         {notice}
+        <DepositMissingNotice money={order.money} />
         <NextStepNotice steps={order.statusSteps} />
         <OrderAllergies
           customerAllergies={order.customer?.allergies}

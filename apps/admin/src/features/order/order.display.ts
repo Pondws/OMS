@@ -1,5 +1,6 @@
 import type { PaymentType } from "@/features/payment"
 import { formatBaht } from "@/lib/format-money"
+import { satangToText, toSatang } from "@/lib/satang"
 
 import { ACTIVITY_TEXT, ORDER_STATUS_TEXT } from "./order.const"
 import type { OrderType } from "./order.types"
@@ -61,6 +62,20 @@ export const getActivityTitle = ({ type, fromStatus, toStatus, payment }: OrderT
   return type === "STATUS_CHANGED" && fromStatus && toStatus
     ? `เปลี่ยนสถานะจาก${ORDER_STATUS_TEXT[fromStatus]}เป็น${ORDER_STATUS_TEXT[toStatus]}`
     : ACTIVITY_TEXT[type]
+}
+
+/** สิ่งที่ต้องทำเมื่อมัดจำไม่ครบ เงินโอนที่รอตรวจยังไม่นับเป็นมัดจำ */
+export const getDepositAdvice = ({
+  depositMissing,
+  pendingAmount,
+}: Pick<OrderType.Money, "depositMissing" | "pendingAmount">) => {
+  const pending = toSatang(pendingAmount)
+  if (pending === BigInt(0)) return "กรุณาเก็บเงินเพิ่มจากลูกค้า"
+
+  const missing = toSatang(depositMissing) - pending
+  const result =
+    missing > BigInt(0) ? `ยังต้องเก็บเพิ่มอีก ${formatBaht(satangToText(missing))}` : "มัดจำจะครบ"
+  return `มีสลิปรอตรวจ ${formatBaht(pendingAmount)} ถ้าผ่านแล้ว${result}`
 }
 
 export const findCancellation = (activities: OrderType.Activity[]) =>

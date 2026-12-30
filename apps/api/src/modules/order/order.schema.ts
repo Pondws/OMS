@@ -29,40 +29,80 @@ const MAX_ITEM_IMAGES = 10
 
 const quantitySchema = z.number().int().min(1, "จำนวนต้องมากกว่า 0").max(MAX_ITEM_QUANTITY)
 
-const itemSchema = z.discriminatedUnion("type", [
+const skuItemSchema = z.strictObject({
+  type: z.literal("SKU"),
+  // id ในฐานข้อมูลเป็นตัวพิมพ์เล็ก ต้องแปลงก่อนจับคู่กับ SKU ที่อ่านมา
+  skuId: z.uuid().toLowerCase(),
+  unitPrice: moneySchema,
+  quantity: quantitySchema,
+})
+
+const customItemSchema = z.strictObject({
+  type: z.literal("CUSTOM"),
+  name: requiredTextSchema("กรุณากรอกชื่อเค้ก").max(200),
+  details: optional(multilineTextSchema().max(1000)),
+  cakeMessage: optional(multilineTextSchema().max(200)),
+  unitPrice: moneySchema,
+  quantity: quantitySchema,
+  imagePaths: z.array(orderFilePathSchema("references")).max(MAX_ITEM_IMAGES).default([]),
+})
+
+const itemSchema = z.discriminatedUnion("type", [skuItemSchema, customItemSchema])
+
+const editedItemSchema = z.discriminatedUnion("type", [
+  skuItemSchema,
+  /** สินค้าที่อยู่ในออเดอร์แล้ว ไม่รับราคา เพราะใช้ราคาเดิมเสมอ */
   z.strictObject({
-    type: z.literal("SKU"),
-    // id ในฐานข้อมูลเป็นตัวพิมพ์เล็ก ต้องแปลงก่อนจับคู่กับ SKU ที่อ่านมา
-    skuId: z.uuid().toLowerCase(),
-    unitPrice: moneySchema,
+    type: z.literal("SAVED_SKU"),
+    id: z.uuid().toLowerCase(),
     quantity: quantitySchema,
   }),
-  z.strictObject({
-    type: z.literal("CUSTOM"),
-    name: requiredTextSchema("กรุณากรอกชื่อเค้ก").max(200),
-    details: optional(multilineTextSchema().max(1000)),
-    cakeMessage: optional(multilineTextSchema().max(200)),
-    unitPrice: moneySchema,
-    quantity: quantitySchema,
-    imagePaths: z.array(orderFilePathSchema("references")).max(MAX_ITEM_IMAGES).default([]),
-  }),
+  /** มี id = เค้กที่อยู่ในออเดอร์แล้ว */
+  customItemSchema.extend({ id: z.uuid().toLowerCase().optional() }),
 ])
 
-const orderFields = z.strictObject({
-  requestId: z.uuid(),
+const contentFields = z.strictObject({
   channel: z.enum(OrderChannel),
   dueAt: z.iso
     .datetime({ offset: true })
     .transform((value) => new Date(value))
     .refine((date) => date.getTime() < Date.UTC(2101, 0), "วันรับต้องไม่เกินปี 2100"),
-  items: z.array(itemSchema).min(1, "ต้องมีอย่างน้อย 1 รายการ").max(MAX_ITEMS),
   discount: moneySchema.default("0"),
   discountReason: optional(textSchema().max(200)),
   allergyNote: optional(multilineTextSchema().max(500)),
   instructions: optional(multilineTextSchema().max(300)),
+})
+
+const createFields = contentFields.extend({
+  requestId: z.uuid(),
+  items: z.array(itemSchema).min(1, "ต้องมีอย่างน้อย 1 รายการ").max(MAX_ITEMS),
   /** ไม่ส่ง = ยังไม่ชำระ */
   payment: receiptSchema.optional(),
 })
+
+const updateFields = contentFields.extend({
+  /** เวอร์ชันที่ฟอร์มโหลดมา */
+  updatedAt: z.iso.datetime().transform((value) => new Date(value)),
+  items: z.array(editedItemSchema).min(1, "ต้องมีอย่างน้อย 1 รายการ").max(MAX_ITEMS),
+})
+
+const pickupFields = {
+  fulfillment: z.literal("PICKUP"),
+  customerId: z.uuid().toLowerCase().nullable().optional(),
+  customerName: optional(textSchema().max(200)),
+  customerPhone: optionalPhoneSchema,
+}
+
+const deliveryFields = {
+  fulfillment: z.literal("DELIVERY"),
+  customerId: z
+    .uuid({
+      error: ({ input }) => (input == null ? "ลูกค้าหน้าร้านเลือกจัดส่งไม่ได้ กรุณาเลือกลูกค้า" : undefined),
+    })
+    .toLowerCase(),
+  ...customerSchema.address.omit({ label: true }).shape,
+  deliveryFee: moneySchema.default("0"),
+}
 
 const changeStatusSchema = z
   .strictObject({
@@ -79,38 +119,48 @@ const changeStatusSchema = z
     message: "เลือกสต็อกได้เฉพาะตอนยกเลิก",
   })
 
+type CheckedContent = {
+  discount: string
+  discountReason?: string | null
+  fulfillment: OrderFulfillment
+  customerId?: string | null
+  customerName?: string | null
+  customerPhone?: string | null
+  items: { quantity: number; id?: string; imagePaths?: string[] }[]
+}
+
+const checkContent = (order: CheckedContent, ctx: z.RefinementCtx) => {
+  const issue = (path: string, message: string) =>
+    ctx.addIssue({ code: "custom", path: [path], message })
+
+  if (Number(order.discount) > 0 && !order.discountReason) {
+    issue("discountReason", "กรุณากรอกเหตุผลของส่วนลด")
+  }
+  if (order.fulfillment === "PICKUP" && order.customerId) {
+    const message = "เลือกลูกค้าแล้ว ระบบใช้ชื่อและเบอร์ของลูกค้าเอง"
+    if (order.customerName) issue("customerName", message)
+    if (order.customerPhone) issue("customerPhone", message)
+  }
+  const paths = order.items.flatMap(({ imagePaths = [] }) => imagePaths)
+  if (new Set(paths).size !== paths.length) issue("items", "ใช้รูปเดียวกันซ้ำไม่ได้")
+  const ids = order.items.flatMap(({ id }) => id ?? [])
+  if (new Set(ids).size !== ids.length) issue("items", "ส่งรายการเดิมซ้ำไม่ได้")
+}
+
 const createOrderSchema = z
   .discriminatedUnion("fulfillment", [
-    orderFields.extend({
-      fulfillment: z.literal("PICKUP"),
-      customerId: z.uuid().nullable().optional(),
-      customerName: optional(textSchema().max(200)),
-      customerPhone: optionalPhoneSchema,
-    }),
-    orderFields.extend({
-      fulfillment: z.literal("DELIVERY"),
-      customerId: z.uuid({
-        error: ({ input }) => (input == null ? "ลูกค้าหน้าร้านเลือกจัดส่งไม่ได้ กรุณาเลือกลูกค้า" : undefined),
-      }),
-      ...customerSchema.address.omit({ label: true }).shape,
-      deliveryFee: moneySchema.default("0"),
-    }),
+    createFields.extend(pickupFields),
+    createFields.extend(deliveryFields),
   ])
-  .superRefine((order, ctx) => {
-    const issue = (path: string, message: string) =>
-      ctx.addIssue({ code: "custom", path: [path], message })
+  .superRefine(checkContent)
 
-    if (Number(order.discount) > 0 && !order.discountReason) {
-      issue("discountReason", "กรุณากรอกเหตุผลของส่วนลด")
-    }
-    if (order.fulfillment === "PICKUP" && order.customerId) {
-      const message = "เลือกลูกค้าแล้ว ระบบใช้ชื่อและเบอร์ของลูกค้าเอง"
-      if (order.customerName) issue("customerName", message)
-      if (order.customerPhone) issue("customerPhone", message)
-    }
-    const paths = order.items.flatMap((item) => (item.type === "CUSTOM" ? item.imagePaths : []))
-    if (new Set(paths).size !== paths.length) issue("items", "ใช้รูปเดียวกันซ้ำไม่ได้")
-  })
+/** แทนที่เนื้อหาทั้งออเดอร์ ช่องที่ไม่ส่งมาจึงถูกล้าง */
+const updateOrderSchema = z
+  .discriminatedUnion("fulfillment", [
+    updateFields.extend(pickupFields),
+    updateFields.extend(deliveryFields),
+  ])
+  .superRefine(checkContent)
 
 export const orderSchema = {
   get: listQuerySchema
@@ -128,6 +178,7 @@ export const orderSchema = {
     })
     .superRefine(checkDateRange),
   create: createOrderSchema,
+  update: updateOrderSchema,
   note: z.strictObject({
     note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
   }),
@@ -136,6 +187,7 @@ export const orderSchema = {
 
 export type GetOrders = z.infer<typeof orderSchema.get>
 export type CreateOrder = z.infer<typeof orderSchema.create>
+export type UpdateOrder = z.infer<typeof orderSchema.update>
 export type CreateOrderNote = z.infer<typeof orderSchema.note>
 export type ChangeOrderStatus = z.infer<typeof orderSchema.changeStatus>
 export type OrderItemInput = CreateOrder["items"][number]

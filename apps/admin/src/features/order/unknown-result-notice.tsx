@@ -1,8 +1,11 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 
 type Props = {
+  title: string
+  /** อธิบายว่าส่งอีกครั้งหรือแก้ต่อแล้วจะเกิดอะไรขึ้น */
+  children: ReactNode
   isSending: boolean
   /** จำนวนครั้งที่ส่งแล้วไม่รู้ผล */
   attempts: number
@@ -10,7 +13,14 @@ type Props = {
   onEdit: () => void
 }
 
-export function UnknownResultNotice({ isSending, attempts, onResend, onEdit }: Props) {
+export function UnknownResultNotice({
+  title,
+  children,
+  isSending,
+  attempts,
+  onResend,
+  onEdit,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null)
   // ส่งซ้ำแล้วไม่รู้ผลอีก ต้องพากลับมาอ่านใหม่ เพราะปุ่มที่กดเสียโฟกัสไปตอนกำลังส่ง
   useEffect(() => ref.current?.focus(), [attempts])
@@ -23,10 +33,9 @@ export function UnknownResultNotice({ isSending, attempts, onResend, onEdit }: P
       className="space-y-3 rounded-md border border-warning bg-warning-soft p-4 text-sm outline-none"
     >
       <div className="space-y-1">
-        <p className="font-semibold text-warning">ยังไม่รู้ว่าสร้างออเดอร์สำเร็จหรือไม่</p>
+        <p className="font-semibold text-warning">{title}</p>
         {attempts > 1 && <p>ส่งไปแล้ว {attempts} ครั้ง ยังไม่ได้รับคำตอบจากระบบ</p>}
-        <p>กดส่งอีกครั้งเพื่อตรวจสอบ ถ้าครั้งก่อนสำเร็จแล้วจะไม่เกิดออเดอร์ซ้ำ</p>
-        <p>ถ้าแก้ไขก่อนส่งและครั้งก่อนสำเร็จแล้ว สิ่งที่แก้จะไม่ถูกบันทึก</p>
+        {children}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={isSending} onClick={onResend}>

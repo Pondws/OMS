@@ -164,8 +164,10 @@ describe("POST /orders", () => {
         pendingAmount: "0.00",
         receivable: "2209.50",
         depositShortfall: "1104.75",
+        depositMissing: "0.00",
         actions: ["RECEIVE"],
       },
+      editing: { isAllowed: true, blocker: null },
       statusSteps: [
         {
           to: "CONFIRMED",
@@ -201,6 +203,7 @@ describe("POST /orders", () => {
           cakeMessage: null,
           unitPrice: "350.00",
           quantity: 3,
+          sale: { available: 0, maxQuantity: null },
           lineTotal: "1050.00",
           images: [],
         },
@@ -215,6 +218,7 @@ describe("POST /orders", () => {
           cakeMessage: "สุขสันต์วันเกิด",
           unitPrice: "1200.00",
           quantity: 1,
+          sale: null,
           lineTotal: "1200.00",
           images: [
             {

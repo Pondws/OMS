@@ -44,7 +44,7 @@ const FIELDS: Record<string, Omit<ServerIssue, "message">> = {
 /** ช่องที่ API บอกว่าผิด ช่องที่ไม่มีในฟอร์มถูกข้าม ผู้เรียกต้องแสดงข้อความรวมเมื่อได้ผลว่าง */
 export const getServerIssues = (error: unknown): ServerIssue[] => {
   if (!axios.isAxiosError<{ errors?: FormIssueResponse[] }>(error)) return []
-  // endpoint นี้ตอบ 404 กรณีเดียว คือลูกค้าถูกลบไปแล้ว
+  // การสร้างและแก้ออเดอร์ตอบ 404 กรณีเดียว คือลูกค้าถูกลบไปแล้ว
   if (error.response?.status === 404) {
     return [{ ...FIELDS.customerId, message: handleError(error) }]
   }

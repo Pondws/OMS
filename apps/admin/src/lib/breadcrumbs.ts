@@ -14,6 +14,13 @@ export function getBreadcrumbs(pathname: string): Crumb[] {
   if (!page) return []
 
   const [record, ...deeper] = pathname.slice(page.path.length).split("/").filter(Boolean)
+  if (record && deeper.join("/") === "edit" && "recordName" in page) {
+    return [
+      { name: page.name, path: page.path },
+      { name: page.recordName, path: `${page.path}/${record}` },
+      { name: `${ALERT_TEXT.action.update}${page.name}` },
+    ]
+  }
   if (deeper.length) return []
   if (!record) {
     const parent =

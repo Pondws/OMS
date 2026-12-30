@@ -5,14 +5,35 @@ import { toSatang } from "@/lib/satang"
 
 import { parseQuantity } from "./order-form.items"
 import { getFormReceipt } from "./order-form.payment"
-import type { OrderFormItem, OrderFormValues } from "./order-form.values"
+import { isDueSame, type SavedOrder } from "./order-form.saved"
+import type { CustomItem, OrderFormItem, OrderFormValues, SkuItem } from "./order-form.values"
 import type { OrderType } from "./order.types"
 
-const toPayloadItem = (item: OrderFormItem): OrderType.CreateBody["items"][number] => {
-  const amount = { unitPrice: item.unitPrice.trim(), quantity: parseQuantity(item.quantity) }
-  if (item.type === "SKU") return { type: item.type, skuId: item.skuId, ...amount }
-  const { type, name, details, cakeMessage, images } = item
-  return { type, name, details, cakeMessage, ...amount, imagePaths: images.map(({ path }) => path) }
+const toAmount = (item: OrderFormItem) => ({
+  unitPrice: item.unitPrice.trim(),
+  quantity: parseQuantity(item.quantity),
+})
+
+const toSkuItem = (item: SkuItem) => ({
+  type: item.type,
+  skuId: item.skuId,
+  ...toAmount(item),
+})
+
+const toCustomItem = (item: CustomItem) => ({
+  type: item.type,
+  name: item.name,
+  details: item.details,
+  cakeMessage: item.cakeMessage,
+  ...toAmount(item),
+  imagePaths: item.images.map(({ path }) => path),
+})
+
+const toEditedItem = (item: OrderFormItem): OrderType.UpdateBody["items"][number] => {
+  if (item.type === "CUSTOM")
+    return { ...toCustomItem(item), ...(item.saved && { id: item.saved.id }) }
+  if (!item.saved) return toSkuItem(item)
+  return { type: "SAVED_SKU", id: item.saved.id, quantity: parseQuantity(item.quantity) }
 }
 
 const toRecipient = (values: OrderFormValues, address: CustomerType.Address | null) => {
@@ -36,16 +57,26 @@ const toRecipient = (values: OrderFormValues, address: CustomerType.Address | nu
     : { fulfillment: "PICKUP" as const, customerId: values.customerId }
 }
 
-type Options = {
-  requestId: string
-  /** ที่อยู่ล่าสุดของที่เลือกไว้ */
-  address: CustomerType.Address | null
-}
+const toContent = (values: OrderFormValues, address: CustomerType.Address | null) => ({
+  // ค่าว่างไม่ผ่านการตรวจขั้นลูกค้า
+  channel: values.channel as OrderType.Channel,
+  discount: values.discount.trim() || "0",
+  ...(toSatang(values.discount) > 0 && { discountReason: values.discountReason }),
+  allergyNote: values.allergyNote,
+  instructions: values.instructions,
+  ...toRecipient(values, address),
+})
 
 const toPayment = (values: OrderFormValues) => {
   // เหตุผลถูกส่งเมื่อยอดต่ำกว่ามัดจำ ซึ่งผ่านการตรวจมาได้เฉพาะคนที่มีสิทธิ์
   const form = getFormReceipt(values, true)
   return form && { payment: toReceiptBody(form.receipt, form.limits) }
+}
+
+type Options = {
+  requestId: string
+  /** ที่อยู่ล่าสุดของที่เลือกไว้ */
+  address: CustomerType.Address | null
 }
 
 /** ใช้กับค่าที่ผ่านการตรวจทุกขั้นแล้วเท่านั้น */
@@ -54,14 +85,22 @@ export const buildOrderPayload = (
   { requestId, address }: Options,
 ): OrderType.CreateBody => ({
   requestId,
-  // ค่าว่างไม่ผ่านการตรวจขั้นลูกค้า
-  channel: values.channel as OrderType.Channel,
   dueAt: toThaiDateTime(values.dueDay, values.dueTime),
-  items: values.items.map(toPayloadItem),
-  discount: values.discount.trim() || "0",
-  ...(toSatang(values.discount) > 0 && { discountReason: values.discountReason }),
-  allergyNote: values.allergyNote,
-  instructions: values.instructions,
-  ...toRecipient(values, address),
+  items: values.items.map((item) => (item.type === "SKU" ? toSkuItem(item) : toCustomItem(item))),
+  ...toContent(values, address),
   ...toPayment(values),
+})
+
+type EditOptions = Pick<Options, "address"> & { saved: SavedOrder }
+
+/** ใช้กับค่าที่ผ่านการตรวจทุกขั้นแล้วเท่านั้น ส่งเนื้อหาทั้งออเดอร์ เพราะช่องที่ไม่ส่งจะถูกล้าง */
+export const buildUpdatePayload = (
+  values: OrderFormValues,
+  { saved, address }: EditOptions,
+): OrderType.UpdateBody => ({
+  updatedAt: saved.updatedAt,
+  // ฟอร์มไม่แสดงวินาที ถ้าสร้างใหม่จากที่แสดง เวลาที่ไม่ได้แก้จะเปลี่ยนไป
+  dueAt: isDueSame(values, saved) ? saved.dueAt : toThaiDateTime(values.dueDay, values.dueTime),
+  items: values.items.map(toEditedItem),
+  ...toContent(values, address),
 })

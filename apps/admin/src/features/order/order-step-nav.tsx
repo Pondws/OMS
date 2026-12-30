@@ -2,9 +2,11 @@ import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-import { ORDER_STEPS, type OrderStepId } from "./order-form.values"
+import type { OrderStepId } from "./order-form.values"
 
 type Props = {
+  label: string
+  steps: { id: OrderStepId; title: string }[]
   current: OrderStepId
   /** เคยถึงขั้นตรวจสอบแล้ว จึงไปขั้นไหนก็ได้ */
   hasReviewed: boolean
@@ -12,13 +14,13 @@ type Props = {
   onSelect: (step: OrderStepId) => void
 }
 
-export function OrderStepNav({ current, hasReviewed, disabled, onSelect }: Props) {
-  const currentIndex = ORDER_STEPS.findIndex(({ id }) => id === current)
+export function OrderStepNav({ label, steps, current, hasReviewed, disabled, onSelect }: Props) {
+  const currentIndex = steps.findIndex(({ id }) => id === current)
 
   return (
-    <nav aria-label="ขั้นตอนการสร้างออเดอร์" className="mb-4">
+    <nav aria-label={label} className="mb-4">
       <ol className="grid grid-cols-4 gap-2">
-        {ORDER_STEPS.map(({ id, title }, index) => {
+        {steps.map(({ id, title }, index) => {
           const isCurrent = id === current
           const isDone = !isCurrent && (hasReviewed || index < currentIndex)
           return (

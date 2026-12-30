@@ -7,3 +7,15 @@ export const startOfThaiDay = (date: Date) =>
   new Date(Math.floor((date.getTime() + THAI_OFFSET_MS) / DAY_MS) * DAY_MS - THAI_OFFSET_MS)
 
 export const nextDay = (day: Date) => new Date(day.getTime() + DAY_MS)
+
+const thaiDateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
+/** เช่น 10/03/2026 14:00 ตามเวลาไทย แบบเดียวกับหน้าเว็บ */
+export const formatThaiDateTime = (date: Date) => thaiDateTime.format(date).replace(",", "")

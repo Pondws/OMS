@@ -4,14 +4,24 @@ import { useRef, useState } from "react"
 
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 
-import { getNextStep, getStepIssues, STEP_FIELDS, type FormIssue } from "./order-form.schema"
+import {
+  getNextStep,
+  getStepIssues,
+  STEP_FIELDS,
+  type FormIssue,
+  type OrderFormContext,
+} from "./order-form.schema"
 import type { OrderStepProps } from "./order-form.types"
 import type { OrderFormValues, OrderStepId } from "./order-form.values"
 
 /** ขั้นปัจจุบันของฟอร์ม และการพาโฟกัสไปช่องแรกที่ผิดหรือหัวข้อของขั้นใหม่ */
-export function useOrderSteps(form: OrderStepProps["form"], canReceiveLess: boolean) {
-  const [step, setStep] = useState<OrderStepId>("customer")
-  const [hasReviewed, setHasReviewed] = useState(false)
+export function useOrderSteps(
+  form: OrderStepProps["form"],
+  context: OrderFormContext,
+  firstStep: OrderStepId,
+) {
+  const [step, setStep] = useState(firstStep)
+  const [hasReviewed, setHasReviewed] = useState(firstStep === "review")
   const headingRef = useRef<HTMLSpanElement>(null)
   const { ref: containerRef, focusInvalid } = useFocusInvalid<HTMLDivElement>(headingRef)
 
@@ -33,9 +43,9 @@ export function useOrderSteps(form: OrderStepProps["form"], canReceiveLess: bool
   const goNext = () => {
     const values = form.getValues()
     const now = Date.now()
-    if (getStepIssues(step, values, now, canReceiveLess).length > 0) return showIssues(step)
+    if (getStepIssues(step, values, now, context).length > 0) return showIssues(step)
 
-    const next = getNextStep(step, values, now, hasReviewed)
+    const next = getNextStep(step, values, now, hasReviewed, context)
     // กลับมาแก้แล้วขั้นอื่นใช้ไม่ได้ ต้องบอกด้วยว่าช่องไหน
     return hasReviewed && next !== "review" ? showIssues(next) : goTo(next)
   }
