@@ -32,6 +32,11 @@ export function OrderTable() {
   const counts = useQuery(orderQueries.counts())
   const isFiltered = hasActiveFilters(clearableFilters, values)
 
+  const reload = () => {
+    void tableProps.onRetry()
+    void counts.refetch()
+  }
+
   const changeView = (view: OrderType.View) => {
     setFilters(normalizeOrderFilters({ ...values, view }))
     // ไม่งั้นตัวเลขบนแท็บอาจเก่ากว่ารายการที่เพิ่งโหลด
@@ -69,6 +74,7 @@ export function OrderTable() {
       <DataTable
         columns={orderColumns}
         {...tableProps}
+        onRetry={reload}
         isFiltered={isFiltered}
         onClearFilters={clearFilters}
         getRowId={(row) => row.id}

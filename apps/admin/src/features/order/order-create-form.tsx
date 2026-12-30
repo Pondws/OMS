@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { LeaveDialog } from "@/components/shared/leave-dialog"
@@ -22,7 +21,6 @@ import { useSubmitOrder } from "./use-submit-order"
 
 /** `customerId` คือลูกค้าที่เลือกให้ก่อน เมื่อมาจากหน้าลูกค้า */
 export function OrderCreateForm({ customerId }: { customerId?: string }) {
-  const router = useRouter()
   const canEdit = useCan(ORDER.feature, "edit")
   const canReceiveLess = useCan(PAYMENT_FEATURE, "manage")
   const state = useOrderForm({
@@ -57,7 +55,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       } else {
         toast.success(`สร้างออเดอร์ ${formatOrderNumber(number)} แล้ว`)
       }
-      router.replace(getOrderPath(id))
+      guard.leaveSaved(getOrderPath(id))
     },
     onRefused: state.showRefusal,
   })

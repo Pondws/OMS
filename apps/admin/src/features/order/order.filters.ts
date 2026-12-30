@@ -14,6 +14,20 @@ import type { OrderType } from "./order.types"
 
 type Values = OrderType.Filters & { page: number; limit: number }
 
+/** ต่างจากหน้าออเดอร์ที่ให้งานใกล้ถึงวันรับขึ้นก่อน */
+const CUSTOMER_ORDERS_SORT = { sortBy: "dueAt", sortDir: "desc" } as const
+
+/** URL ของหน้าลูกค้ามีค่าอื่นด้วย เช่น แท็บ จึงเลือกเฉพาะค่าที่ประวัติออเดอร์ใช้ */
+export const toCustomerOrderParams = (
+  customerId: string,
+  { page, limit, sortBy, sortDir }: OrderType.ListParams,
+): OrderType.ListParams => ({
+  customerId,
+  page,
+  limit,
+  ...(sortBy && sortDir ? { sortBy, sortDir } : CUSTOMER_ORDERS_SORT),
+})
+
 export const defaultOrderFilters: Values = {
   page: 1,
   limit: 10,

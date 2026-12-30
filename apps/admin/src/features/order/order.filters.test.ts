@@ -8,6 +8,7 @@ import {
   getPaymentStatusOptions,
   getStatusOptions,
   normalizeOrderFilters,
+  toCustomerOrderParams,
   usesDateRange,
 } from "./order.filters"
 
@@ -110,5 +111,32 @@ describe("ตัวเลือกของแต่ละมุมมอง", (
   it("ต้องส่งวันนี้ไม่มีช่วงวัน", () => {
     expect(usesDateRange("dueToday")).toBe(false)
     expect(usesDateRange("all")).toBe(true)
+  })
+})
+
+describe("toCustomerOrderParams", () => {
+  const paging = { page: 2, limit: 20 }
+
+  it("ใช้เลขหน้า จำนวนแถว และการเรียงจาก URL", () => {
+    const sort = { sortBy: "total", sortDir: "asc" } as const
+    expect(toCustomerOrderParams("c", { ...paging, ...sort })).toEqual({
+      customerId: "c",
+      ...paging,
+      ...sort,
+    })
+  })
+
+  it("ไม่ได้เลือกการเรียง ให้วันรับล่าสุดขึ้นก่อน", () => {
+    expect(toCustomerOrderParams("c", paging)).toEqual({
+      customerId: "c",
+      ...paging,
+      sortBy: "dueAt",
+      sortDir: "desc",
+    })
+  })
+
+  it("ไม่ส่งแท็บและค่าอื่นใน URL และเปลี่ยนลูกค้าผ่าน URL ไม่ได้", () => {
+    const url = { ...paging, tab: "orders", status: "READY", customerId: "other" }
+    expect(toCustomerOrderParams("c", url)).toEqual(toCustomerOrderParams("c", paging))
   })
 })

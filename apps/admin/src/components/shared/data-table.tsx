@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils"
 import { features, type DataTableFeatures } from "./data-table-features"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
+import { OldDataNotice } from "./old-data-notice"
 import { SortButton } from "./sort-button"
 
 export type DataTableSort = {
@@ -71,7 +72,7 @@ function getPageItems(current: number, total: number, siblings = 1): PageItem[] 
   return items
 }
 
-interface DataTableProps<TData extends RowData> {
+export interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
 
@@ -92,6 +93,10 @@ interface DataTableProps<TData extends RowData> {
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
+  /** มีข้อมูลแสดงอยู่ แต่โหลดใหม่ไม่ได้ */
+  isOldData?: boolean
+  /** แถวยังเป็นของหน้าหรือตัวกรองก่อนหน้า */
+  isPlaceholderData?: boolean
   /** มีตัวกรองที่อาจซ่อนรายการอยู่ */
   isFiltered?: boolean
   onClearFilters?: () => void
@@ -115,6 +120,8 @@ export function DataTable<TData extends RowData>({
   isLoading = false,
   isError = false,
   onRetry,
+  isOldData = false,
+  isPlaceholderData = false,
   isFiltered = false,
   onClearFilters,
   noMatchAction,
@@ -153,6 +160,9 @@ export function DataTable<TData extends RowData>({
 
   const showMessage = rows.length === 0 && !showSkeleton
 
+  // ไม่มีแถวและโหลดไม่สำเร็จ ตารางแสดง error พร้อมปุ่มลองใหม่อยู่แล้ว
+  const showOldDataNotice = isOldData && !(isError && rows.length === 0)
+
   const goTo = (target: number) => (e: React.MouseEvent) => {
     e.preventDefault()
     if (target >= 1 && target <= totalPages && target !== page) onPageChange(target, limit)
@@ -160,6 +170,19 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {showOldDataNotice && (
+        <div className="mb-3 shrink-0">
+          <OldDataNotice
+            description={
+              isPlaceholderData
+                ? "รายการด้านล่างยังเป็นของหน้า ตัวกรอง หรือการเรียงก่อนหน้า"
+                : "รายการด้านล่างอาจไม่ใช่ล่าสุด"
+            }
+            isLoading={isLoading}
+            onRetry={() => onRetry?.()}
+          />
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-sm border *:data-[slot=table-container]:shrink-0">
         <TableBase aria-busy={isLoading}>
           <TableHeader>
