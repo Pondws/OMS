@@ -54,6 +54,7 @@ const FEATURE_OF_PATH = {
   "/products": "product",
   "/inventory": "inventory",
   "/staff": "staff",
+  "/order-files": "order",
 } as const
 
 const METHODS_OF_LEVEL = {
