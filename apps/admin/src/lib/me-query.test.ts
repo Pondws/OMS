@@ -10,7 +10,14 @@ const ME = {
   name: "สมชาย",
   email: "a@example.com",
   role: "STAFF",
-  permissions: { product: "view", inventory: "view", staff: "none" },
+  permissions: {
+    product: "view",
+    inventory: "view",
+    staff: "none",
+    customer: "edit",
+    order: "edit",
+    payment: "edit",
+  },
 }
 
 const respond = (status: number, data: unknown) => {
@@ -50,7 +57,7 @@ describe("meQuery", () => {
 
   it.each([
     ["ไม่มี permissions", { ...ME, permissions: undefined }],
-    ["ขาดบาง feature", { ...ME, permissions: { product: "manage" } }],
+    ["ขาดบาง feature", { ...ME, permissions: { ...ME.permissions, payment: undefined } }],
     ["ระดับที่ไม่รู้จัก", { ...ME, permissions: { ...ME.permissions, product: "owner" } }],
   ])("คำตอบผิดรูปแบบ (%s) เป็น error ไม่ถือว่ามีสิทธิ์", async (_name, data) => {
     respond(200, { data })

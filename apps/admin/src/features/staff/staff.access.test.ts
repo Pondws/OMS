@@ -4,11 +4,18 @@ import type { Permissions } from "@/lib/permissions"
 
 import { getAccessChanges, getLockReason } from "./staff.access"
 
-const VIEWER: Permissions = { product: "view", inventory: "view", staff: "none" }
+const VIEWER: Permissions = {
+  product: "view",
+  inventory: "view",
+  staff: "none",
+  customer: "none",
+  order: "none",
+  payment: "none",
+}
 
 describe("getAccessChanges", () => {
   it("แยกสิทธิ์ที่ได้และเสีย โดยไม่พูดถึงที่เท่าเดิม", () => {
-    const next: Permissions = { product: "none", inventory: "manage", staff: "none" }
+    const next: Permissions = { ...VIEWER, product: "none", inventory: "manage" }
 
     expect(getAccessChanges(VIEWER, next)).toEqual({
       gained: ["สต็อก: จากดู เป็นจัดการ"],
@@ -21,6 +28,16 @@ describe("getAccessChanges", () => {
       gained: ["พนักงาน: จากไม่เห็น เป็นดู"],
       lost: [],
     })
+  })
+
+  it("บอกสิทธิ์ลูกค้า ออเดอร์ และการเงินด้วย", () => {
+    const next: Permissions = { ...VIEWER, customer: "edit", order: "edit", payment: "edit" }
+
+    expect(getAccessChanges(VIEWER, next).gained).toEqual([
+      "ลูกค้า: จากไม่เห็น เป็นแก้ไข",
+      "ออเดอร์: จากไม่เห็น เป็นแก้ไข",
+      "การเงิน: จากไม่เห็น เป็นแก้ไข",
+    ])
   })
 
   it("สิทธิ์เท่ากันไม่มีรายการ", () => {

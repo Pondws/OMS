@@ -41,6 +41,80 @@ enum StockMovementReason {
   @@map("stock_movement_reason")
 }
 
+enum OrderStatus {
+  PENDING // รอยืนยัน
+  CONFIRMED // ยืนยันแล้ว
+  IN_PRODUCTION // กำลังผลิต
+  READY // พร้อมส่งหรือรับ
+  COMPLETED // สำเร็จ
+  CANCELLED // ยกเลิก
+
+  @@map("order_status")
+}
+
+enum OrderChannel {
+  STORE // หน้าร้าน
+  PHONE
+  LINE
+  FACEBOOK
+  INSTAGRAM
+  OTHER
+
+  @@map("order_channel")
+}
+
+enum OrderFulfillment {
+  PICKUP // รับที่ร้าน
+  DELIVERY // จัดส่ง
+
+  @@map("order_fulfillment")
+}
+
+enum OrderItemType {
+  SKU // สินค้าในระบบ
+  CUSTOM // เค้กสั่งทำ
+
+  @@map("order_item_type")
+}
+
+enum OrderActivityType {
+  CREATED
+  NOTE // บันทึกภายใน
+  STATUS_CHANGED
+  EDITED
+  STOCK_SKIPPED // ไม่ได้ตัดหรือคืนสต็อก เพราะ SKU ถูกลบหลังรับออเดอร์
+  PAYMENT_RECEIVED
+  PAYMENT_CONFIRMED
+  PAYMENT_REJECTED
+  PAYMENT_REFUNDED
+  PAYMENT_VOIDED
+
+  @@map("order_activity_type")
+}
+
+enum PaymentKind {
+  RECEIPT // รับเงิน
+  REFUND // คืนเงิน
+
+  @@map("payment_kind")
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  PENDING // รอตรวจสลิป
+  CONFIRMED
+  REJECTED // สลิปไม่ผ่าน
+  VOIDED // บันทึกผิดแล้วยกเลิก
+
+  @@map("payment_status")
+}
+
 model User {
   id            String    @id @default(uuid()) @db.Uuid
   name          String
@@ -241,6 +315,7 @@ model ProductSku {
 
   values         ProductSkuValue[]
   stockMovements StockMovement[]
+  orderItems     OrderItem[]
 
   deletedAt DateTime? @map("deleted_at") // ไม่ลบแถวจริง เพราะประวัติสต็อกจะหายตาม
 
@@ -316,10 +391,187 @@ model StockMovement {
   reason     StockMovementReason
   note       String?
 
+  orderId String? @map("order_id") @db.Uuid // null = ไม่ได้มาจากออเดอร์
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
   createdById String?  @map("created_by_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at")
 
   @@index([skuId, createdAt])
   @@index([createdAt])
+  @@index([orderId])
   @@map("stock_movement")
+}
+
+model Customer {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  phone     String? // ห้ามซ้ำในกลุ่มที่ยังไม่ลบ และว่างได้เฉพาะคนที่ลบแล้ว (กฎอยู่ใน SQL ของ migration)
+  email     String?
+  allergies String?
+  note      String?
+
+  addresses CustomerAddress[]
+  orders    Order[]
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at") // ไม่ลบแถวจริง เพราะออเดอร์เก่ายังอ้างถึง
+
+  @@map("customer")
+}
+
+model CustomerAddress {
+  id             String  @id @default(uuid()) @db.Uuid
+  label          String?
+  recipientName  String  @map("recipient_name")
+  recipientPhone String  @map("recipient_phone")
+  address        String
+  postalCode     String? @map("postal_code")
+  isDefault      Boolean @default(false) @map("is_default") // ได้ 1 ที่ต่อคน (กฎอยู่ใน SQL ของ migration)
+
+  customerId String   @map("customer_id") @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([customerId])
+  @@map("customer_address")
+}
+
+/**
+ * ชื่อ เบอร์ ที่อยู่ และราคาคัดลอกมาตอนบันทึก แก้ลูกค้าหรือสินค้าทีหลังออเดอร์เก่าจึงไม่เปลี่ยน
+ */
+model Order {
+  id        String       @id @default(uuid()) @db.Uuid
+  number    Int          @unique @default(autoincrement()) // เริ่มที่ 1001 (ตั้งใน SQL ของ migration)
+  requestId String       @unique @map("request_id") @db.Uuid // หน้าเว็บสร้าง ส่งซ้ำจึงไม่ได้ออเดอร์ใหม่
+  status    OrderStatus  @default(PENDING)
+  channel   OrderChannel
+
+  customerId    String?   @map("customer_id") @db.Uuid // null = ลูกค้าหน้าร้าน
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerName  String?   @map("customer_name")
+  customerPhone String?   @map("customer_phone")
+
+  fulfillment    OrderFulfillment
+  dueAt          DateTime         @map("due_at")
+  recipientName  String?          @map("recipient_name")
+  recipientPhone String?          @map("recipient_phone")
+  address        String?
+  postalCode     String?          @map("postal_code")
+
+  itemsTotal     Decimal @map("items_total") @db.Decimal(12, 2)
+  discount       Decimal @default(0) @db.Decimal(12, 2)
+  discountReason String? @map("discount_reason")
+  deliveryFee    Decimal @default(0) @map("delivery_fee") @db.Decimal(12, 2)
+  total          Decimal @db.Decimal(12, 2)
+
+  receivedAmount Decimal @default(0) @map("received_amount") @db.Decimal(12, 2) // ยืนยันแล้ว ก่อนหักยอดคืน
+  refundedAmount Decimal @default(0) @map("refunded_amount") @db.Decimal(12, 2)
+
+  allergyNote  String? @map("allergy_note")
+  instructions String?
+
+  items          OrderItem[]
+  activities     OrderActivity[]
+  payments       Payment[]
+  stockMovements StockMovement[]
+
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([status, dueAt])
+  @@index([customerId])
+  @@map("order")
+}
+
+model OrderItem {
+  id      String @id @default(uuid()) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  type         OrderItemType
+  skuId        String?       @map("sku_id") @db.Uuid // null = เค้กสั่งทำ
+  sku          ProductSku?   @relation(fields: [skuId], references: [id], onDelete: Restrict)
+  name         String
+  variantLabel String?       @map("variant_label")
+  skuCode      String?       @map("sku_code")
+  details      String?
+  cakeMessage  String?       @map("cake_message")
+  unitPrice    Decimal       @map("unit_price") @db.Decimal(12, 2)
+  quantity     Int
+  sortOrder    Int           @default(0) @map("sort_order")
+
+  images OrderItemImage[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([skuId])
+  @@map("order_item")
+}
+
+/**
+ * รูปตัวอย่างของเค้กสั่งทำ
+ */
+model OrderItemImage {
+  id        String @id @default(uuid()) @db.Uuid
+  path      String @unique // ตำแหน่งไฟล์ใน bucket order-files ซึ่งไม่เปิดสาธารณะ
+  sortOrder Int    @default(0) @map("sort_order")
+
+  itemId String    @map("item_id") @db.Uuid
+  item   OrderItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([itemId])
+  @@map("order_item_image")
+}
+
+model OrderActivity {
+  id      String @id @default(uuid()) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  type       OrderActivityType
+  fromStatus OrderStatus?      @map("from_status")
+  toStatus   OrderStatus?      @map("to_status")
+  note       String?
+
+  paymentId String?  @map("payment_id") @db.Uuid // null = ไม่ใช่เรื่องเงิน
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@index([paymentId])
+  @@map("order_activity")
+}
+
+model Payment {
+  id        String @id @default(uuid()) @db.Uuid
+  requestId String @unique @map("request_id") @db.Uuid // หน้าเว็บสร้าง ส่งซ้ำจึงไม่ได้รายการใหม่
+  orderId   String @map("order_id") @db.Uuid
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  kind     PaymentKind
+  method   PaymentMethod
+  status   PaymentStatus
+  amount   Decimal       @db.Decimal(12, 2)
+  slipPath String?       @map("slip_path") // ตำแหน่งไฟล์ใน bucket order-files ซึ่งไม่เปิดสาธารณะ
+  reason   String?
+
+  activities OrderActivity[]
+
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  checkedById String?   @map("checked_by_id") @db.Uuid
+  checkedAt   DateTime? @map("checked_at")
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("payment")
 }

@@ -16,6 +16,8 @@ Continues [the shared decisions](../DESIGN-DECISIONS.md) D-01 to D-24. These are
 
 **D-O06 Completed is only reached through the quality check.** Dropping a card into that column is not possible, so a cake can't skip the check by accident.
 
+**D-O07 Staff can cancel until production starts.** After that only managers and admins can, until the order is sent out. There is no out for delivery status yet, so for now that means until it is completed.
+
 **D-O08 Option groups are shared, templates choose.** A question is built once. Each cake picks the questions it needs and can narrow the answers, so cakes differ without copying.
 
 **D-O09 A panel for jobs and stock, pages for orders.** Short work stays beside its list. An order is too long for a panel and is often kept open.
@@ -36,7 +38,17 @@ Continues [the shared decisions](../DESIGN-DECISIONS.md) D-01 to D-24. These are
 
 **D-O17 Reports share a frame, not a layout.** Each has the charts its questions need.
 
+**D-O18 The custom cake price is final.** Staff type the price and the customer pays it. There is no quote step.
+
+**D-O19 The deposit is 50% from ฿500.** Smaller orders need none. A manager can take less with a reason.
+
+**D-O20 Stock is deducted when the order becomes ready.** The quality check is not built yet, so the change to พร้อมส่งหรือรับ does it. Until then the reserved amount is shown, with a warning when stock is short.
+
+**D-O22 One order has one date and one place.** Two deliveries are two orders.
+
 **D-O23 The shop has one branch.** No page has a branch switch or a branch filter.
+
+**D-O25 One discount per order, typed in baht.** Discount codes come later, so there is nothing to combine.
 
 **D-O28 The storefront is a separate app.** As in D-01. Shared components stay in `apps/admin` until work on the storefront starts.
 
@@ -46,14 +58,8 @@ The design works with the assumption in the last column until you say otherwise.
 
 | | Question | Why it matters | Assumed |
 |---|---|---|---|
-| D-O07 | Who can cancel, and until when? | Wasted cake and refunds | Customers until production starts. Staff until then too. Managers and admins until it is sent out |
-| D-O18 | Is the custom cake price final, or a quote? | Adds a step to the order and to the storefront | Final. Settings can switch it |
-| D-O19 | How much deposit, and from what amount? | Blocks or allows confirming | 50% from ฿500. Managers can take less with a reason |
-| D-O20 | When is stock deducted? | Accuracy against speed | When the quality check passes |
 | D-O21 | How many jobs a day, and is it counted in jobs or hours? | Decides which days are full | 18 jobs. A wedding cake counts as one, which may be too little |
-| D-O22 | Can one order have several deliveries or dates? | Changes order, payment and delivery | No. One order, one date, one place |
 | D-O24 | Are slips checked by people or by a service? | Work for staff | By people. PromptPay confirms itself only if a bank connection is built |
-| D-O25 | Can discounts be combined? | Price rules | One code per order |
 | D-O26 | Which messages go to customers, and through which channel? | LINE needs an official account | LINE when out for delivery, rescheduled, cancelled and refunded |
 | D-O27 | Which VAT rate and document formats? | Legal | Left blank. Please confirm with the shop's bookkeeper |
 

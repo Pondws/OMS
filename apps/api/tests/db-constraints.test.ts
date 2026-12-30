@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Prisma } from "../generated/prisma/client"
-import { toAppError } from "../src/errors/prisma-error"
 import {
   categoryImagePath,
   createCategory,
   createSku,
+  errorOf,
   imagePath,
   login,
   prisma,
@@ -20,15 +20,6 @@ beforeAll(async () => {
   ;({ agent } = await login())
 })
 beforeEach(resetShop)
-
-const errorOf = async (write: Promise<unknown>) => {
-  const error = await write.then(
-    () => undefined,
-    (e: unknown) => e,
-  )
-  const appError = toAppError(error)
-  return appError && { status: appError.statusCode, message: appError.message }
-}
 
 const image = (productId: string, overrides: Record<string, unknown> = {}) => {
   const path = imagePath()
