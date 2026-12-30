@@ -24,7 +24,7 @@ export function StaffFilters({ values, onChange }: Props) {
       />
       <FormSelect
         className="w-40"
-        ariaLabel="บทบาท"
+        ariaLabel="ตำแหน่ง"
         options={ROLE_FILTER}
         value={values.role}
         onChange={(role) => onChange({ role: role ?? "" })}

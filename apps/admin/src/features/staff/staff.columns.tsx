@@ -35,7 +35,7 @@ export const staffColumns = (actions: StaffActions) =>
       ),
     }),
     columnHelper.accessor("role", {
-      header: "บทบาท",
+      header: "ตำแหน่ง",
       cell: (info) => ROLE_TEXT[info.getValue()],
     }),
     columnHelper.accessor("status", {

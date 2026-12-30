@@ -24,25 +24,38 @@ const setRole = (by: Session, id: string, role: string) =>
   by.agent.patch(`/api/v1/staff/${id}/role`).send({ role })
 const setStatus = (by: Session, id: string, status: string) =>
   by.agent.patch(`/api/v1/staff/${id}/status`).send({ status })
-const list = async (query: Record<string, unknown> = {}) =>
-  (await admin.agent.get("/api/v1/staff").query(query).expect(200)).body
+const list = async (query: Record<string, unknown> = {}, by = admin) =>
+  (await by.agent.get("/api/v1/staff").query(query).expect(200)).body
 
 describe("GET /staff", () => {
   it("ส่งเฉพาะข้อมูลที่หน้าเว็บใช้ ไม่มีรหัสผ่านหรือ token", async () => {
+    const other = await login("MANAGER")
+
     const { data, meta } = await list()
 
     expect(meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 })
     expect(data).toEqual([
       {
-        id: admin.userId,
+        id: other.userId,
         name: "ผู้ทดสอบ",
-        email: admin.email,
-        role: "ADMIN",
+        email: other.email,
+        role: "MANAGER",
         status: "ACTIVE",
         createdAt: expect.any(String),
-        isLastActiveAdmin: true,
+        isLastActiveAdmin: false,
       },
     ])
+  })
+
+  it("ไม่แสดงบัญชีของคนที่ดูอยู่ แม้ค้นหาตรงตัว และไม่นับในจำนวนรวม", async () => {
+    const other = await login("ADMIN")
+
+    for (const query of [{}, { role: "ADMIN" }, { search: "ผู้ทดสอบ" }]) {
+      const { data, meta } = await list(query)
+      expect(data.map(({ id }: { id: string }) => id)).toEqual([other.userId])
+      expect(meta.total).toBe(1)
+    }
+    expect((await list({ search: admin.email })).data).toEqual([])
   })
 
   it("ส่งตารางสิทธิ์ของทุก role ให้กล่องเปลี่ยน role ใช้", async () => {
@@ -52,6 +65,7 @@ describe("GET /staff", () => {
   it("เรียงคนที่สร้างล่าสุดก่อน และแบ่งหน้า", async () => {
     await createUser({ name: "เก่า", createdAt: new Date("2020-01-01") })
     await createUser({ name: "เก่ากว่า", createdAt: new Date("2019-01-01") })
+    await createUser({ name: "ใหม่" })
 
     const { data, meta } = await list({ page: 2, limit: 2 })
 
@@ -85,14 +99,20 @@ describe("GET /staff", () => {
 
   it("บอกแอดมินคนสุดท้ายโดยไม่นับคนที่ปิดบัญชี และไม่ขึ้นกับตัวกรอง", async () => {
     const other = await login("ADMIN")
+    const manager = await login("MANAGER")
     const lastAdmins = async () =>
-      (await list({ role: "ADMIN" })).data
+      (await list({ role: "ADMIN" }, manager)).data
         .filter((row: { isLastActiveAdmin: boolean }) => row.isLastActiveAdmin)
         .map(({ id }: { id: string }) => id)
 
     expect(await lastAdmins()).toEqual([])
     await setStatus(admin, other.userId, "INACTIVE").expect(200)
     expect(await lastAdmins()).toEqual([admin.userId])
+  })
+
+  it("นับตัวเองเป็นแอดมินด้วย แอดมินอีกคนจึงไม่ใช่คนสุดท้าย", async () => {
+    const other = await login("ADMIN")
+    expect((await list()).data).toMatchObject([{ id: other.userId, isLastActiveAdmin: false }])
   })
 })
 

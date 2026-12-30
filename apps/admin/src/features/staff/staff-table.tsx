@@ -44,7 +44,7 @@ export function StaffTable() {
         columns={columns}
         {...tableProps}
         getRowId={(row) => row.id}
-        emptyTitle={`ยังไม่มี${STAFF.name}`}
+        emptyTitle={`ยังไม่มี${STAFF.name}คนอื่น`}
       />
 
       {dialog?.kind === "role" && dialogProps && response && (

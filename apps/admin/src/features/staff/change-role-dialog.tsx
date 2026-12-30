@@ -57,7 +57,7 @@ export function ChangeRoleDialog({
   onClose,
   getReturnFocus,
 }: Props) {
-  // แยกจากบทบาทปัจจุบัน เพราะแอดมินคนอื่นอาจเปลี่ยนให้ระหว่างที่กล่องเปิดอยู่
+  // แยกจากตำแหน่งปัจจุบัน เพราะแอดมินคนอื่นอาจเปลี่ยนให้ระหว่างที่กล่องเปิดอยู่
   const [picked, setPicked] = useState<StaffType.Role | null>(null)
   const role = picked ?? item.role
   const isChanged = role !== item.role
@@ -73,10 +73,10 @@ export function ChangeRoleDialog({
       <AlertDialogContent finalFocus={getReturnFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">
-            เปลี่ยนบทบาทของ &quot;{item.name}&quot;
+            เปลี่ยนตำแหน่งของ &quot;{item.name}&quot;
           </AlertDialogTitle>
           <AlertDialogDescription>
-            ตอนนี้เป็น{ROLE_TEXT[item.role]} บทบาทใหม่มีผลทันทีหลังบันทึก
+            ตอนนี้เป็น{ROLE_TEXT[item.role]} ตำแหน่งใหม่มีผลทันทีหลังบันทึก
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -88,7 +88,7 @@ export function ChangeRoleDialog({
 
         <FormSelect
           className="w-full"
-          ariaLabel="บทบาทใหม่"
+          ariaLabel="ตำแหน่งใหม่"
           options={ROLE_OPTIONS}
           value={role}
           disabled={isPending || isLocked}
@@ -99,7 +99,7 @@ export function ChangeRoleDialog({
         />
 
         <div aria-live="polite" className="space-y-3 text-sm">
-          {!isChanged && <p className="text-muted-foreground">เลือกบทบาทใหม่เพื่อดูสิทธิ์ที่เปลี่ยนไป</p>}
+          {!isChanged && <p className="text-muted-foreground">เลือกตำแหน่งใหม่เพื่อดูสิทธิ์ที่เปลี่ยนไป</p>}
           {isChanged && gained.length + lost.length === 0 && <p>สิทธิ์เหมือนเดิม</p>}
           <AccessList title="สิทธิ์ที่ได้เพิ่ม" items={gained} />
           <AccessList title="สิทธิ์ที่เสียไป" items={lost} />
@@ -111,7 +111,7 @@ export function ChangeRoleDialog({
             disabled={!isChanged || isPending || isLocked}
             onClick={() => onSubmit(role)}
           >
-            เปลี่ยนบทบาท
+            เปลี่ยนตำแหน่ง
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

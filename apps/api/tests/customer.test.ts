@@ -302,6 +302,17 @@ describe("ที่อยู่", () => {
     expect(await defaultsOf(id)).toHaveLength(1)
   })
 
+  it("ตั้งที่อยู่หลักใหม่แล้วลำดับไม่ขยับ", async () => {
+    const { id } = await create()
+    const [a, b, c] = [await addAddress(id), await addAddress(id), await addAddress(id)]
+
+    await staff.agent.patch(`${PATH}/${id}/addresses/${c.id}/default`).expect(200)
+
+    const { addresses } = await detail(id)
+    expect(addresses.map((address: { id: string }) => address.id)).toEqual([a.id, b.id, c.id])
+    expect(await defaultsOf(id)).toEqual([c.id])
+  })
+
   it("พนักงานลบได้ ลบที่อยู่หลักแล้วที่เก่าสุดที่เหลือเป็นหลักแทน", async () => {
     const { id } = await create()
     const [a, b, c] = [await addAddress(id), await addAddress(id), await addAddress(id)]
