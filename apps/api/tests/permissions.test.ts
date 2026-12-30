@@ -69,6 +69,9 @@ describe("route ที่ลงทะเบียนไว้", () => {
     expect(routes.stack[0].handle).toBe(authenticate)
     expect(pathsIn(routes)).toEqual(["/me"])
     expect(routersIn(routes)).toEqual(featureRouters.map(({ router }) => router))
+    // authenticate กับ /me แล้วตามด้วยตัวตรวจสิทธิ์และ router ของแต่ละ path
+    // นับทั้งหมด เพราะ handler ที่ผูกด้วย routes.use ตรง ๆ ไม่ใช่ทั้ง route และ router
+    expect(routes.stack).toHaveLength(2 + featureRouters.length * 2)
   })
 
   it("ไม่มี route ของ API นอก /api/v1 นอกจากของ Better Auth", () => {

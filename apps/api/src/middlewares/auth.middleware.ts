@@ -9,7 +9,8 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
       headers: fromNodeHeaders(req.headers),
     })
 
-    if (!session) {
+    // บัญชีอาจถูกปิดหลัง hook ใน lib/auth.ts ลบ session ไปแล้ว แต่ก่อนอ่าน session
+    if (!session || session.user.status !== "ACTIVE") {
       return res.status(401).json({ message: "Unauthorized" })
     }
 
