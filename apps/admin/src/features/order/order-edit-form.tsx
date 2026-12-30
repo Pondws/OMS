@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Lock } from "lucide-react"
@@ -98,7 +97,6 @@ type Props = {
 }
 
 function EditForm({ order, latest, isReloading, onReload }: Props) {
-  const router = useRouter()
   const orderPath = getOrderPath(order.id)
   const orderName = `${ORDER.name} ${formatOrderNumber(order.number)}`
   const [saved] = useState(() => getSavedOrder(order))
@@ -115,7 +113,7 @@ function EditForm({ order, latest, isReloading, onReload }: Props) {
       mutation: updateOrderMutation(useQueryClient(), order.id),
       onDone: () => {
         toast.success(`บันทึก${orderName} แล้ว`)
-        router.replace(orderPath)
+        guard.leaveSaved(orderPath)
       },
       onRefused: (error) => {
         const message = getFieldError(error, "updatedAt")

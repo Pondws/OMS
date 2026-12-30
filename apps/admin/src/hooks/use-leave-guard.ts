@@ -37,6 +37,8 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
   const askRef = useContext(LeaveGuardContext)
   const isDirtyRef = useRef(isDirty)
   const hasGuardRef = useRef(false)
+  /** หน้าที่จะไปหลังบันทึก มีค่า = กำลังถอยชั้นที่ใส่ไว้ */
+  const savedPathRef = useRef<string>(undefined)
 
   useEffect(() => {
     isDirtyRef.current = isDirty
@@ -79,6 +81,13 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
     const formPath = location.pathname + location.search
 
     const onPopState = (event: PopStateEvent) => {
+      const savedPath = savedPathRef.current
+      if (savedPath) {
+        savedPathRef.current = undefined
+        // Next.js อาจได้ popstate นี้ทีหลัง แล้วทิ้งการเปลี่ยนหน้าที่เริ่มไปก่อน
+        setTimeout(() => router.replace(savedPath))
+        return
+      }
       // ไม่มี state คือลิงก์ # ในหน้าเดิม
       if (!event.state || isGuardEntry() || !hasGuardRef.current) return
       if (location.pathname + location.search !== formPath) return
@@ -87,7 +96,7 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
     }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
-  }, [])
+  }, [router])
 
   const stay = () => {
     if (target === BACK) pushGuardEntry()
@@ -114,5 +123,15 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
     else router.push(path)
   }
 
-  return { isAsking: target !== null, stay, leave, requestLeave }
+  /** ไปหน้าถัดไปหลังบันทึกแล้ว โดยไม่เหลือฟอร์มนี้ไว้ให้กดย้อนกลับมาเจอ */
+  const leaveSaved = (path: string) => {
+    if (!isGuardEntry()) {
+      router.replace(path)
+      return
+    }
+    savedPathRef.current = path
+    window.history.back()
+  }
+
+  return { isAsking: target !== null, stay, leave, requestLeave, leaveSaved }
 }
