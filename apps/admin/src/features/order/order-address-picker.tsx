@@ -3,11 +3,11 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 
+import { ChoiceGroup } from "@/components/shared/choice-group"
 import { Button } from "@/components/ui/button"
 import { AddressFormSheet, CUSTOMER, formatPhone, type CustomerType } from "@/features/customer"
 import { useCan } from "@/hooks/use-me"
 
-import { ChoiceGroup } from "./choice-group"
 import { getAddressOptions } from "./order-form.values"
 
 type Props = {

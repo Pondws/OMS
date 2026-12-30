@@ -18,7 +18,9 @@ const IMAGE_REFETCH_MS = 8 * 60_000
 const IMAGE_LINK_OLD_MS = 9 * 60_000
 
 export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
-  order?.items.some(({ images }) => images.length > 0) ? IMAGE_REFETCH_MS : false
+  order?.items.some(({ images }) => images.length > 0) || order?.payments.some(({ slip }) => slip)
+    ? IMAGE_REFETCH_MS
+    : false
 
 /** รูปที่เสียทั้งที่ลิงก์ยังใหม่ โหลดออเดอร์อีกครั้งก็ไม่ช่วย และจะวนไม่จบ */
 export const isImageLinkOld = (loadedAt: number, now: number) => now - loadedAt > IMAGE_LINK_OLD_MS

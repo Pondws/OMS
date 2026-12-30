@@ -32,6 +32,7 @@ export const orderActivitySelect = {
   note: true,
   createdById: true,
   createdAt: true,
+  payment: { select: { id: true, kind: true, method: true, amount: true } },
 } satisfies Prisma.OrderActivitySelect
 
 export const orderDetailSelect = {
@@ -70,6 +71,22 @@ export const orderDetailSelect = {
       unitPrice: true,
       quantity: true,
       images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
+    },
+  },
+  payments: {
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      kind: true,
+      method: true,
+      status: true,
+      amount: true,
+      slipPath: true,
+      reason: true,
+      createdById: true,
+      createdAt: true,
+      checkedById: true,
+      checkedAt: true,
     },
   },
   activities: {

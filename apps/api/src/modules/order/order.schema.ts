@@ -2,10 +2,12 @@ import { z } from "zod"
 
 import { OrderChannel, OrderFulfillment, OrderStatus } from "../../../generated/prisma/client"
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
+import { moneySchema } from "../../shared/schemas/money"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { thaiDaySchema } from "../../shared/schemas/thai-day"
 import { customerSchema, optional, optionalPhoneSchema } from "../customer/customer.schema"
 import { orderFilePathSchema } from "../order-files/order-files.schema"
+import { receiptSchema } from "../payment/payment.schema"
 import { ORDER_PAYMENT_STATUSES } from "./order.money"
 
 /** ใช้เป็นทั้งค่าของ `view` ในรายการและชื่อช่องใน counts */
@@ -25,7 +27,6 @@ const MAX_ITEMS = 50
 const MAX_ITEM_QUANTITY = 10_000
 const MAX_ITEM_IMAGES = 10
 
-const moneySchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "รูปแบบจำนวนเงินไม่ถูกต้อง")
 const quantitySchema = z.number().int().min(1, "จำนวนต้องมากกว่า 0").max(MAX_ITEM_QUANTITY)
 
 const itemSchema = z.discriminatedUnion("type", [
@@ -59,6 +60,8 @@ const orderFields = z.strictObject({
   discountReason: optional(textSchema().max(200)),
   allergyNote: optional(multilineTextSchema().max(500)),
   instructions: optional(multilineTextSchema().max(300)),
+  /** ไม่ส่ง = ยังไม่ชำระ */
+  payment: receiptSchema.optional(),
 })
 
 const createOrderSchema = z

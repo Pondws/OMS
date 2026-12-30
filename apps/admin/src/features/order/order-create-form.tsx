@@ -14,8 +14,10 @@ import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { customerQueries } from "@/features/customer"
+import { PAYMENT_FEATURE, useSlipUpload } from "@/features/payment"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
+import { useObjectUrls } from "@/hooks/use-object-urls"
 import { handleError, isNotFoundError } from "@/lib/handle-error"
 
 import { OldDataNotice } from "./old-data-notice"
@@ -25,7 +27,7 @@ import { OrderFormSummary } from "./order-form-summary"
 import { getRefusedItems, getServerIssues } from "./order-form.errors"
 import { applyRefusals } from "./order-form.items"
 import { buildOrderPayload } from "./order-form.payload"
-import { findInvalidStep, orderFormResolver } from "./order-form.schema"
+import { findInvalidStep, orderFormResolver, type OrderFormContext } from "./order-form.schema"
 import {
   getCurrentAddress,
   getInitialValues,
@@ -39,7 +41,6 @@ import { OrderStepNav } from "./order-step-nav"
 import { formatOrderNumber, ORDER } from "./order.const"
 import { isShowingOldData } from "./order.queries"
 import { UnknownResultNotice } from "./unknown-result-notice"
-import { useObjectUrls } from "./use-object-urls"
 import { useOrderSteps } from "./use-order-steps"
 import { useSubmitOrder } from "./use-submit-order"
 import { useUndoToasts } from "./use-undo-toasts"
@@ -48,17 +49,26 @@ import { useUndoToasts } from "./use-undo-toasts"
 export function OrderCreateForm({ customerId }: { customerId?: string }) {
   const router = useRouter()
   const canEdit = useCan(ORDER.feature, "edit")
+  const canReceiveLess = useCan(PAYMENT_FEATURE, "manage")
   const createPreview = useObjectUrls()
   const { showUndo, dismissUndo } = useUndoToasts()
   const [initialValues] = useState(() => getInitialValues(customerId))
-  const form = useForm<OrderFormValues>({
+  const form = useForm<OrderFormValues, OrderFormContext>({
+    context: { canReceiveLess },
     resolver: orderFormResolver,
     defaultValues: initialValues,
     mode: "onTouched",
   })
   const values = useWatch({ control: form.control }) as OrderFormValues
-  const { step, hasReviewed, containerRef, headingRef, goTo, goNext, showIssues } =
-    useOrderSteps(form)
+  const { step, hasReviewed, containerRef, headingRef, goTo, goNext, showIssues } = useOrderSteps(
+    form,
+    canReceiveLess,
+  )
+  // อยู่ที่นี่เพราะผลอัปโหลดต้องไม่หาย เมื่อย้อนไปขั้นอื่นระหว่างรอ
+  const slipUpload = useSlipUpload((slip) => {
+    form.setValue("paymentSlip", slip)
+    form.clearErrors("paymentSlip")
+  })
 
   const isRegistered = values.customerType === "CUSTOMER"
   const customer = useQuery({
@@ -126,10 +136,10 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       ])
     }
     if (step !== "review") return goNext()
-    if (!canEdit || isLocked) return
+    if (!canEdit || isLocked || slipUpload.isPending) return
 
     const latest = form.getValues()
-    const invalidStep = findInvalidStep(latest, Date.now())
+    const invalidStep = findInvalidStep(latest, Date.now(), canReceiveLess)
     if (invalidStep) return showIssues(invalidStep)
     const address = getCurrentAddress(chosenCustomer?.addresses ?? [], latest.address)
     dismissUndo()
@@ -181,6 +191,8 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
                 {...stepProps}
                 customerName={customerName}
                 isLocked={isLocked}
+                slipUpload={slipUpload}
+                canReceiveLess={canReceiveLess}
                 onEdit={goTo}
               />
             )}
@@ -205,8 +217,12 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
               ย้อนกลับ
             </Button>
             {step === "review" ? (
-              <Button disabled={!canEdit || isLocked} onClick={next}>
-                {isSending ? "กำลังสร้างออเดอร์..." : ORDER.text("create")}
+              <Button disabled={!canEdit || isLocked || slipUpload.isPending} onClick={next}>
+                {isSending
+                  ? "กำลังสร้างออเดอร์..."
+                  : slipUpload.isPending
+                    ? "กำลังอัปโหลดสลิป..."
+                    : ORDER.text("create")}
               </Button>
             ) : (
               <Button onClick={next}>

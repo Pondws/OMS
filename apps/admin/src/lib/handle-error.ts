@@ -21,6 +21,10 @@ export const isConflictError = (error: unknown) =>
 export const isNotFoundError = (error: unknown) =>
   axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)
 
+/** ไม่รู้ว่า API บันทึกไปแล้วหรือยัง ต่างจาก 4xx ที่ปฏิเสธแน่นอน */
+export const isResultUnknown = (error: unknown) =>
+  !axios.isAxiosError(error) || !error.response || error.response.status >= 500
+
 /** ข้อความของช่องที่ API บอกว่าผิด */
 export const getFieldError = (error: unknown, field: string) =>
   axios.isAxiosError<{ errors?: { field: string; message: string }[] }>(error)

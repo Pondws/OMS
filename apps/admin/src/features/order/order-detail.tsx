@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { buttonVariants } from "@/components/ui/button"
+import { OrderPayments } from "@/features/payment"
 import { formatThaiDateTime } from "@/lib/day"
 import { isNotFoundError } from "@/lib/handle-error"
 
@@ -114,6 +115,14 @@ function OrderContent({
           <div className="min-w-0 space-y-4 lg:col-span-2">
             <OrderItems order={order} onImageError={onImageError} />
             <OrderMoney order={order} />
+            <OrderPayments
+              key={order.id}
+              orderId={order.id}
+              orderName={`${ORDER.name} ${formatOrderNumber(order.number)}`}
+              money={order.money}
+              payments={order.payments}
+              onImageError={onImageError}
+            />
             <OrderActivities order={order} />
           </div>
           <div className="min-w-0 space-y-4">

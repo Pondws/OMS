@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
 
+import { closeOnEscapeFirst } from "@/lib/escape-guard"
 import { cn } from "@/lib/utils"
 
 export const iconButton = cn(
@@ -34,6 +35,11 @@ export function Lightbox({
     if (current && !dialog.open) dialog.showModal()
     if (!current && dialog.open) dialog.close()
   }, [current])
+
+  const isOpen = !!current
+  React.useEffect(() => {
+    if (isOpen) return closeOnEscapeFirst(window, () => dialogRef.current?.close())
+  }, [isOpen])
 
   const go = (step: number) => {
     if (index === null || images.length < 2) return

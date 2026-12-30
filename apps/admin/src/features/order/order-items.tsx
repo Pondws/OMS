@@ -1,8 +1,8 @@
 import { CardBody } from "@/components/shared/card-body"
+import { SignedImages } from "@/components/shared/signed-images"
 import { formatBaht } from "@/lib/format-money"
 
 import type { OrderType } from "./order.types"
-import { ReferenceImages } from "./reference-images"
 
 type Props = {
   order: Pick<OrderType.Detail, "items" | "instructions">
@@ -41,7 +41,9 @@ function OrderItem({ item, onImageError }: { item: OrderType.Item; onImageError:
         </div>
       )}
 
-      {item.images.length > 0 && <ReferenceImages images={item.images} onError={onImageError} />}
+      {item.images.length > 0 && (
+        <SignedImages label="รูปตัวอย่าง" images={item.images} onError={onImageError} />
+      )}
     </li>
   )
 }

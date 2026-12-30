@@ -52,6 +52,11 @@ export function OrderMoney({
           </MoneyRow>
         )}
         <MoneyRow label="รับแล้ว">{formatBaht(money.netReceived)}</MoneyRow>
+        {isPositive(money.pendingAmount) && (
+          <MoneyRow label="รอตรวจสลิป (ยังไม่นับ)" className="text-muted-foreground-strong">
+            {formatBaht(money.pendingAmount)}
+          </MoneyRow>
+        )}
         {isPositive(money.outstanding) && (
           <MoneyRow label="ค้างชำระ" className="text-base font-semibold text-warning">
             {formatBaht(money.outstanding)}

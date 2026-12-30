@@ -1,8 +1,10 @@
 import type { CustomerType } from "@/features/customer"
+import { toReceiptBody } from "@/features/payment"
 import { toThaiDateTime } from "@/lib/day"
 import { toSatang } from "@/lib/satang"
 
 import { parseQuantity } from "./order-form.items"
+import { getFormReceipt } from "./order-form.payment"
 import type { OrderFormItem, OrderFormValues } from "./order-form.values"
 import type { OrderType } from "./order.types"
 
@@ -40,6 +42,12 @@ type Options = {
   address: CustomerType.Address | null
 }
 
+const toPayment = (values: OrderFormValues) => {
+  // เหตุผลถูกส่งเมื่อยอดต่ำกว่ามัดจำ ซึ่งผ่านการตรวจมาได้เฉพาะคนที่มีสิทธิ์
+  const form = getFormReceipt(values, true)
+  return form && { payment: toReceiptBody(form.receipt, form.limits) }
+}
+
 /** ใช้กับค่าที่ผ่านการตรวจทุกขั้นแล้วเท่านั้น */
 export const buildOrderPayload = (
   values: OrderFormValues,
@@ -55,4 +63,5 @@ export const buildOrderPayload = (
   allergyNote: values.allergyNote,
   instructions: values.instructions,
   ...toRecipient(values, address),
+  ...toPayment(values),
 })

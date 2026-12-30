@@ -161,7 +161,12 @@ describe("POST /orders", () => {
         depositRequired: "1104.75",
         outstanding: "2209.50",
         amountToReturn: "0.00",
+        pendingAmount: "0.00",
+        receivable: "2209.50",
+        depositShortfall: "1104.75",
+        actions: ["RECEIVE"],
       },
+      payments: [],
       items: [
         {
           id: expect.any(String),
@@ -207,6 +212,7 @@ describe("POST /orders", () => {
           note: null,
           createdAt: expect.any(String),
           createdBy: { id: staff.userId, name: "ผู้ทดสอบ" },
+          payment: null,
         },
       ],
     })
@@ -727,6 +733,7 @@ describe("POST /orders/:id/notes", () => {
       note: "ลูกค้าโทรมา\nขอเลื่อนเวลา",
       createdAt: expect.any(String),
       createdBy: { id: staff.userId, name: "ผู้ทดสอบ" },
+      payment: null,
     })
     expect((await detail(id)).activities[0]).toEqual(res.body.data)
     // บันทึกภายในไม่ใช่การแก้ออเดอร์ คนที่กำลังแก้อยู่ต้องไม่ถูกบอกว่าข้อมูลเก่า

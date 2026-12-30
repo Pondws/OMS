@@ -54,6 +54,7 @@ const FEATURE_OF_PATH = {
   "/products": "product",
   "/inventory": "inventory",
   "/staff": "staff",
+  "/payments": "payment",
   "/order-files": "order",
   "/orders": "order",
   "/customers": "customer",
@@ -69,6 +70,9 @@ const METHODS_OF_LEVEL = {
 
 // ลบที่อยู่คือการแก้ข้อมูลลูกค้า ไม่ใช่การลบลูกค้า
 const DELETE_AT_EDIT_LEVEL = ["/customers/:id/addresses"]
+
+// คืนเงินและยกเลิกรายการเงินต้องระดับจัดการ แม้เป็น POST
+const POST_AT_MANAGE_LEVEL = ["POST /payments/refunds", "POST /payments/:id/void"]
 
 type Method = (typeof METHODS_OF_LEVEL)["manage"][number]
 
@@ -123,10 +127,11 @@ describe("route ที่ลงทะเบียนไว้", () => {
 })
 
 describe.each(ROLES)("%s", (role) => {
-  it.each(registeredRoutes)("$name", async ({ method, base, url }) => {
+  it.each(registeredRoutes)("$name", async ({ method, base, url, name }) => {
     const level = PERMISSIONS[role][FEATURE_OF_PATH[base]]
     const allowed =
-      (METHODS_OF_LEVEL[level] as readonly Method[]).includes(method) ||
+      ((METHODS_OF_LEVEL[level] as readonly Method[]).includes(method) &&
+        (level === "manage" || !POST_AT_MANAGE_LEVEL.includes(name))) ||
       (method === "delete" && level === "edit" && DELETE_AT_EDIT_LEVEL.includes(base))
 
     const res = await sessions[role].agent[method](url)

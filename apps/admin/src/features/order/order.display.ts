@@ -1,3 +1,6 @@
+import type { PaymentType } from "@/features/payment"
+import { formatBaht } from "@/lib/format-money"
+
 import { ACTIVITY_TEXT, ORDER_STATUS_TEXT } from "./order.const"
 import type { OrderType } from "./order.types"
 
@@ -37,10 +40,28 @@ export const getOrderSteps = ({ status, items, activities }: StepSource): OrderS
   })
 }
 
-export const getActivityTitle = ({ type, fromStatus, toStatus }: OrderType.Activity) =>
-  type === "STATUS_CHANGED" && fromStatus && toStatus
+const getPaymentTitle = (
+  type: OrderType.Activity["type"],
+  { kind, method, amount }: PaymentType.Summary,
+) => {
+  const baht = formatBaht(amount)
+  if (type === "PAYMENT_RECEIVED") {
+    // ยอดของเงินโอนอาจถูกแก้ตอนตรวจสลิป ถ้าแสดงตรงนี้จะเหมือนบันทึกยอดนั้นมาตั้งแต่แรก
+    return method === "CASH" ? `รับเงินสด ${baht}` : "บันทึกเงินโอน รอตรวจสลิป"
+  }
+  if (type === "PAYMENT_REFUNDED") return `${method === "CASH" ? "คืนเงินสด" : "คืนเงินโอน"} ${baht}`
+  if (type === "PAYMENT_VOIDED") {
+    return `ยกเลิกรายการ${kind === "REFUND" ? "คืนเงิน" : "รับเงิน"} ${baht}`
+  }
+  return `${ACTIVITY_TEXT[type]} ${baht}`
+}
+
+export const getActivityTitle = ({ type, fromStatus, toStatus, payment }: OrderType.Activity) => {
+  if (payment) return getPaymentTitle(type, payment)
+  return type === "STATUS_CHANGED" && fromStatus && toStatus
     ? `เปลี่ยนสถานะจาก${ORDER_STATUS_TEXT[fromStatus]}เป็น${ORDER_STATUS_TEXT[toStatus]}`
     : ACTIVITY_TEXT[type]
+}
 
 export const findCancellation = (activities: OrderType.Activity[]) =>
   activities.find(({ type, toStatus }) => type === "STATUS_CHANGED" && toStatus === "CANCELLED")

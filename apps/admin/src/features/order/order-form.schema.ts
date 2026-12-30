@@ -3,11 +3,13 @@ import type { FieldErrors, Resolver } from "react-hook-form"
 import { z } from "zod"
 
 import { isPhone, stripPhone } from "@/features/customer"
+import { checkReceipt } from "@/features/payment"
 import { toThaiDay } from "@/lib/day"
 import { isMoney, toSatang } from "@/lib/satang"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "@/lib/text-schema"
 
 import { parseQuantity } from "./order-form.items"
+import { getFormReceipt, RECEIPT_FIELDS } from "./order-form.payment"
 import { getOrderSummary } from "./order-form.summary"
 import { ORDER_STEPS, type OrderFormValues, type OrderStepId } from "./order-form.values"
 import { MAX_ITEMS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
@@ -118,7 +120,25 @@ const checkFulfillment = (values: OrderFormValues, now: number) => {
   ]
 }
 
-const checkReview = (values: OrderFormValues) => {
+const checkPayment = (values: OrderFormValues, canReceiveLess: boolean): FormIssue[] => {
+  const { total } = getOrderSummary(values)
+  // ยอดรวมยังใช้ไม่ได้ ต้องแก้ส่วนลดก่อน
+  if (total === null) return []
+  if (!values.paymentChoice) return when(true, "paymentChoice", "เลือกว่าจะรับเงินตอนนี้หรือไม่")
+
+  const form = getFormReceipt(values, canReceiveLess)
+  if (!form) return []
+  if (toSatang(total) === BigInt(0)) {
+    return when(true, "paymentChoice", "ยอดรวมเป็น 0 บาท เลือกยังไม่ชำระ")
+  }
+  const errors = checkReceipt(form.receipt, form.limits)
+  return (Object.keys(RECEIPT_FIELDS) as (keyof typeof RECEIPT_FIELDS)[]).flatMap((field) => {
+    const message = errors[field]
+    return message ? [{ path: RECEIPT_FIELDS[field], message }] : []
+  })
+}
+
+const checkDiscount = (values: OrderFormValues) => {
   const discount = values.discount.trim()
   if (!discount) return []
   return [
@@ -134,6 +154,7 @@ export const getStepIssues = (
   step: OrderStepId,
   values: OrderFormValues,
   now: number,
+  canReceiveLess = false,
 ): FormIssue[] => {
   switch (step) {
     case "customer":
@@ -143,12 +164,17 @@ export const getStepIssues = (
     case "fulfillment":
       return checkFulfillment(values, now)
     case "review":
-      return checkReview(values)
+      return [...checkDiscount(values), ...checkPayment(values, canReceiveLess)]
   }
 }
 
-export const findInvalidStep = (values: OrderFormValues, now: number): OrderStepId | null =>
-  ORDER_STEPS.find(({ id }) => getStepIssues(id, values, now).length > 0)?.id ?? null
+export const findInvalidStep = (
+  values: OrderFormValues,
+  now: number,
+  canReceiveLess = false,
+): OrderStepId | null =>
+  ORDER_STEPS.find(({ id }) => getStepIssues(id, values, now, canReceiveLess).length > 0)?.id ??
+  null
 
 /** ขั้นถัดไปหลังขั้นนี้ผ่านแล้ว */
 export const getNextStep = (
@@ -167,12 +193,31 @@ export const STEP_FIELDS = {
   customer: ["customerId", "walkInName", "walkInPhone", "channel", "allergyNote"],
   items: ["items", "instructions"],
   fulfillment: ["dueDay", "dueTime", "fulfillment", "address", "deliveryFee"],
-  review: ["discount", "discountReason"],
+  review: [
+    "discount",
+    "discountReason",
+    "paymentChoice",
+    "paymentMethod",
+    "depositAmount",
+    "paymentSlip",
+    "paymentReason",
+  ],
 } as const satisfies Record<OrderStepId, readonly (keyof OrderFormValues)[]>
 
+export type OrderFormContext = {
+  /** รับเงินน้อยกว่ามัดจำขั้นต่ำได้เมื่อมีเหตุผล */
+  canReceiveLess: boolean
+}
+
 /** ไม่ใช้ zodResolver เพราะ zod ข้ามเงื่อนไขข้ามช่องเมื่อมีช่องอื่นผิด จึงบอกช่องที่ขาดไม่ครบ */
-export const orderFormResolver: Resolver<OrderFormValues> = (values, _context, options) => {
-  const issues = ORDER_STEPS.flatMap(({ id }) => getStepIssues(id, values, Date.now()))
+export const orderFormResolver: Resolver<OrderFormValues, OrderFormContext> = (
+  values,
+  context,
+  options,
+) => {
+  const issues = ORDER_STEPS.flatMap(({ id }) =>
+    getStepIssues(id, values, Date.now(), context?.canReceiveLess),
+  )
   if (issues.length === 0) return { values, errors: {} }
 
   const errors: FieldErrors = {}

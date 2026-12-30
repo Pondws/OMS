@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { paymentResponse } from "@/features/payment"
+
 // ค่าทั้งหมดต้องตรงกับ enum ใน schema.prisma และ ORDER_VIEWS, ORDER_PAYMENT_STATUSES ของ API
 export const ORDER_STATUSES = [
   "PENDING",
@@ -87,6 +89,8 @@ const activity = z.object({
   note: z.string().nullable(),
   createdAt: dateTime,
   createdBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** null = ไม่ใช่เรื่องเงิน */
+  payment: paymentResponse.summary.nullable(),
 })
 
 const detail = z.object({
@@ -110,19 +114,18 @@ const detail = z.object({
   postalCode: z.string().nullable(),
   allergyNote: z.string().nullable(),
   instructions: z.string().nullable(),
-  money: z.object({
+  money: paymentResponse.orderMoney.extend({
     itemsTotal: money,
     discount: money,
     discountReason: z.string().nullable(),
     deliveryFee: money,
     total: money,
     paymentStatus,
-    netReceived: money,
     depositRequired: money,
-    outstanding: money,
-    amountToReturn: money,
   }),
   items: z.array(item),
+  /** ใหม่สุดก่อน */
+  payments: z.array(paymentResponse.payment),
   /** ใหม่สุดก่อน */
   activities: z.array(activity),
 })

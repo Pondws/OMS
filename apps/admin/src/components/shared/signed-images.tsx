@@ -4,18 +4,27 @@ import Image from "next/image"
 import { useState } from "react"
 import { ImageOff } from "lucide-react"
 
-import { Lightbox } from "@/components/shared/lightbox"
+import { cn } from "@/lib/utils"
 
-import type { OrderType } from "./order.types"
+import { Lightbox } from "./lightbox"
+
+export type SignedImage = {
+  /** ค่าที่ไม่ซ้ำกันและไม่เปลี่ยนเมื่อได้ลิงก์ใหม่ */
+  path: string
+  /** ลิงก์ชั่วคราว เป็น null เมื่อ API สร้างลิงก์ไม่ได้ */
+  url: string | null
+  smallUrl: string | null
+}
 
 type ThumbProps = {
-  image: OrderType.Image
+  image: SignedImage
   alt: string
+  className: string
   onOpen: () => void
   onError?: () => void
 }
 
-function ReferenceThumb({ image, alt, onOpen, onError }: ThumbProps) {
+function SignedThumb({ image, alt, className, onOpen, onError }: ThumbProps) {
   // เก็บลิงก์ที่เสีย ไม่ใช่ true/false เพื่อให้ลองใหม่เองเมื่อได้ลิงก์ใหม่
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const url = image.smallUrl ?? image.url
@@ -47,34 +56,40 @@ function ReferenceThumb({ image, alt, onOpen, onError }: ThumbProps) {
           setFailedUrl(url)
           onError?.()
         }}
-        className="size-28 object-cover"
+        className={cn("size-28 object-cover", className)}
       />
     </button>
   )
 }
 
 type Props = {
-  images: OrderType.Image[]
+  /** เช่น "รูปตัวอย่าง" หรือ "สลิป" */
+  label: string
+  images: SignedImage[]
+  thumbClassName?: string
   /** รูปเปิดไม่ได้ อาจเพราะลิงก์หมดอายุ */
   onError?: () => void
 }
 
-export function ReferenceImages({ images, onError }: Props) {
+/** รูปส่วนตัวที่เปิดด้วยลิงก์ชั่วคราว กดเพื่อดูขนาดเต็ม */
+export function SignedImages({ label, images, thumbClassName = "", onError }: Props) {
   const [openPath, setOpenPath] = useState<string | null>(null)
 
+  const altOf = (index: number) => (images.length > 1 ? `${label}ที่ ${index + 1}` : label)
   const previews = images.flatMap(({ path, url }, index) =>
-    url ? [{ path, url, alt: `รูปตัวอย่างที่ ${index + 1}` }] : [],
+    url ? [{ path, url, alt: altOf(index) }] : [],
   )
   const openIndex = previews.findIndex(({ path }) => path === openPath)
 
   return (
     <>
-      <ul aria-label="รูปตัวอย่าง" className="flex flex-wrap gap-2">
+      <ul aria-label={label} className="flex flex-wrap gap-2">
         {images.map((image, index) => (
           <li key={image.path}>
-            <ReferenceThumb
+            <SignedThumb
               image={image}
-              alt={`รูปตัวอย่างที่ ${index + 1}`}
+              alt={altOf(index)}
+              className={thumbClassName}
               onOpen={() => setOpenPath(image.path)}
               onError={onError}
             />
