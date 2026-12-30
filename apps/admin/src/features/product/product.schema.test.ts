@@ -23,6 +23,8 @@ describe("productSchema", () => {
     ["ราคา 0", { skus: [{ ...sku, price: "0" }] }, false],
     ["ราคา 0.01", { skus: [{ ...sku, price: "0.01" }] }, true],
     ["ไม่กรอกราคาก่อนลด", { skus: [{ ...sku, compareAtPrice: "" }] }, true],
+    ["SKU ใหม่สต็อกเกินกำหนด", { skus: [{ ...sku, stock: 1_000_001 }] }, false],
+    ["SKU เดิมสต็อกเกินกำหนด", { skus: [{ ...sku, id: "1", stock: 1_000_001 }] }, true],
     ["ชื่อมองไม่เห็น", { name: "\u200b" }, false],
     ["รายละเอียดหลายบรรทัด", { description: "ก\nข" }, true],
     ["แท็ก 51 รายการ", { tags: Array.from({ length: 51 }, (_, i) => option(i)) }, false],
