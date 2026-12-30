@@ -1,17 +1,11 @@
-import Link from "next/link"
-import { ArrowLeft, SearchX } from "lucide-react"
+import { SearchX } from "lucide-react"
 
+import { BackButton } from "@/components/shared/back-button"
 import { EmptyState } from "@/components/shared/empty-state"
-import { buttonVariants } from "@/components/ui/button"
 
 import { ORDER } from "./order.const"
 
-export const backToListLink = (
-  <Link href={ORDER.path.list} className={buttonVariants({ variant: "outline" })}>
-    <ArrowLeft />
-    กลับ
-  </Link>
-)
+export const backToListLink = <BackButton href={ORDER.path.list} />
 
 export function OrderNotFound() {
   return (

@@ -1,13 +1,13 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, EllipsisVertical, Pencil, Phone, Trash2, UserX } from "lucide-react"
+import { EllipsisVertical, Pencil, Phone, Trash2, UserX } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { AllergyAlert } from "@/components/shared/allergy-alert"
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -33,12 +33,7 @@ import { customerQueries, useDeleteCustomer } from "./customer.queries"
 import type { CustomerType } from "./customer.types"
 import { DeleteCustomerDialog } from "./delete-customer-dialog"
 
-const backLink = (
-  <Link href={CUSTOMER.path.list} className={buttonVariants({ variant: "outline" })}>
-    <ArrowLeft />
-    กลับ
-  </Link>
-)
+const backLink = <BackButton href={CUSTOMER.path.list} />
 
 type Props = {
   id: string

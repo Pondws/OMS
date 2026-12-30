@@ -27,6 +27,21 @@ const toItem = (page: { name: string; path: string; feature: Feature }) => ({
 
 export const SIDEBAR_MENUS = [
   {
+    id: "order-group",
+    title: "ออเดอร์",
+    icon: ShoppingBag,
+    items: [
+      { ...toItem(MODULE_PAGES.order), icon: ClipboardList },
+      { ...toItem(MODULE_PAGES.payment), icon: Wallet },
+    ],
+  },
+  {
+    id: "customer-group",
+    title: "ลูกค้า",
+    icon: Contact,
+    items: [{ ...toItem(MODULE_PAGES.customer), icon: ContactRound }],
+  },
+  {
     id: "product-group",
     title: "สินค้า",
     icon: Box,
@@ -45,21 +60,6 @@ export const SIDEBAR_MENUS = [
       { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
       { ...toItem(MODULE_PAGES.movement), icon: History },
     ],
-  },
-  {
-    id: "order-group",
-    title: "ออเดอร์",
-    icon: ShoppingBag,
-    items: [
-      { ...toItem(MODULE_PAGES.order), icon: ClipboardList },
-      { ...toItem(MODULE_PAGES.payment), icon: Wallet },
-    ],
-  },
-  {
-    id: "customer-group",
-    title: "ลูกค้า",
-    icon: Contact,
-    items: [{ ...toItem(MODULE_PAGES.customer), icon: ContactRound }],
   },
   {
     id: "staff-group",

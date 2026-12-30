@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, Save, X } from "lucide-react"
+import { Save, X } from "lucide-react"
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Autocomplete } from "@/components/shared/autocomplete"
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { ErrorState } from "@/components/shared/error-state"
@@ -196,14 +197,10 @@ export function ProductForm({ id }: { id?: string }) {
       title={PRODUCT.text(isEdit ? "update" : "create")}
       actions={
         <>
-          <Button type="button" onClick={backToList} className="px-8" variant="outline">
-            <ArrowLeft />
-            กลับ
-          </Button>
+          <BackButton onClick={backToList} />
           <Button
             type="submit"
             form={formId}
-            className="px-8"
             disabled={!isReady || isLocked || isUploading || (isEdit && !isDirty)}
           >
             <Save />

@@ -137,6 +137,8 @@ export function DataTable<TData extends RowData>({
   // มีข้อมูลแต่หน้านี้ว่าง คือกำลังถอยกลับไปหน้าที่ยังมีข้อมูล
   const showSkeleton = rows.length === 0 && (isLoading || total > 0)
 
+  const showMessage = rows.length === 0 && !showSkeleton
+
   const goTo = (target: number) => (e: React.MouseEvent) => {
     e.preventDefault()
     if (target >= 1 && target <= totalPages && target !== page) onPageChange(target, limit)
@@ -144,7 +146,7 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto rounded-sm border">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-sm border *:data-[slot=table-container]:shrink-0">
         <TableBase aria-busy={isLoading}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -159,90 +161,87 @@ export function DataTable<TData extends RowData>({
           </TableHeader>
 
           <TableBody>
-            {rows.length > 0 ? (
-              rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                  onKeyDown={
-                    onRowClick
-                      ? (e) => {
-                          if (e.target !== e.currentTarget) return
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            onRowClick(row.original)
+            {rows.length > 0
+              ? rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (e) => {
+                            if (e.target !== e.currentTarget) return
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault()
+                              onRowClick(row.original)
+                            }
                           }
-                        }
-                      : undefined
-                  }
-                  className={cn(
-                    isLoading && "opacity-60",
-                    onRowClick &&
-                      "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                  )}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        cell.column.columnDef.meta?.className,
-                        cell.column.columnDef.meta?.cellClassName,
-                      )}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : showSkeleton ? (
-              Array.from({ length: Math.min(limit, MAX_SKELETON_ROWS) }, (_, index) => (
-                <TableRow key={index} className="skeleton-delay hover:bg-transparent">
-                  {Array.from({ length: columnCount }, (_, cell) => (
-                    <TableCell key={cell} className="h-11">
-                      {index === 0 && cell === 0 && (
-                        <span role="status" className="sr-only">
-                          กำลังโหลด
-                        </span>
-                      )}
-                      <Skeleton className="h-4 w-full min-w-6" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columnCount}>
-                  {isError ? (
-                    <ErrorState onRetry={onRetry} />
-                  ) : isFiltered ? (
-                    <EmptyState
-                      icon={SearchX}
-                      title="ไม่พบรายการที่ตรงกับตัวกรอง"
-                      description="ลองเปลี่ยนตัวกรอง หรือล้างตัวกรองเพื่อดูทั้งหมด"
-                      action={
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {onClearFilters && (
-                            <Button type="button" variant="outline" onClick={onClearFilters}>
-                              ล้างตัวกรอง
-                            </Button>
+                        : undefined
+                    }
+                    className={cn(
+                      isLoading && "opacity-60",
+                      onRowClick &&
+                        "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          cell.column.columnDef.meta?.className,
+                          cell.column.columnDef.meta?.cellClassName,
+                        )}
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              : showSkeleton
+                ? Array.from({ length: Math.min(limit, MAX_SKELETON_ROWS) }, (_, index) => (
+                    <TableRow key={index} className="skeleton-delay hover:bg-transparent">
+                      {Array.from({ length: columnCount }, (_, cell) => (
+                        <TableCell key={cell} className="h-11">
+                          {index === 0 && cell === 0 && (
+                            <span role="status" className="sr-only">
+                              กำลังโหลด
+                            </span>
                           )}
-                          {noMatchAction}
-                        </div>
-                      }
-                    />
-                  ) : (
-                    <EmptyState
-                      title={emptyTitle}
-                      description={emptyDescription}
-                      action={emptyAction}
-                    />
-                  )}
-                </TableCell>
-              </TableRow>
-            )}
+                          <Skeleton className="h-4 w-full min-w-6" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : null}
           </TableBody>
         </TableBase>
+
+        {/* อยู่นอกตาราง เพื่อให้อยู่กลางพื้นที่ที่เห็นแม้ตารางกว้างกว่าจอ */}
+        {showMessage && (
+          <div className="flex flex-1 items-center justify-center">
+            {isError ? (
+              <ErrorState onRetry={onRetry} />
+            ) : isFiltered ? (
+              <EmptyState
+                icon={SearchX}
+                title="ไม่พบรายการที่ตรงกับตัวกรอง"
+                description="ลองเปลี่ยนตัวกรอง หรือล้างตัวกรองเพื่อดูทั้งหมด"
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {onClearFilters && (
+                      <Button type="button" variant="outline" onClick={onClearFilters}>
+                        ล้างตัวกรอง
+                      </Button>
+                    )}
+                    {noMatchAction}
+                  </div>
+                }
+              />
+            ) : (
+              <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3">

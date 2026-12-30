@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query"
-import { ArrowLeft, Save } from "lucide-react"
+import { Save } from "lucide-react"
 import { Controller, type FieldValues, type Path, type UseFormReturn } from "react-hook-form"
 import { toast } from "sonner"
 
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
@@ -90,13 +91,9 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       title={actionText}
       actions={
         <>
-          <Button onClick={backToList} className="px-8" variant="outline">
-            <ArrowLeft />
-            กลับ
-          </Button>
+          <BackButton onClick={backToList} />
           <Button
             type="submit"
-            className="px-8"
             disabled={!canEdit || !isReady || !isDirty || isPending || isUploading}
             onClick={handleSubmit(onSubmit)}
           >

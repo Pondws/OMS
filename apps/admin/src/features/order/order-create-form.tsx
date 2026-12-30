@@ -79,7 +79,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       navLabel="ขั้นตอนการสร้างออเดอร์"
       state={state}
       isLocked={isLocked}
-      onCancel={() => guard.requestLeave(ORDER.path.list)}
+      onBack={() => guard.requestLeave(ORDER.path.list)}
       onNext={next}
       notice={!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
       payment={
