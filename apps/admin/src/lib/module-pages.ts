@@ -12,5 +12,21 @@ export const MODULE_PAGES = {
     parentPath: "/inventory",
     feature: "inventory",
   },
+  customer: {
+    name: "ลูกค้า",
+    path: "/customers",
+    recordName: "ข้อมูลลูกค้า",
+    feature: "customer",
+  },
   staff: { name: "พนักงาน", path: "/staff", feature: "staff" },
-} satisfies Record<string, { name: string; path: string; parentPath?: string; feature: Feature }>
+} satisfies Record<
+  string,
+  {
+    name: string
+    path: string
+    parentPath?: string
+    /** ชื่อหน้าของแต่ละรายการ ใส่เมื่อเป็นหน้ารายละเอียด ไม่ใช่ฟอร์มแก้ไข */
+    recordName?: string
+    feature: Feature
+  }
+>

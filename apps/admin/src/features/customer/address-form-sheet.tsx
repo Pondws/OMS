@@ -1,0 +1,140 @@
+"use client"
+
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import { SideSheet } from "@/components/shared/side-sheet"
+import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-me"
+import { handleError } from "@/lib/handle-error"
+
+import { CUSTOMER } from "./customer.const"
+import { useSaveAddress } from "./customer.queries"
+import { addressFormSchema, type AddressFormValues } from "./customer.schema"
+import type { CustomerType } from "./customer.types"
+import { TextareaField } from "./textarea-field"
+
+type FormProps = {
+  customer: CustomerType.Detail
+  address?: CustomerType.Address
+  save: ReturnType<typeof useSaveAddress>
+  onDone: () => void
+}
+
+function AddressForm({ customer, address, save, onDone }: FormProps) {
+  const canEdit = useCan(CUSTOMER.feature, "edit")
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isDirty },
+  } = useForm<AddressFormValues>({
+    resolver: zodResolver(addressFormSchema),
+    defaultValues: {
+      label: address?.label ?? "",
+      // ส่วนใหญ่ลูกค้ารับเอง จึงเติมชื่อและเบอร์ให้ก่อน
+      recipientName: address?.recipientName ?? customer.name,
+      recipientPhone: address?.recipientPhone ?? customer.phone,
+      address: address?.address ?? "",
+      postalCode: address?.postalCode ?? "",
+    },
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    if (!canEdit || save.isPending) return
+    save.mutate(
+      { values, addressId: address?.id },
+      {
+        onSuccess: () => {
+          toast.success("บันทึกที่อยู่แล้ว")
+          onDone()
+        },
+        onError: (error) => toast.error(handleError(error)),
+      },
+    )
+  })
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      {!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
+      <Input
+        {...register("label")}
+        label="ชื่อที่อยู่ (ไม่บังคับ)"
+        readOnly={!canEdit}
+        placeholder="เช่น บ้าน ที่ทำงาน"
+        error={!!errors.label}
+        helperText={errors.label?.message}
+      />
+      <Input
+        {...register("recipientName")}
+        label="ชื่อผู้รับ"
+        required
+        readOnly={!canEdit}
+        autoComplete="off"
+        error={!!errors.recipientName}
+        helperText={errors.recipientName?.message}
+      />
+      <Input
+        {...register("recipientPhone")}
+        label="เบอร์โทรผู้รับ"
+        type="tel"
+        required
+        readOnly={!canEdit}
+        autoComplete="off"
+        error={!!errors.recipientPhone}
+        helperText={errors.recipientPhone?.message}
+      />
+      <TextareaField
+        {...register("address")}
+        label="ที่อยู่"
+        rows={3}
+        required
+        readOnly={!canEdit}
+        placeholder="บ้านเลขที่ ถนน แขวง เขต จังหวัด"
+        error={errors.address?.message}
+      />
+      <Input
+        {...register("postalCode")}
+        label="รหัสไปรษณีย์ (ไม่บังคับ)"
+        inputMode="numeric"
+        readOnly={!canEdit}
+        autoComplete="off"
+        error={!!errors.postalCode}
+        helperText={errors.postalCode?.message}
+      />
+
+      <Button type="submit" disabled={!canEdit || save.isPending || (!!address && !isDirty)}>
+        {save.isPending ? "กำลังบันทึก..." : "บันทึกที่อยู่"}
+      </Button>
+    </form>
+  )
+}
+
+type Props = {
+  open: boolean
+  customer: CustomerType.Detail
+  /** มี = แก้ไข ไม่มี = เพิ่ม */
+  address?: CustomerType.Address
+  onClose: () => void
+}
+
+export function AddressFormSheet({ open, customer, address, onClose }: Props) {
+  const save = useSaveAddress(customer.id)
+
+  return (
+    <SideSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !save.isPending) onClose()
+      }}
+      // กดพลาดนอกแผงแล้วสิ่งที่กรอกจะหาย
+      closeOnOutsideClick={false}
+      title={address ? "แก้ไขที่อยู่" : "เพิ่มที่อยู่"}
+    >
+      <AddressForm customer={customer} address={address} save={save} onDone={onClose} />
+    </SideSheet>
+  )
+}

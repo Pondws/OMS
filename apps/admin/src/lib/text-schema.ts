@@ -9,7 +9,7 @@ const VISIBLE = /[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u
 
 const base = () => z.string().normalize("NFC").trim()
 
-const textSchema = () => base().regex(SINGLE_LINE, "มีอักขระที่ใช้ไม่ได้")
+export const textSchema = () => base().regex(SINGLE_LINE, "มีอักขระที่ใช้ไม่ได้")
 
 export const multilineTextSchema = () => base().regex(MULTI_LINE, "มีอักขระที่ใช้ไม่ได้")
 

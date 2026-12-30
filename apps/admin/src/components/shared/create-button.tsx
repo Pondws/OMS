@@ -13,9 +13,13 @@ type Props = {
   config: ModuleConfig
   /** อยู่ในตารางที่ยังว่าง ไม่มีสิทธิ์ให้ซ่อนได้ เพราะปุ่มบนหัวหน้าบอกเหตุผลแล้ว */
   inEmptyState?: boolean
+  /** ไม่ส่ง = "สร้าง" ตามด้วยชื่อโมดูล */
+  label?: string
+  /** ไม่ส่ง = ไปหน้าสร้างของโมดูล */
+  onClick?: () => void
 }
 
-export function CreateButton({ config, inEmptyState = false }: Props) {
+export function CreateButton({ config, inEmptyState = false, label, onClick }: Props) {
   const router = useRouter()
   const reasonId = useId()
   const canCreate = useCan(config.feature, "edit")
@@ -36,10 +40,10 @@ export function CreateButton({ config, inEmptyState = false }: Props) {
         focusableWhenDisabled
         aria-describedby={canCreate ? undefined : reasonId}
         className="data-disabled:pointer-events-none data-disabled:opacity-50"
-        onClick={() => router.push(config.path.create)}
+        onClick={onClick ?? (() => router.push(config.path.create))}
       >
         <Plus />
-        {config.text("create")}
+        {label ?? config.text("create")}
       </Button>
     </div>
   )
