@@ -183,7 +183,7 @@ export const createOrder = async (userId: string, body: CreateOrder) => {
     return { order: await saveOrder(userId, body), isNew: true }
   } catch (error) {
     // คำขอเดียวกันที่ส่งมาพร้อมกันอาจบันทึกสำเร็จไปแล้ว ไม่ว่าคำขอนี้จะไม่ผ่านเพราะอะไร
-    const saved = await findByRequestId(body.requestId)
+    const saved = await findByRequestId(body.requestId).catch(() => null)
     if (!saved) throw error
     return { order: saved, isNew: false }
   }
