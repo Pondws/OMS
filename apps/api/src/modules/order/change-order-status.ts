@@ -24,8 +24,8 @@ const orderSelect = {
 } satisfies Prisma.OrderSelect
 
 /**
- * คำขอเดิมที่สำเร็จไปแล้วแต่คำตอบหาย: การเปลี่ยนสถานะครั้งแรกหลังเวอร์ชันที่หน้าเว็บเห็น
- * ต้องเป็นของคนเดียวกันและมีเนื้อหาเดียวกันทุกอย่าง นอกนั้นคือคนอื่นเปลี่ยนไปก่อน
+ * คำขอเดิมที่สำเร็จไปแล้วแต่คำตอบหาย: การเปลี่ยนแปลงครั้งแรกหลังเวอร์ชันที่หน้าเว็บเห็น
+ * ต้องเป็นการเปลี่ยนสถานะของคนเดียวกันและมีเนื้อหาเดียวกันทุกอย่าง นอกนั้นคือคนอื่นเปลี่ยนไปก่อน
  */
 const isAlreadyApplied = async (
   tx: Tx,
@@ -34,12 +34,13 @@ const isAlreadyApplied = async (
   { from, to, updatedAt, reason, stock }: ChangeOrderStatus,
 ) => {
   const first = await tx.orderActivity.findFirst({
-    where: { orderId, type: "STATUS_CHANGED", createdAt: { gt: updatedAt } },
+    where: { orderId, type: { in: ["STATUS_CHANGED", "EDITED"] }, createdAt: { gt: updatedAt } },
     orderBy: { createdAt: "asc" },
-    select: { createdById: true, fromStatus: true, toStatus: true, note: true },
+    select: { type: true, createdById: true, fromStatus: true, toStatus: true, note: true },
   })
   const isSame =
-    first?.createdById === actor.id &&
+    first?.type === "STATUS_CHANGED" &&
+    first.createdById === actor.id &&
     first.fromStatus === from &&
     first.toStatus === to &&
     first.note === (reason ?? null)

@@ -63,3 +63,12 @@ export const moneySummary = ({ status, total, receivedAmount, refundedAmount }: 
     amountToReturn: Prisma.Decimal.max(netReceived.minus(payable), 0),
   }
 }
+
+const CONFIRMED_STATUSES: OrderStatus[] = ["CONFIRMED", "IN_PRODUCTION", "READY"]
+
+/** มัดจำที่ยังขาดของออเดอร์ที่ยืนยันไปแล้ว เช่น แก้แล้วยอดเพิ่ม สถานะไม่ถอยกลับ จึงต้องเตือนแทน */
+export const depositMissingOf = (order: MoneyFields) => {
+  if (!CONFIRMED_STATUSES.includes(order.status)) return ZERO
+  const { depositRequired, netReceived } = moneySummary(order)
+  return Prisma.Decimal.max(depositRequired.minus(netReceived), 0)
+}
