@@ -3,6 +3,7 @@
 import { ChoiceGroup } from "@/components/shared/choice-group"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { Input } from "@/components/ui/input"
+import { cleanPhone } from "@/lib/clean-input"
 
 import { OrderCustomerPicker } from "./order-customer-picker"
 import { getSavedNameText } from "./order-form.saved"
@@ -58,6 +59,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
           />
           <Input
             {...register("walkInPhone")}
+            clean={cleanPhone}
             label="เบอร์โทร (ไม่บังคับ)"
             type="tel"
             autoComplete="off"
