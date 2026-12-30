@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { useCan, useMe } from "@/hooks/use-me"
+import { useCan } from "@/hooks/use-me"
 import { handleError } from "@/lib/handle-error"
 
 import { getLockReason } from "./staff.access"
@@ -15,13 +15,12 @@ import type { StaffType } from "./staff.types"
 type Dialog = {
   kind: "role" | "close"
   item: StaffType.ListItem
-  /** เปลี่ยนทุกครั้งที่เปิด เพื่อล้างบทบาทที่เลือกค้างไว้ */
+  /** เปลี่ยนทุกครั้งที่เปิด เพื่อล้างตำแหน่งที่เลือกค้างไว้ */
   key: number
 }
 
-/** เมนูท้ายแถว กล่องเปลี่ยนบทบาท และกล่องปิดบัญชี */
+/** เมนูท้ายแถว กล่องเปลี่ยนตำแหน่ง และกล่องปิดบัญชี */
 export function useStaffActions(rows: StaffType.ListItem[]) {
-  const viewerId = useMe().data?.id
   const canManage = useCan(STAFF.feature, "manage")
   const setRole = useSetStaffRole()
   const setStatus = useSetStaffStatus()
@@ -40,8 +39,8 @@ export function useStaffActions(rows: StaffType.ListItem[]) {
   const { mutate: mutateStatus, reset: resetStatus } = setStatus
 
   const getReason = useCallback(
-    (item: StaffType.ListItem) => getLockReason(item, { id: viewerId, canManage }),
-    [viewerId, canManage],
+    (item: StaffType.ListItem) => getLockReason(item, canManage),
+    [canManage],
   )
 
   // ต้องคงเดิมทุก render เพราะคอลัมน์สร้างจากค่านี้ ถ้าเปลี่ยน เมนูที่เปิดอยู่จะปิดเอง

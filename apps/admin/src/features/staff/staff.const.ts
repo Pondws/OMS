@@ -21,7 +21,7 @@ export const ROLE_TEXT: Record<StaffType.Role, string> = {
 }
 
 export const ROLE_OPTIONS = Object.entries(ROLE_TEXT).map(([value, label]) => ({ value, label }))
-export const ROLE_FILTER = [{ label: "ทุกบทบาท", value: "" }, ...ROLE_OPTIONS]
+export const ROLE_FILTER = [{ label: "ทุกตำแหน่ง", value: "" }, ...ROLE_OPTIONS]
 export const STATUS_FILTER = [{ label: "ทุกสถานะ", value: "" }, ...STATUS]
 
 const keepKnown = (options: { value: string }[], value: string) =>

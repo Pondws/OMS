@@ -1737,8 +1737,8 @@ Also has everything in [Any form](#oms-any-form). Rows below add to it or replac
 |---|---|---|---|---|---|
 | Role | Click | Shows that role's permissions | Same page | – | Unsaved changes: OV-17 |
 | Permission | Select | None, view, edit or manage | Same page | The row is marked as changed | Owner is locked. Edit includes view |
-| Add role (เพิ่มบทบาท) | Click | Adds a copy of the current role to rename | Same page | Name is focused | Name is required and unique |
-| Delete role (ลบบทบาท) | Click | Deletes it | Same page | Toast | OV-18. With people in it: OV-34 |
+| Add role (เพิ่มตำแหน่ง) | Click | Adds a copy of the current role to rename | Same page | Name is focused | Name is required and unique |
+| Delete role (ลบตำแหน่ง) | Click | Deletes it | Same page | Toast | OV-18. With people in it: OV-34 |
 | Save (บันทึก) | Click | Applies to everyone in the role | Same page | Toast | OV-30 with the number of people |
 | Back | Click | Returns | [Staff list](./04-oms-ui-specification.md#staff-list) | – | – |
 

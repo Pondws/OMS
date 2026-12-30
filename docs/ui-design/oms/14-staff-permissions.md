@@ -22,7 +22,7 @@ See who has access.
 | Region | Content |
 |---|---|
 | Header | Number of people, pending invitations, เชิญพนักงาน |
-| Tabs | พนักงาน, บทบาทและสิทธิ์ |
+| Tabs | พนักงาน, ตำแหน่งและสิทธิ์ |
 | Filters | Search, role, team, status |
 | Table | Name and email, role, team, last active, status |
 
@@ -36,7 +36,8 @@ See who has access.
 
 Besides the shared loading, error and disabled states in [22](./22-ui-states-accessibility.md):
 
-- **Empty:** Never empty: the owner is always there
+- **Your own account:** Not in the list
+- **Empty:** “ยังไม่มีพนักงานคนอื่น” when you are the only one
 
 ### Tablet and phone
 

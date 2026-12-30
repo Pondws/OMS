@@ -45,7 +45,7 @@ export function StaffMenu({ item, lockReason, onChangeRole, onClose, onReopen }:
           )}
           <DropdownMenuItem {...lockProps} onClick={() => onChangeRole(triggerRef.current)}>
             <UserCog />
-            เปลี่ยนบทบาท
+            เปลี่ยนตำแหน่ง
           </DropdownMenuItem>
           {item.status === "ACTIVE" ? (
             <DropdownMenuItem
