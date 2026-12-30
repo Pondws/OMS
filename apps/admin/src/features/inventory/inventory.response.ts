@@ -13,6 +13,7 @@ const item = z.object({
   sku: z.string(),
   stock: z.number(),
   stockStatus,
+  /** สถานะขาย เป็น ACTIVE เมื่อทั้งสินค้าและ SKU เปิดขาย */
   status: z.enum(["ACTIVE", "INACTIVE"]),
   product: z.object({ id: z.string(), name: z.string(), coverUrl: z.string().nullable() }),
   /** เช่น "ดำ / M" ถ้าไม่มีตัวเลือกเป็น "" */
