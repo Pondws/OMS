@@ -2,16 +2,18 @@ import { z } from "zod"
 
 import { StockMovementReason } from "../../../generated/prisma/client"
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { multilineTextSchema } from "../../shared/schemas/text"
 import { thaiDaySchema } from "../../shared/schemas/thai-day"
+import { inventorySort, movementSort } from "./inventory.sort"
+import { STOCK_STATUSES } from "./stock-status"
 
-export const LOW_STOCK_THRESHOLD = 5
 export const MAX_STOCK_QUANTITY = 1_000_000
-export const STOCK_STATUSES = ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"] as const
 
 export const getInventoryQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
   categoryId: z.uuid().optional(),
   stockStatus: z.enum(STOCK_STATUSES).optional(),
+  ...sortQuery(inventorySort),
 })
 
 export const getMovementsQuerySchema = listQuerySchema
@@ -21,6 +23,7 @@ export const getMovementsQuerySchema = listQuerySchema
     reason: z.enum(StockMovementReason).optional(),
     startDate: thaiDaySchema.optional(),
     endDate: thaiDaySchema.optional(),
+    ...sortQuery(movementSort),
   })
   .superRefine(checkDateRange)
 

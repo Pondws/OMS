@@ -1,3 +1,6 @@
+import type { SortParams } from "@/lib/list-sort"
+
+import type { CUSTOMER_SORTS } from "./customer.const"
 import type {
   AddressResponse,
   DetailResponse,
@@ -20,7 +23,7 @@ export namespace CustomerType {
   export type Initial = Partial<Pick<CustomerFormValues, "name" | "phone" | "email">>
   export type UpdateBody = CustomerFormValues & { updatedAt: string }
 
-  export interface ListParams {
+  export interface ListParams extends SortParams<(typeof CUSTOMER_SORTS)[number]> {
     page?: number
     limit?: number
     search?: string

@@ -1,3 +1,7 @@
+import type { SortParams } from "@/lib/list-sort"
+import type { PaginationType } from "@/types/pagination-type"
+
+import type { INVENTORY_SORTS, MOVEMENT_SORTS } from "./inventory.const"
 import type {
   FilteredSkuResponse,
   ItemResponse,
@@ -22,7 +26,9 @@ export namespace InventoryType {
   export type MovementReason = Movement["reason"]
   export type FilteredSku = FilteredSkuResponse
 
-  export interface MovementParams {
+  export type ListParams = PaginationType & SortParams<(typeof INVENTORY_SORTS)[number]>
+
+  export interface MovementParams extends SortParams<(typeof MOVEMENT_SORTS)[number]> {
     page?: number
     limit?: number
     skuId?: string

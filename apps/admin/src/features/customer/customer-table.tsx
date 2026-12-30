@@ -11,7 +11,7 @@ import { useListQuery } from "@/hooks/use-list-query"
 
 import { CustomerFormSheet } from "./customer-form-sheet"
 import { customerColumns } from "./customer.columns"
-import { ADD_CUSTOMER_TEXT, CUSTOMER, MAX_SEARCH_LENGTH } from "./customer.const"
+import { ADD_CUSTOMER_TEXT, CUSTOMER, CUSTOMER_SORTS, MAX_SEARCH_LENGTH } from "./customer.const"
 import { getInitialFromSearch } from "./customer.phone"
 import { customerQueries } from "./customer.queries"
 import type { CustomerType } from "./customer.types"
@@ -24,6 +24,7 @@ export function CustomerTable() {
   const { values, setFilters, tableProps } = useListQuery({
     defaultValues,
     query: customerQueries.list,
+    sortKeys: CUSTOMER_SORTS,
     keepPrevious: true,
   })
   const [isAdding, setIsAdding] = useState(false)

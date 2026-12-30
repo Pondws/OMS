@@ -5,8 +5,9 @@ import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { hasPermission } from "../../permissions"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { findPage, inIdOrder, sortFirst } from "../../utils/sorting"
 import { nextDay } from "../../utils/thai-day"
-import { AdjustStock, GetInventory, GetMovements, LOW_STOCK_THRESHOLD } from "./inventory.schema"
+import { AdjustStock, GetInventory, GetMovements } from "./inventory.schema"
 import {
   inventoryDetailSelect,
   InventoryRow,
@@ -15,7 +16,9 @@ import {
   SkuLabelRow,
   skuLabelSelect,
 } from "./inventory.select"
+import { inventorySort, movementSort } from "./inventory.sort"
 import { changeStock, StockChange } from "./stock"
+import { LOW_STOCK_THRESHOLD } from "./stock-status"
 import { variantLabel } from "./variant-label"
 
 const stockStatusOf = (stock: number) =>
@@ -26,7 +29,10 @@ const coverUrl = (row: InventoryRow) => {
   return cover ? imageUrl(cover.path) : null
 }
 
-/** SKU ขายได้ก็ต่อเมื่อสินค้าเปิดขายด้วย เพราะปิดขายสินค้าไม่ได้เปลี่ยนสถานะของ SKU */
+/**
+ * SKU ขายได้ก็ต่อเมื่อสินค้าเปิดขายด้วย เพราะปิดขายสินค้าไม่ได้เปลี่ยนสถานะของ SKU
+ * inventory.sort.ts ใช้กฎเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่
+ */
 const saleStatusOf = (row: InventoryRow) =>
   row.product.status === "ACTIVE" ? row.status : row.product.status
 
@@ -61,6 +67,7 @@ const buildInventoryWhere = (q: GetInventory) => {
   }
 }
 
+/** inventory.sort.ts ใช้กฎเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
 const isSkuDeleted = (row: SkuLabelRow) => !!(row.deletedAt ?? row.product.deletedAt)
 
 type FromOrder = { note: string | null; order: { id: string; number: number } | null }
@@ -71,28 +78,72 @@ const hideOrder = <T extends FromOrder>(role: UserRole, movement: T): T =>
     ? { ...movement, note: null, order: null }
     : movement
 
-const buildMovementWhere = (q: GetMovements): Prisma.StockMovementWhereInput => ({
-  skuId: q.skuId,
-  reason: q.reason,
-  ...(q.startDate &&
-    q.endDate && {
-      createdAt: { gte: q.startDate, lt: nextDay(q.endDate) },
-    }),
-})
+/** เขียนเป็น SQL เพราะต้องเรียงตามชื่อแบบไทย และประวัติยาวเกินกว่าจะดึง id ทั้งหมดมาเรียงทีหลัง */
+const buildMovementWhere = (q: GetMovements) => {
+  const conditions = [Prisma.sql`TRUE`]
+  if (q.skuId) conditions.push(Prisma.sql`movement.sku_id = ${q.skuId}::uuid`)
+  if (q.reason) conditions.push(Prisma.sql`movement.reason = ${q.reason}::stock_movement_reason`)
+  if (q.startDate && q.endDate) {
+    conditions.push(
+      Prisma.sql`movement.created_at >= ${q.startDate} AND movement.created_at < ${nextDay(q.endDate)}`,
+    )
+  }
+  return Prisma.join(conditions, " AND ")
+}
+
+const findMovements = async (where: Prisma.Sql, query: GetMovements) => {
+  const { skip, take } = getPagination(query.page, query.limit)
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT movement.id
+    FROM stock_movement AS movement
+    JOIN product_sku ON product_sku.id = movement.sku_id
+    JOIN product ON product.id = product_sku.product_id
+    LEFT JOIN "user" AS creator ON creator.id = movement.created_by_id
+    WHERE ${where}
+    ORDER BY ${sortFirst(movementSort, query)} movement.created_at DESC, movement.id DESC
+    LIMIT ${take} OFFSET ${skip}
+  `
+  const ids = rows.map(({ id }) => id)
+  return inIdOrder(
+    ids,
+    await prisma.stockMovement.findMany({ where: { id: { in: ids } }, select: movementListSelect }),
+  )
+}
+
+const countMovements = async (where: Prisma.Sql) => {
+  const [{ total }] = await prisma.$queryRaw<{ total: number }[]>`
+    SELECT COUNT(*)::int AS total FROM stock_movement AS movement WHERE ${where}
+  `
+  return total
+}
+
+const DEFAULT_ORDER = [
+  { product: { createdAt: "desc" } },
+  // sku ไม่ซ้ำกัน ลำดับจึงแน่นอนทุกหน้า
+  { sku: "asc" },
+] satisfies Prisma.ProductSkuOrderByWithRelationInput[]
 
 export const inventoryService = {
   getAll: async (query: GetInventory) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildInventoryWhere(query)
 
     const [data, total] = await Promise.all([
-      prisma.productSku.findMany({
-        where,
-        select: inventorySelect,
-        // sku ไม่ซ้ำกัน ลำดับจึงแน่นอนทุกหน้า
-        orderBy: [{ product: { createdAt: "desc" } }, { sku: "asc" }],
-        skip,
-        take,
+      findPage({
+        query,
+        columns: inventorySort,
+        joins: Prisma.sql`
+          JOIN product_sku ON product_sku.id = matched.id
+          JOIN product ON product.id = product_sku.product_id
+        `,
+        findIds: () =>
+          prisma.productSku.findMany({ where, select: { id: true }, orderBy: DEFAULT_ORDER }),
+        findRows: (page) =>
+          prisma.productSku.findMany({
+            ...page,
+            where: { AND: [where, page.where] },
+            select: inventorySelect,
+            orderBy: DEFAULT_ORDER,
+          }),
       }),
 
       prisma.productSku.count({ where }),
@@ -104,18 +155,11 @@ export const inventoryService = {
     }
   },
   getMovements: async (role: UserRole, query: GetMovements) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildMovementWhere(query)
 
     const [movements, total, filteredSku] = await Promise.all([
-      prisma.stockMovement.findMany({
-        where,
-        select: movementListSelect,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip,
-        take,
-      }),
-      prisma.stockMovement.count({ where }),
+      findMovements(where, query),
+      countMovements(where),
       query.skuId
         ? prisma.productSku.findUnique({ where: { id: query.skuId }, select: skuLabelSelect })
         : null,

@@ -6,6 +6,7 @@ import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { inIdOrder, sortedPageIds } from "../../utils/sorting"
 import {
   CreateProductCategory,
   DeleteProductCategory,
@@ -13,6 +14,7 @@ import {
   MoveProductCategory,
   UpdateProductCategory,
 } from "./product-category.schema"
+import { productCategorySort } from "./product-category.sort"
 import {
   lockCategories,
   nextSortOrder,
@@ -64,6 +66,14 @@ const toListItem = (
   isFirst,
   isLast,
 })
+
+const SORT_SOURCE = {
+  columns: productCategorySort,
+  joins: Prisma.sql`
+    JOIN product_category AS category ON category.id = matched.id
+    LEFT JOIN product_category AS parent ON parent.id = category.parent_id
+  `,
+}
 
 const includesText = (text: string, search: string) =>
   text.toLowerCase().includes(search.toLowerCase())
@@ -121,8 +131,6 @@ export const productCategoryService = {
   getAll: async (query: GetProductCategory) => {
     const { page, limit, dateType, startDate, endDate, name, status } = query
 
-    const { skip, take } = getPagination(page, limit)
-
     const where = {
       ...(name && {
         name: {
@@ -150,21 +158,20 @@ export const productCategoryService = {
       prisma.productCategory.findMany({ where, select: { id: true } }),
     ])
     const matchedIds = new Set(matches.map(({ id }) => id))
-    const matched = tree.filter(({ id }) => matchedIds.has(id))
-    const pageNodes = matched.slice(skip, skip + take)
+    const matched = tree.filter(({ id }) => matchedIds.has(id)).map(({ id }) => id)
 
+    const { skip, take } = getPagination(page, limit)
+    const ids = query.sortBy
+      ? await sortedPageIds(matched, SORT_SOURCE, query)
+      : matched.slice(skip, skip + take)
     const rows = await prisma.productCategory.findMany({
-      where: { id: { in: pageNodes.map(({ id }) => id) } },
+      where: { id: { in: ids } },
       ...listArgs,
     })
-    const rowOf = new Map(rows.map((row) => [row.id, row]))
+    const nodeOf = new Map(tree.map((node) => [node.id, node]))
 
     return {
-      // แถวที่เพิ่งถูกลบระหว่างอ่านจะหาไม่เจอ
-      data: pageNodes.flatMap((node) => {
-        const row = rowOf.get(node.id)
-        return row ? [toListItem(row, node)] : []
-      }),
+      data: inIdOrder(ids, rows).map((row) => toListItem(row, nodeOf.get(row.id)!)),
       meta: getPaginationMeta(page, limit, matched.length),
     }
   },

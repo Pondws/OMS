@@ -2,8 +2,10 @@ import { z } from "zod"
 
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
 import { slugSchema } from "../../shared/schemas/slug"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { imagePathSchema } from "../upload-image/upload-image.schema"
+import { productCategorySort } from "./product-category.sort"
 
 // ไม่ส่งคือใช้รูปเดิม ส่วน null คือเอารูปออก
 const categoryImagePathSchema = imagePathSchema("product-categories").nullable().optional()
@@ -33,6 +35,7 @@ export const productCategorySchema = {
     .extend({
       name: textSchema().optional(),
       status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+      ...sortQuery(productCategorySort),
     })
     .superRefine(checkDateRange),
 }

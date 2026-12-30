@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api-client"
 import type { MoveDirection } from "@/types/move-direction-type"
-import { ListResponse, PaginationType } from "@/types/pagination-type"
+import { ListResponse } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
 import type { Status } from "@/types/status-type"
 
@@ -12,7 +12,7 @@ type ItemResponse = { data: ProductCategoryType.ProductCategory }
 type OptionsResponse = { data: { value: string; label: string }[] }
 
 export const productCategoryApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (params?: ProductCategoryType.ListParams) => {
     const res = await apiClient.get<ListResponse<ProductCategoryType.ListItem>>(
       PREFIX_PRODUCT_CATEGORY,
       { params },

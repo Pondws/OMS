@@ -1,3 +1,6 @@
+import type { SortParams } from "@/lib/list-sort"
+
+import type { PAYMENT_SORTS } from "./payment.const"
 import type {
   OrderMoneyResponse,
   PAYMENT_KINDS,
@@ -32,7 +35,7 @@ export namespace PaymentType {
     endDate: string
   }
 
-  export interface ListParams extends Partial<Filters> {
+  export interface ListParams extends Partial<Filters>, SortParams<(typeof PAYMENT_SORTS)[number]> {
     page?: number
     limit?: number
   }

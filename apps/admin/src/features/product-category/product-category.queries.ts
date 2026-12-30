@@ -12,7 +12,6 @@ import { PRODUCT } from "@/features/product/product.const"
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
 import { uploadImageApi } from "@/lib/upload-image-api"
 import type { MoveDirection } from "@/types/move-direction-type"
-import type { PaginationType } from "@/types/pagination-type"
 import type { Status } from "@/types/status-type"
 
 import { productCategoryApi } from "./product-category.api"
@@ -22,7 +21,7 @@ import type { ProductCategoryFormValues } from "./product-category.schema"
 import type { ProductCategoryType } from "./product-category.types"
 
 export const productCategoryQueries = {
-  list: (params: PaginationType) =>
+  list: (params: ProductCategoryType.ListParams) =>
     queryOptions({
       queryKey: PRODUCT_CATEGORY.queryKey.list(params),
       queryFn: () => productCategoryApi.getAll(params),

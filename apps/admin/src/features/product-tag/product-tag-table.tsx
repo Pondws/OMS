@@ -11,7 +11,7 @@ import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 
 import { productTagColumns } from "./product-tag.columns"
-import { PRODUCT_TAG } from "./product-tag.const"
+import { PRODUCT_TAG, PRODUCT_TAG_SORTS } from "./product-tag.const"
 import {
   productTagQueries,
   useDeleteProductTag,
@@ -20,11 +20,14 @@ import {
 
 const defaultValues = { page: 1, limit: 10 }
 
+// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function ProductTagTable() {
   const router = useRouter()
   const { tableProps } = useListQuery({
     defaultValues,
     query: productTagQueries.list,
+    sortKeys: PRODUCT_TAG_SORTS,
+    keepPrevious: true,
   })
 
   const { actions, dialogProps, containerRef } = useRowActions({
@@ -47,6 +50,7 @@ export function ProductTagTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        getRowId={(row) => row.id}
         emptyTitle={`ยังไม่มี${PRODUCT_TAG.name}`}
         emptyAction={<CreateButton config={PRODUCT_TAG} inEmptyState />}
         onRowClick={(row) => router.push(PRODUCT_TAG.path.edit(row.id))}

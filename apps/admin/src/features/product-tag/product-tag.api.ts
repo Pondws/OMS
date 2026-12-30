@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api-client"
-import { ListResponse, PaginationType } from "@/types/pagination-type"
+import { ListResponse } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
 import type { Status } from "@/types/status-type"
 
@@ -11,7 +11,7 @@ type ItemResponse = { data: ProductTagType.ProductTag }
 type OptionsResponse = { data: { value: string; label: string }[] }
 
 export const productTagApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (params?: ProductTagType.ListParams) => {
     const res = await apiClient.get<ListResponse<ProductTagType.ListItem>>(PREFIX_PRODUCT_TAG, {
       params,
     })

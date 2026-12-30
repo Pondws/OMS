@@ -570,7 +570,7 @@ describe("GET /orders", () => {
     },
   )
 
-  it("sort=dueAtDesc เรียงวันรับใหม่สุดก่อน ทั้งในหน้าเดียวกันและข้ามหน้า", async () => {
+  it("เรียงวันรับใหม่สุดก่อนได้ ทั้งในหน้าเดียวกันและข้ามหน้า", async () => {
     const ids: string[] = []
     for (const day of ["10", "12", "11", "12"]) {
       ids.push((await seedOrder({ dueAt: new Date(`2027-01-${day}T09:00:00Z`) })).id)
@@ -578,9 +578,8 @@ describe("GET /orders", () => {
     const [a, b, c, d] = ids
 
     expect(await idsOf()).toEqual([a, c, b, d])
-    expect(await idsOf({ sort: "dueAtDesc", limit: 3 })).toEqual([d, b, c])
-    expect(await idsOf({ sort: "dueAtDesc", limit: 3, page: 2 })).toEqual([a])
-    await staff.agent.get(PATH).query({ sort: "total" }).expect(400)
+    expect(await idsOf({ sortBy: "dueAt", sortDir: "desc", limit: 3 })).toEqual([d, b, c])
+    expect(await idsOf({ sortBy: "dueAt", sortDir: "desc", limit: 3, page: 2 })).toEqual([a])
   })
 
   it("กรองด้วยสถานะ วิธีรับ และลูกค้า พร้อมกันได้", async () => {

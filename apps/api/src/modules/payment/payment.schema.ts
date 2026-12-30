@@ -3,9 +3,11 @@ import { z } from "zod"
 import { PaymentKind, PaymentMethod } from "../../../generated/prisma/client"
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
 import { positiveMoneySchema } from "../../shared/schemas/money"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { thaiDaySchema } from "../../shared/schemas/thai-day"
 import { orderFilePathSchema } from "../order-files/order-files.schema"
+import { paymentSort } from "./payment.sort"
 
 const MAX_REASON = 200
 
@@ -36,6 +38,7 @@ export const paymentSchema = {
       /** วันที่บันทึกรายการ */
       startDate: thaiDaySchema.optional(),
       endDate: thaiDaySchema.optional(),
+      ...sortQuery(paymentSort),
     })
     .superRefine(checkDateRange),
   receive: z.discriminatedUnion("method", [

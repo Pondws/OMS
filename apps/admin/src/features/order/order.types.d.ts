@@ -1,5 +1,7 @@
 import type { PaymentType } from "@/features/payment"
+import type { SortParams } from "@/lib/list-sort"
 
+import type { ORDER_SORTS } from "./order.const"
 import type {
   DetailResponse,
   ListItemResponse,
@@ -109,10 +111,11 @@ export namespace OrderType {
     endDate: string
   }
 
-  export interface ListParams extends Partial<Filters> {
+  export type SortKey = (typeof ORDER_SORTS)[number]
+
+  export interface ListParams extends Partial<Filters>, SortParams<SortKey> {
     page?: number
     limit?: number
     customerId?: string
-    sort?: "dueAt" | "dueAtDesc"
   }
 }

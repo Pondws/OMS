@@ -31,11 +31,23 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { getNextSort, type Sort } from "@/lib/list-sort"
 import { cn } from "@/lib/utils"
 
 import { features, type DataTableFeatures } from "./data-table-features"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
+import { SortButton } from "./sort-button"
+
+export type DataTableSort = {
+  /** id ของคอลัมน์ที่กดหัวเพื่อเรียงได้ ใช้เป็น `sortBy` ของ API */
+  keys: readonly string[]
+  /** ไม่มี = ลำดับเริ่มต้น */
+  value: Sort | undefined
+  onChange: (sort: Sort | undefined) => void
+}
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const
 
 const DEFAULT_LIMIT_OPTIONS = [10, 20, 50, 100]
 const MAX_SKELETON_ROWS = 10
@@ -71,6 +83,8 @@ interface DataTableProps<TData extends RowData> {
   onPageChange: (page: number, limit: number) => void
   onLimitChange: (limit: number) => void
   onRowClick?: (row: TData) => void
+  /** API เป็นคนเรียง ตารางแสดงแถวตามลำดับที่ได้มา */
+  sort?: DataTableSort
   /** ใส่เมื่อแถวสลับที่ได้ เพื่อให้เมนูที่เปิดอยู่ตามแถวไป ไม่ใช่ค้างที่ตำแหน่งเดิม */
   getRowId?: (row: TData) => string
 
@@ -109,10 +123,11 @@ export function DataTable<TData extends RowData>({
   emptyDescription,
   emptyAction,
   onRowClick,
+  sort,
   getRowId,
 }: DataTableProps<TData>) {
   const isMobile = useIsMobile()
-  const table = useTable({ features, data, columns, getRowId })
+  const table = useTable({ features, data, columns, getRowId, manualSorting: true })
 
   const rows = table.getRowModel().rows
   const columnCount = table.getVisibleLeafColumns().length || columns.length
@@ -151,11 +166,34 @@ export function DataTable<TData extends RowData>({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className={header.column.columnDef.meta?.className}>
-                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                  </TableHead>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const { id, columnDef } = header.column
+                  const isSortable = sort?.keys.includes(id)
+                  const direction = sort?.value?.sortBy === id ? sort.value.sortDir : undefined
+                  const label = header.isPlaceholder ? null : <table.FlexRender header={header} />
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={columnDef.meta?.className}
+                      aria-sort={
+                        isSortable ? (direction ? ARIA_SORT[direction] : "none") : undefined
+                      }
+                    >
+                      {isSortable ? (
+                        <SortButton
+                          direction={direction}
+                          isRightAligned={!!columnDef.meta?.isRightAligned}
+                          onClick={() => sort?.onChange(getNextSort(sort.value, id))}
+                        >
+                          {label}
+                        </SortButton>
+                      ) : (
+                        label
+                      )}
+                    </TableHead>
+                  )
+                })}
               </TableRow>
             ))}
           </TableHeader>

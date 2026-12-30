@@ -11,6 +11,7 @@ import omitBy from "lodash/omitBy"
 import { useTableQuery } from "@/hooks/use-table-query"
 import { Helper } from "@/lib/helper-function"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
+import { parseSort, type Sort, type SortParams } from "@/lib/list-sort"
 import { isShowingOldData } from "@/lib/old-data"
 import { parseListParams } from "@/lib/parse-list-params"
 import { ListResponse } from "@/types/pagination-type"
@@ -21,10 +22,15 @@ type Options<
   TResponse extends ListResponse<unknown>,
   TParams extends BaseParams,
   TKey extends QueryKey,
+  TSort extends string,
 > = {
   defaultValues: TParams
   /** `list` ของ `<module>.queries.ts` */
-  query: (params: Partial<TParams>) => UseQueryOptions<TResponse, Error, TResponse, TKey>
+  query: (
+    params: Partial<TParams> & SortParams<TSort>,
+  ) => UseQueryOptions<TResponse, Error, TResponse, TKey>
+  /** คอลัมน์ที่เรียงได้ ต้องตรงกับ `sortBy` ของ API และ id ของคอลัมน์ */
+  sortKeys?: readonly TSort[]
   /** แสดงแถวเดิมไว้ระหว่างโหลดหน้าใหม่ ใช้ได้เมื่อตารางไม่ได้ห่อด้วย `memo` */
   keepPrevious?: boolean
   /** ปรับค่าจาก URL ก่อนใช้ เช่น ตัดตัวกรองที่ API ไม่รู้จัก */
@@ -39,16 +45,21 @@ export function useListQuery<
   TResponse extends ListResponse<unknown>,
   TParams extends BaseParams,
   TKey extends QueryKey,
+  TSort extends string = never,
 >({
   defaultValues,
   query,
+  sortKeys = [],
   keepPrevious = false,
   normalize = (values) => values,
-}: Options<TResponse, TParams, TKey>) {
+}: Options<TResponse, TParams, TKey, TSort>) {
   const { queryValues, updateQuery } = useTableQuery()
+  const { sortBy, sortDir, ...filterValues } = queryValues
 
-  const values = normalize(parseListParams(defaultValues, queryValues))
-  const params = omitBy(values, Helper.omitEmptyField) as Partial<TParams>
+  // แยกจากตัวกรอง เพราะการเรียงไม่ได้ซ่อนรายการ ล้างตัวกรองแล้วจึงยังเรียงแบบเดิม
+  const sort = parseSort(sortKeys, { sortBy, sortDir })
+  const values = normalize(parseListParams(defaultValues, filterValues))
+  const params = { ...(omitBy(values, Helper.omitEmptyField) as Partial<TParams>), ...sort }
 
   const result = useQuery({
     ...query(params),
@@ -60,6 +71,9 @@ export function useListQuery<
   /** เปลี่ยนตัวกรองแล้วกลับไปหน้าแรกเสมอ */
   const setFilters = (filters: Partial<Omit<TParams, "page" | "limit">>) =>
     updateQuery({ ...filters, page: 1 })
+
+  const changeSort = (next: Sort | undefined) =>
+    updateQuery({ sortBy: next?.sortBy, sortDir: next?.sortDir, page: 1 })
 
   const changePage = (page: number, limit: number) => updateQuery({ page, limit })
 
@@ -85,6 +99,7 @@ export function useListQuery<
       totalPages: data?.meta?.totalPages ?? 0,
       onPageChange: changePage,
       onLimitChange: (limit: number) => changePage(1, limit),
+      sort: { keys: sortKeys, value: sort, onChange: changeSort },
     },
   }
 }

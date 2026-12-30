@@ -1,8 +1,12 @@
+import type { SortParams } from "@/lib/list-sort"
+import type { PaginationType } from "@/types/pagination-type"
 import { Status } from "@/types/status-type"
 
 import type { TagColor } from "./product-tag.colors"
+import type { PRODUCT_TAG_SORTS } from "./product-tag.const"
 
 export namespace ProductTagType {
+  export type ListParams = PaginationType & SortParams<(typeof PRODUCT_TAG_SORTS)[number]>
   export interface ProductTagForm {
     name: string
     status: Status

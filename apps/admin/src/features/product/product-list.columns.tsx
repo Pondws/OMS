@@ -29,6 +29,7 @@ export const productListColumns = (actions: RowActions) =>
       ),
     }),
     columnHelper.accessor("category.name", {
+      id: "category",
       header: "หมวดหมู่",
       cell: (info) => (
         <div className="max-w-32 truncate xl:max-w-48" title={info.getValue()}>

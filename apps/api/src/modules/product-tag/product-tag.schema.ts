@@ -1,7 +1,9 @@
 import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { multilineTextSchema, requiredTextSchema } from "../../shared/schemas/text"
+import { productTagSort } from "./product-tag.sort"
 
 // ต้องตรงกับ product-tag.colors.ts ของ admin
 const color = z.enum([
@@ -37,7 +39,7 @@ export const productTagSchema = {
   }),
   /** detach = ยอมให้แท็กหลุดจากสินค้าที่ใช้อยู่ */
   delete: z.strictObject({ detach: z.stringbool().default(false) }),
-  get: listQuerySchema.pick({ page: true, limit: true }),
+  get: listQuerySchema.pick({ page: true, limit: true }).extend(sortQuery(productTagSort)),
 }
 
 export type CreateProductTag = z.infer<typeof productTagSchema.create>

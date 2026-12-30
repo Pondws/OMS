@@ -16,7 +16,7 @@ import { CheckSlipSheet } from "./check-slip-sheet"
 import { PaymentFilters } from "./payment-filters"
 import { PaymentTotals } from "./payment-totals"
 import { paymentColumns } from "./payment.columns"
-import { PAYMENT, VIEW_TEXT } from "./payment.const"
+import { PAYMENT, PAYMENT_SORTS, VIEW_TEXT } from "./payment.const"
 import { clearableFilters, defaultPaymentFilters, normalizePaymentFilters } from "./payment.filters"
 import { paymentQueries } from "./payment.queries"
 import type { PaymentType } from "./payment.types"
@@ -28,6 +28,7 @@ export function PaymentTable() {
   const { values, setFilters, response, isPlaceholderData, isOldData, tableProps } = useListQuery({
     defaultValues: defaultPaymentFilters,
     query: paymentQueries.list,
+    sortKeys: PAYMENT_SORTS,
     normalize: normalizePaymentFilters,
     keepPrevious: true,
   })
@@ -82,7 +83,7 @@ export function PaymentTable() {
               <OldDataNotice
                 description={
                   isPlaceholderData
-                    ? "รายการด้านล่างยังเป็นของหน้าหรือตัวกรองก่อนหน้า"
+                    ? "รายการด้านล่างยังเป็นของหน้า ตัวกรอง หรือการเรียงก่อนหน้า"
                     : "รายการและยอดเงินด้านล่างอาจไม่ใช่ล่าสุด"
                 }
                 isLoading={tableProps.isLoading}
@@ -92,7 +93,7 @@ export function PaymentTable() {
             {isPendingView ? (
               // ยอดรับและยอดคืนของแท็บนี้เป็น 0 เสมอ
               <p className="text-sm text-muted-foreground-strong">
-                เรียงจากสลิปที่รอนานสุด ยอดเหล่านี้ยังไม่นับเป็นเงินที่รับจนกว่าจะตรวจผ่าน
+                ค่าเริ่มต้นเรียงจากสลิปที่รอนานสุด ยอดเหล่านี้ยังไม่นับเป็นเงินที่รับจนกว่าจะตรวจผ่าน
               </p>
             ) : (
               <PaymentTotals

@@ -1,7 +1,8 @@
-import type { Prisma, UserRole } from "../../../generated/prisma/client"
+import { Prisma, type PaymentKind, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { inIdOrder, sortFirst } from "../../utils/sorting"
 import { nextDay } from "../../utils/thai-day"
 import { moneySummary } from "../order/order.money"
 import { toImage } from "../order/order.response"
@@ -10,53 +11,79 @@ import { PAYMENT_NOT_FOUND } from "./change-payment"
 import { ledgerSelect } from "./order-ledger"
 import { canCheck, COUNTED_STATUS, paymentActions } from "./payment.rules"
 import type { GetPayments } from "./payment.schema"
+import { paymentSort } from "./payment.sort"
 
-const WAITING = { status: "PENDING" } satisfies Prisma.PaymentWhereInput
+const WAITING = Prisma.sql`payment.status = 'PENDING'`
 
-const buildWhere = ({ view, kind, method, startDate, endDate }: GetPayments) =>
-  ({
-    ...(view === "pending" && WAITING),
-    kind,
-    method,
-    ...(startDate && endDate && { createdAt: { gte: startDate, lt: nextDay(endDate) } }),
-  }) satisfies Prisma.PaymentWhereInput
+/** เขียนเป็น SQL เพราะต้องเรียงตามชื่อแบบไทย และรายการยาวเกินกว่าจะดึง id ทั้งหมดมาเรียงทีหลัง */
+const buildWhere = ({ view, kind, method, startDate, endDate }: GetPayments) => {
+  const conditions = [view === "pending" ? WAITING : Prisma.sql`TRUE`]
+  if (kind) conditions.push(Prisma.sql`payment.kind = ${kind}::payment_kind`)
+  if (method) conditions.push(Prisma.sql`payment.method = ${method}::payment_method`)
+  if (startDate && endDate) {
+    conditions.push(
+      Prisma.sql`payment.created_at >= ${startDate} AND payment.created_at < ${nextDay(endDate)}`,
+    )
+  }
+  return Prisma.join(conditions, " AND ")
+}
 
-const getTotals = async (where: Prisma.PaymentWhereInput) => {
-  const sums = await prisma.payment.groupBy({
-    by: ["kind"],
-    // อยู่ใน AND เพราะตัวกรองอาจมีสถานะของตัวเอง
-    where: { AND: [where, { status: COUNTED_STATUS }] },
-    _sum: { amount: true },
-  })
-  const sumOf = (kind: (typeof sums)[number]["kind"]) =>
-    sums.find((row) => row.kind === kind)?._sum.amount?.toFixed(2) ?? "0.00"
+const count = async (where: Prisma.Sql) => {
+  const [{ total }] = await prisma.$queryRaw<{ total: number }[]>`
+    SELECT COUNT(*)::int AS total FROM payment WHERE ${where}
+  `
+  return total
+}
+
+const getTotals = async (where: Prisma.Sql) => {
+  const sums = await prisma.$queryRaw<{ kind: PaymentKind; amount: Prisma.Decimal }[]>`
+    SELECT kind, SUM(amount) AS amount FROM payment
+    WHERE ${where} AND payment.status = ${COUNTED_STATUS}::payment_status
+    GROUP BY kind
+  `
+  const sumOf = (kind: PaymentKind) =>
+    sums.find((row) => row.kind === kind)?.amount.toFixed(2) ?? "0.00"
   return { received: sumOf("RECEIPT"), refunded: sumOf("REFUND") }
+}
+
+const findPayments = async (where: Prisma.Sql, query: GetPayments) => {
+  const { skip, take } = getPagination(query.page, query.limit)
+  const defaultOrder =
+    query.view === "pending"
+      ? // สลิปที่รอนานสุดต้องได้ตรวจก่อน
+        Prisma.sql`payment.created_at, payment.id`
+      : Prisma.sql`payment.created_at DESC, payment.id DESC`
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT payment.id
+    FROM payment
+    JOIN "order" ON "order".id = payment.order_id
+    WHERE ${where}
+    ORDER BY ${sortFirst(paymentSort, query)} ${defaultOrder}
+    LIMIT ${take} OFFSET ${skip}
+  `
+  const ids = rows.map(({ id }) => id)
+  const payments = await prisma.payment.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      kind: true,
+      method: true,
+      status: true,
+      amount: true,
+      createdAt: true,
+      order: { select: { id: true, number: true, customerName: true } },
+    },
+  })
+  return inIdOrder(ids, payments)
 }
 
 export const paymentService = {
   getAll: async (role: UserRole, query: GetPayments) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildWhere(query)
-    // สลิปที่รอนานสุดต้องได้ตรวจก่อน
-    const direction = query.view === "pending" ? "asc" : "desc"
 
     const [payments, total, totals] = await Promise.all([
-      prisma.payment.findMany({
-        where,
-        select: {
-          id: true,
-          kind: true,
-          method: true,
-          status: true,
-          amount: true,
-          createdAt: true,
-          order: { select: { id: true, number: true, customerName: true } },
-        },
-        orderBy: [{ createdAt: direction }, { id: direction }],
-        skip,
-        take,
-      }),
-      prisma.payment.count({ where }),
+      findPayments(where, query),
+      count(where),
       getTotals(where),
     ])
 
@@ -70,7 +97,7 @@ export const paymentService = {
       totals,
     }
   },
-  getCounts: async () => ({ pending: await prisma.payment.count({ where: WAITING }) }),
+  getCounts: async () => ({ pending: await count(WAITING) }),
   /** เฉพาะที่ใช้ตรวจสลิป รายละเอียดอื่นดูที่ออเดอร์ */
   getById: async (role: UserRole, id: string) => {
     const payment = await prisma.payment.findUnique({

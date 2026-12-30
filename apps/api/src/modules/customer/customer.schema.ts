@@ -1,7 +1,9 @@
 import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
+import { customerSort } from "./customer.sort"
 
 /** เบอร์ที่คัดลอกมาอาจใช้ขีดแบบอื่น เช่น – จึงตัดทุกแบบ */
 export const stripPhone = (value: string) => value.replace(/[\s\p{Pd}]/gu, "")
@@ -33,7 +35,7 @@ const createCustomerSchema = z.strictObject({
 export const customerSchema = {
   get: listQuerySchema
     .pick({ page: true, limit: true })
-    .extend({ search: textSchema().max(200).optional() }),
+    .extend({ search: textSchema().max(200).optional(), ...sortQuery(customerSort) }),
   create: createCustomerSchema,
   update: createCustomerSchema.extend({
     updatedAt: z.iso.datetime().transform((value) => new Date(value)),
