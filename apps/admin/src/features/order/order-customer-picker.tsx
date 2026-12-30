@@ -1,13 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { UserPlus } from "lucide-react"
 
+import { Autocomplete } from "@/components/shared/autocomplete"
 import { ErrorState } from "@/components/shared/error-state"
 import { FieldMessage } from "@/components/shared/field-message"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
-import { SearchInput } from "@/components/shared/search-input"
 import { Button } from "@/components/ui/button"
 import {
   ADD_CUSTOMER_TEXT,
@@ -30,60 +30,53 @@ type SearchProps = {
 }
 
 function CustomerSearch({ onSelect }: SearchProps) {
+  const queryClient = useQueryClient()
   const canAdd = useCan(CUSTOMER.feature, "edit")
-  const [search, setSearch] = useState("")
+  const [text, setText] = useState("")
   const [isAdding, setIsAdding] = useState(false)
-  const isSearching = search.length >= MIN_SEARCH_LENGTH
-  const { data, isError, refetch } = useQuery({
-    ...customerQueries.list({ search, page: 1, limit: RESULT_LIMIT }),
-    enabled: isSearching,
-    placeholderData: keepPreviousData,
-  })
+  const search = text.trim()
+
+  const loadCustomers = async (text: string) => {
+    const { data, meta } = await queryClient.fetchQuery({
+      ...customerQueries.list({ search: text.trim(), page: 1, limit: RESULT_LIMIT }),
+      // Autocomplete ลองใหม่ให้อยู่แล้ว
+      retry: false,
+    })
+    return {
+      options: data.map((customer) => ({
+        value: customer.id,
+        label: customer.name,
+        description: formatPhone(customer.phone),
+      })),
+      note:
+        meta.total > data.length
+          ? `แสดง ${data.length} จาก ${meta.total.toLocaleString()} คน พิมพ์เพิ่มเพื่อให้แคบลง`
+          : undefined,
+    }
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        <SearchInput
-          className="flex-1"
-          label="ค้นหาชื่อ เบอร์โทร หรืออีเมล"
+    <div className="flex gap-2">
+      <div className="min-w-0 flex-1">
+        <Autocomplete
+          clearOnSelect
+          showRetry
+          ariaLabel="ค้นหาชื่อ เบอร์โทร หรืออีเมล"
+          placeholder="ค้นหาชื่อ เบอร์โทร หรืออีเมล"
           maxLength={MAX_SEARCH_LENGTH}
-          value={search}
-          onChange={setSearch}
+          minSearchLength={MIN_SEARCH_LENGTH}
+          options={loadCustomers}
+          emptyText={
+            canAdd ? `ไม่พบ "${search}" กด${ADD_CUSTOMER_TEXT}เพื่อใช้คำที่ค้นได้เลย` : `ไม่พบ "${search}"`
+          }
+          onSearchChange={setText}
+          onChange={({ value }) => onSelect(value)}
         />
-        <Button variant="outline" disabled={!canAdd} onClick={() => setIsAdding(true)}>
-          <UserPlus />
-          {ADD_CUSTOMER_TEXT}
-        </Button>
       </div>
-
-      {isSearching && isError && <ErrorState onRetry={refetch} />}
-      {isSearching && !isError && data && (
-        <>
-          <p role="status" className="text-sm text-muted-foreground">
-            {data.data.length === 0
-              ? `ไม่พบ "${search}" กด${ADD_CUSTOMER_TEXT}เพื่อใช้คำที่ค้นได้เลย`
-              : data.meta.total > data.data.length
-                ? `แสดง ${data.data.length} จาก ${data.meta.total.toLocaleString()} คน พิมพ์เพิ่มเพื่อให้แคบลง`
-                : `พบ ${data.meta.total.toLocaleString()} คน`}
-          </p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {data.data.map((customer) => (
-              <li key={customer.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(customer.id)}
-                  className="w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm wrap-anywhere hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="block font-medium">{customer.name}</span>
-                  <span className="text-muted-foreground-strong tabular-nums">
-                    {formatPhone(customer.phone)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <Button variant="outline" disabled={!canAdd} onClick={() => setIsAdding(true)}>
+        <UserPlus />
+        {ADD_CUSTOMER_TEXT}
+      </Button>
 
       <CustomerFormSheet
         open={isAdding}

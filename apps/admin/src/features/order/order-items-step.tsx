@@ -105,6 +105,7 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
         {...register("instructions")}
         label="คำขอพิเศษ (ไม่บังคับ)"
         rows={2}
+        maxLength={300}
         placeholder="เช่น ใส่เทียน 5 เล่ม"
         error={errors.instructions?.message}
       />

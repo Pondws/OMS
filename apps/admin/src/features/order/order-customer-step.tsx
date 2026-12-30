@@ -53,6 +53,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
             {...register("walkInName")}
             label="ชื่อ (ไม่บังคับ)"
             autoComplete="off"
+            maxLength={200}
             error={!!errors.walkInName}
             helperText={errors.walkInName?.message}
           />
@@ -79,6 +80,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
         {...register("allergyNote")}
         label="แพ้อาหารที่แจ้งในออเดอร์นี้ (ไม่บังคับ)"
         rows={2}
+        maxLength={500}
         placeholder="เช่น คนรับเค้กแพ้ถั่วลิสง"
         error={errors.allergyNote?.message}
       />
