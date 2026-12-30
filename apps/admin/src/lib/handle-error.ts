@@ -3,6 +3,7 @@ import axios, { AxiosError } from "axios"
 const AUTH_ERROR_MESSAGE: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
   INVALID_EMAIL: "รูปแบบอีเมลไม่ถูกต้อง",
+  ACCOUNT_DISABLED: "บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อแอดมิน",
 }
 
 const getAuthErrorMessage = (error: unknown) => {

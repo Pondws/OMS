@@ -22,6 +22,14 @@ describe("handleError", () => {
       "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
     )
   })
+
+  it("ล็อกอินด้วยบัญชีที่ปิดแล้ว: บอกเหตุผลและทางออก", () => {
+    const error = Object.assign(new Error("Forbidden"), {
+      status: 403,
+      error: { code: "ACCOUNT_DISABLED", message: "บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อแอดมิน" },
+    })
+    expect(handleError(error)).toBe("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อแอดมิน")
+  })
 })
 
 describe("getFieldError", () => {

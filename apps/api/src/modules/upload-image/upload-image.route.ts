@@ -9,7 +9,7 @@ export const uploadImageRouter = Router()
 
 // multer ต้องมาก่อน เพราะเป็นตัวอ่าน body ของ multipart
 uploadImageRouter.post(
-  "/upload-image",
+  "/",
   uploadImageMiddleware,
   validate({ body: uploadImageSchema.body }),
   uploadImageController,

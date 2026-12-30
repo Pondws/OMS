@@ -8,19 +8,15 @@ beforeEach(async () => {
   await prisma.user.deleteMany()
 })
 
-const createUser = async () => {
-  const { agent, userId } = await login()
-  const { email } = await prisma.user.findUniqueOrThrow({ where: { id: userId } })
-  return { agent, userId, email }
-}
+const createUser = () => login("STAFF")
 
 const roleOf = async (id: string) => (await prisma.user.findUniqueOrThrow({ where: { id } })).role
 
 describe("role และสถานะบัญชี", () => {
   it("บัญชีที่ไม่ระบุ role เป็นพนักงานที่เปิดใช้งาน", async () => {
-    const { userId } = await createUser()
+    const user = await prisma.user.create({ data: { email: "new@example.com", name: "คนใหม่" } })
 
-    expect(await prisma.user.findUnique({ where: { id: userId } })).toMatchObject({
+    expect(user).toMatchObject({
       role: "STAFF",
       status: "ACTIVE",
     })

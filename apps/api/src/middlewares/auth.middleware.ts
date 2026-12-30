@@ -13,10 +13,8 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
       return res.status(401).json({ message: "Unauthorized" })
     }
 
-    req.user = {
-      id: session.user.id,
-      email: session.user.email,
-    }
+    const { id, name, email, role } = session.user
+    req.user = { id, name, email, role }
 
     next()
   } catch (error) {
