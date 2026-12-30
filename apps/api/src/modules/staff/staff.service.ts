@@ -3,10 +3,12 @@ import { prisma } from "../../lib/prisma"
 import { ROLE_PERMISSIONS } from "../../permissions"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { containsInsensitive } from "../../utils/contains-insensitive"
-import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { getPaginationMeta } from "../../utils/pagination"
+import { findPage } from "../../utils/sorting"
 import { changeAccount } from "./change-account"
 import { GetStaff, UpdateRole } from "./staff.schema"
 import { staffSelect } from "./staff.select"
+import { staffSort } from "./staff.sort"
 
 const buildStaffWhere = (viewerId: string, q: GetStaff): Prisma.UserWhereInput => ({
   id: { not: viewerId },
@@ -17,19 +19,30 @@ const buildStaffWhere = (viewerId: string, q: GetStaff): Prisma.UserWhereInput =
   }),
 })
 
+const DEFAULT_ORDER = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Prisma.UserOrderByWithRelationInput[]
+
 export const staffService = {
   /** ไม่รวมบัญชีของคนที่ดูอยู่ */
   getAll: async (viewerId: string, query: GetStaff) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildStaffWhere(viewerId, query)
 
     const [users, total, activeAdmins] = await Promise.all([
-      prisma.user.findMany({
-        where,
-        select: staffSelect,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip,
-        take,
+      findPage({
+        query,
+        columns: staffSort,
+        joins: Prisma.sql`JOIN "user" ON "user".id = matched.id`,
+        findIds: () =>
+          prisma.user.findMany({ where, select: { id: true }, orderBy: DEFAULT_ORDER }),
+        findRows: (page) =>
+          prisma.user.findMany({
+            ...page,
+            where: { AND: [where, page.where] },
+            select: staffSelect,
+            orderBy: DEFAULT_ORDER,
+          }),
       }),
       prisma.user.count({ where }),
       // นับคนที่ดูอยู่ด้วย จึงใช้ where ของรายการไม่ได้ และแค่ 2 คนก็รู้แล้วว่าเหลือคนเดียวหรือไม่

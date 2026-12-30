@@ -73,6 +73,21 @@ describe("GET /staff", () => {
     expect(meta).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 })
   })
 
+  it("เรียงตามคอลัมน์ ค่าที่เท่ากันคงลำดับเริ่มต้น และยังไม่มีบัญชีของคนที่ดู", async () => {
+    await createUser({ name: "เกด", role: "KITCHEN", createdAt: new Date("2020-01-03") })
+    await createUser({ name: "ขวัญ", role: "MANAGER", createdAt: new Date("2020-01-02") })
+    await createUser({ name: "กานดา", role: "KITCHEN", createdAt: new Date("2020-01-01") })
+    const names = async (sortBy: string, sortDir = "asc") =>
+      (await list({ sortBy, sortDir })).data.map(({ name }: { name: string }) => name)
+
+    expect(await names("name")).toEqual(["กานดา", "เกด", "ขวัญ"])
+    expect(await names("name", "desc")).toEqual(["ขวัญ", "เกด", "กานดา"])
+    expect(await names("role")).toEqual(["ขวัญ", "เกด", "กานดา"])
+    expect(await names("role", "desc")).toEqual(["เกด", "กานดา", "ขวัญ"])
+    expect(await names("status")).toEqual(["เกด", "ขวัญ", "กานดา"])
+    expect(await names("createdAt")).toEqual(["กานดา", "ขวัญ", "เกด"])
+  })
+
   it.each([
     ["ชื่อ", { search: "กนก" }],
     ["อีเมลโดยไม่สนตัวพิมพ์", { search: "KANOK_K@" }],
@@ -90,12 +105,14 @@ describe("GET /staff", () => {
     expect(meta.total).toBe(1)
   })
 
-  it.each([{ role: "OWNER" }, { status: "PENDING" }, { search: "a".repeat(201) }])(
-    "ตัวกรองผิด %o ตอบ 400",
-    async (query) => {
-      await admin.agent.get("/api/v1/staff").query(query).expect(400)
-    },
-  )
+  it.each([
+    { sortBy: "email" },
+    { role: "OWNER" },
+    { status: "PENDING" },
+    { search: "a".repeat(201) },
+  ])("ตัวกรองผิด %o ตอบ 400", async (query) => {
+    await admin.agent.get("/api/v1/staff").query(query).expect(400)
+  })
 
   it("บอกแอดมินคนสุดท้ายโดยไม่นับคนที่ปิดบัญชี และไม่ขึ้นกับตัวกรอง", async () => {
     const other = await login("ADMIN")

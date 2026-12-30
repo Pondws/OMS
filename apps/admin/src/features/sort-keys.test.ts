@@ -15,6 +15,8 @@ import { productTagColumns } from "./product-tag/product-tag.columns"
 import { PRODUCT_TAG_SORTS } from "./product-tag/product-tag.const"
 import { productListColumns } from "./product/product-list.columns"
 import { PRODUCT_SORTS } from "./product/product.const"
+import { staffColumns } from "./staff/staff.columns"
+import { STAFF_SORTS } from "./staff/staff.const"
 import { variantAttributeColumns } from "./variant-attribute/variant-attribute.columns"
 import { VARIANT_ATTRIBUTE_SORTS } from "./variant-attribute/variant-attribute.const"
 
@@ -26,6 +28,13 @@ const actions = {
   onEdit: vi.fn(),
   onToggleStatus: vi.fn(),
   onDelete: vi.fn(),
+}
+
+const staffActions = {
+  getLockReason: vi.fn(),
+  onChangeRole: vi.fn(),
+  onClose: vi.fn(),
+  onReopen: vi.fn(),
 }
 
 const idsOf = (columns: readonly object[]) =>
@@ -45,6 +54,7 @@ it.each<[string, readonly object[], readonly string[]]>([
   ["ประวัติสต็อก", movementColumns, MOVEMENT_SORTS],
   ["ออเดอร์", orderColumns, ORDER_SORTS],
   ["รายการเงิน", paymentColumns(vi.fn()), PAYMENT_SORTS],
+  ["พนักงาน", staffColumns(staffActions), STAFF_SORTS],
 ])("%s ทุกคอลัมน์ที่เรียงได้มีอยู่ในตาราง", (_name, columns, keys) => {
   expect(idsOf(columns)).toEqual(expect.arrayContaining([...keys]))
 })
