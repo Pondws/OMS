@@ -24,7 +24,7 @@ export const MOVEMENT_REASON_TEXT: Record<InventoryType.MovementReason, string> 
   INITIAL: "สต็อกเริ่มต้น",
   RESTOCK: "รับเข้า",
   SALE: "ขาย",
-  RETURN: "ลูกค้าคืน",
+  RETURN: "คืนจากออเดอร์",
   DAMAGED: "เสียหาย / สูญหาย",
   COUNT_CORRECTION: "ปรับตามที่นับได้",
 }
