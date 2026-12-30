@@ -21,6 +21,15 @@ enum Status {
   @@map("status")
 }
 
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+  KITCHEN
+
+  @@map("user_role")
+}
+
 enum StockMovementReason {
   INITIAL // สต็อกเริ่มต้นตอนสร้าง SKU (ระบบบันทึกเอง)
   RESTOCK // รับเข้า
@@ -38,6 +47,8 @@ model User {
   email         String
   emailVerified Boolean   @default(false) @map("email_verified")
   image         String?
+  role          UserRole  @default(STAFF)
+  status        Status    @default(ACTIVE)
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   sessions      Session[]

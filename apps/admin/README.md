@@ -10,7 +10,7 @@
 4. เปิด API ใน `apps/api` ด้วย `npm run dev`
 5. รัน `npm run dev` ใน `apps/admin` แล้วเปิด http://localhost:3000
 
-สมัครบัญชีผ่านหน้าเว็บไม่ได้ ให้สร้างด้วย `npm run user:create` ใน `apps/api`
+สมัครบัญชีผ่านหน้าเว็บไม่ได้ ให้สร้างด้วย `npm run user:create` ใน `apps/api` และต้องระบุ `--role`
 
 ## คำสั่ง
 
