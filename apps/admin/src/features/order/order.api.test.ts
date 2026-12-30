@@ -15,6 +15,7 @@ const item = {
   createdAt: "2026-12-18T09:00:00.000Z",
   total: "1430.00",
   paymentStatus: "PARTIAL",
+  amountToReturn: "0.00",
   firstItem: { name: "เค้กวันเกิด", variantLabel: null, quantity: 1 },
   itemCount: 2,
 }
@@ -115,6 +116,7 @@ const counts = {
   pending: 1,
   dueToday: 0,
   outstanding: 1,
+  toReturn: 1,
   inProduction: 0,
   completed: 2,
 }
@@ -135,6 +137,7 @@ describe("orderApi", () => {
 
   it.each([
     ["ยอดรวมเป็นตัวเลข", { total: 1430 }],
+    ["ยอดที่ต้องคืนเป็นตัวเลข", { amountToReturn: 30 }],
     ["สถานะที่ไม่รู้จัก", { status: "DONE" }],
     ["สถานะเงินที่ไม่รู้จัก", { paymentStatus: "CONFIRMED" }],
   ])("รายการรูปแบบผิด (%s) เป็น error", async (_label, override) => {
@@ -148,6 +151,9 @@ describe("orderApi", () => {
     expect(get).toHaveBeenCalledWith("/orders/counts")
 
     respond({ data: { ...counts, completed: undefined } })
+    await expect(orderApi.getCounts()).rejects.toThrow()
+
+    respond({ data: { ...counts, toReturn: undefined } })
     await expect(orderApi.getCounts()).rejects.toThrow()
   })
 

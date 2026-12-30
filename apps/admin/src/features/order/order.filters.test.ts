@@ -55,6 +55,8 @@ describe("normalizeOrderFilters", () => {
     ["dueToday", { startDate: "2026-12-01", endDate: "2026-12-31" }],
     ["outstanding", { status: "CANCELLED" }],
     ["outstanding", { paymentStatus: "PAID" }],
+    ["toReturn", { paymentStatus: "UNPAID" }],
+    ["toReturn", { paymentStatus: "REFUNDED" }],
   ])("มุมมอง %s ตัดตัวกรองที่ซ้ำหรือขัดกัน %o", (view, filters) => {
     expect(fromUrl({ view, ...filters })).toEqual({ ...defaultOrderFilters, view })
   })
@@ -101,6 +103,8 @@ describe("ตัวเลือกของแต่ละมุมมอง", (
       "PARTIAL",
       "REFUNDED",
     ])
+    expect(valuesOf(getStatusOptions("toReturn"))).toHaveLength(7)
+    expect(valuesOf(getPaymentStatusOptions("toReturn"))).toEqual(["", "PARTIAL", "PAID"])
   })
 
   it("ต้องส่งวันนี้ไม่มีช่วงวัน", () => {

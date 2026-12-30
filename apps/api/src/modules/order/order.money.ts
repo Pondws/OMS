@@ -50,6 +50,7 @@ const depositRequiredOf = (total: Decimal) =>
     ? total.times(DEPOSIT_RATE).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
     : ZERO
 
+/** viewConditions ใน order.filter.ts ใช้สูตรเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
 export const moneySummary = ({ status, total, receivedAmount, refundedAmount }: MoneyFields) => {
   const netReceived = receivedAmount.minus(refundedAmount)
   // ออเดอร์ที่ยกเลิกไม่มีอะไรต้องจ่าย เงินที่รับไว้ทั้งหมดจึงเป็นยอดที่ต้องคืน
