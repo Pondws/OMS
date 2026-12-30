@@ -137,7 +137,7 @@ export function OrderStatusDialog({ open, order, to, onClose, getReturnFocus }: 
         initialFocus={isCancel ? cancelRef : undefined}
         finalFocus={() => getReturnFocus(isSuccess)}
       >
-        <form ref={ref} onSubmit={submit} className="grid gap-4" noValidate>
+        <form ref={ref} onSubmit={submit} className="grid gap-5" noValidate>
           <AlertDialogHeader>
             <AlertDialogTitle>
               {action} {formatOrderNumber(order.number)}

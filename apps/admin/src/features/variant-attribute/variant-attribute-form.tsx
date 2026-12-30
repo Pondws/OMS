@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useId } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowDown, ArrowLeft, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
+import { ArrowDown, ArrowUp, CirclePlus, Save, Trash } from "lucide-react"
 import {
   Controller,
   FormProvider,
@@ -15,6 +15,7 @@ import {
 } from "react-hook-form"
 import { toast } from "sonner"
 
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { ErrorState } from "@/components/shared/error-state"
@@ -380,10 +381,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         title={VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create")}
         actions={
           <>
-            <Button type="button" variant="outline" onClick={backToList}>
-              <ArrowLeft />
-              กลับ
-            </Button>
+            <BackButton onClick={backToList} />
             <Button
               type="submit"
               form={formId}

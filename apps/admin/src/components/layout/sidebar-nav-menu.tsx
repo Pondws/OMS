@@ -27,6 +27,25 @@ type Props = {
   activeUrl: string | undefined
 }
 
+/** กลุ่มที่เหลือเมนูเดียว ไม่ต้องกดเปิดก่อน */
+export function SingleMenuLink({ menu, activeUrl }: Props) {
+  const [item] = menu.items
+  const isActive = item.url === activeUrl
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip={item.title}
+        isActive={isActive}
+        render={<Link href={item.url} aria-current={isActive ? "page" : undefined} />}
+      >
+        <menu.icon strokeWidth={isActive ? 2.5 : 2} />
+        <span>{item.title}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
 export function CollapsedSubMenu({ menu, activeUrl }: Props) {
   const isParentActive = menu.items.some((item) => item.url === activeUrl)
 

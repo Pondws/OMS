@@ -1,13 +1,13 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft, Lock } from "lucide-react"
+import { Lock } from "lucide-react"
 import { toast } from "sonner"
 
 import { Header } from "@/components/layout/header"
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { EmptyState } from "@/components/shared/empty-state"
@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { NewTabLink } from "@/components/shared/new-tab-link"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { getFieldError, handleError, isNotFoundError } from "@/lib/handle-error"
 import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
@@ -67,12 +67,7 @@ export function OrderEditForm({ id }: { id: string }) {
 
   if (isNotFoundError(error)) return <OrderNotFound />
 
-  const backLink = (
-    <Link href={getOrderPath(id)} className={buttonVariants({ variant: "outline" })}>
-      <ArrowLeft />
-      กลับไปหน้าออเดอร์
-    </Link>
-  )
+  const backLink = <BackButton href={getOrderPath(id)} />
   if (opened) {
     return (
       <EmptyState
@@ -152,7 +147,7 @@ function EditForm({ order, latest, isReloading, onReload }: Props) {
       state={state}
       isLocked={isLocked}
       netReceived={latest.money.netReceived}
-      onCancel={() => guard.requestLeave(orderPath)}
+      onBack={() => guard.requestLeave(orderPath)}
       onNext={next}
       notice={
         <>

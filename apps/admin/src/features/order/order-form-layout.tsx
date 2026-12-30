@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 
+import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
 import { FormPage } from "@/components/shared/form-page"
 import { OldDataNotice } from "@/components/shared/old-data-notice"
@@ -26,7 +27,7 @@ type Props = {
   state: OrderFormState
   /** กำลังส่งหรือยังไม่รู้ผล ค่าต้องไม่ต่างจากที่ส่งไปแล้ว */
   isLocked: boolean
-  onCancel: () => void
+  onBack: () => void
   /** ข้อความเหนือฟอร์ม */
   notice: ReactNode
   /** ส่วนเงินในขั้นตรวจสอบ */
@@ -47,7 +48,7 @@ export function OrderFormLayout({
   reviewTitle,
   state,
   isLocked,
-  onCancel,
+  onBack,
   notice,
   payment,
   unknownNotice,
@@ -66,14 +67,7 @@ export function OrderFormLayout({
   const stepProps = { form, values, customer, saved }
 
   return (
-    <FormPage
-      title={title}
-      actions={
-        <Button variant="outline" onClick={onCancel}>
-          ยกเลิก
-        </Button>
-      }
-    >
+    <FormPage title={title} actions={<BackButton onClick={onBack} />}>
       {notice}
       <OrderStepNav
         label={navLabel}
@@ -126,7 +120,7 @@ export function OrderFormLayout({
               onClick={() => goTo(steps[stepIndex - 1].id)}
             >
               <ArrowLeft />
-              ย้อนกลับ
+              ขั้นก่อนหน้า
             </Button>
             {step === "review" ? (
               submitButton

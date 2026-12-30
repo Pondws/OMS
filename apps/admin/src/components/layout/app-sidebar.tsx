@@ -17,7 +17,7 @@ import { useMe } from "@/hooks/use-me"
 import { findActiveUrl } from "@/lib/find-active-url"
 
 import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
-import { CollapsedSubMenu, ExpandedSubMenu } from "./sidebar-nav-menu"
+import { CollapsedSubMenu, ExpandedSubMenu, SingleMenuLink } from "./sidebar-nav-menu"
 import { UserMenu } from "./user-menu"
 
 const findParentMenuId = (url: string | undefined) =>
@@ -56,7 +56,9 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {menus.map((menu) =>
-                isIconMode ? (
+                menu.items.length === 1 ? (
+                  <SingleMenuLink key={menu.id} menu={menu} activeUrl={activeUrl} />
+                ) : isIconMode ? (
                   <CollapsedSubMenu key={menu.id} menu={menu} activeUrl={activeUrl} />
                 ) : (
                   <ExpandedSubMenu
