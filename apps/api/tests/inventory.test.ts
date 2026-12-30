@@ -93,6 +93,20 @@ describe("GET /inventory", () => {
     expect(pages.map((p) => p.body.data[0].sku)).toEqual(["C", "A", "B"])
   })
 
+  it.each([
+    ["ACTIVE", "ACTIVE", "ACTIVE"],
+    ["INACTIVE", "ACTIVE", "INACTIVE"],
+    ["ACTIVE", "INACTIVE", "INACTIVE"],
+  ] as const)("สินค้า %s และ SKU %s ได้สถานะขาย %s", async (product, status, expected) => {
+    const sku = await createSku(1)
+    await prisma.product.update({ where: { id: sku.productId }, data: { status: product } })
+    await prisma.productSku.update({ where: { id: sku.id }, data: { status } })
+
+    const list = await agent.get("/api/v1/inventory").expect(200)
+    const detail = await agent.get(`/api/v1/inventory/${sku.id}`).expect(200)
+    expect([list.body.data[0].status, detail.body.data.status]).toEqual([expected, expected])
+  })
+
   it("ไม่พบ SKU ตอบ 404", async () => {
     await agent.get(`/api/v1/inventory/${randomUUID()}`).expect(404)
   })

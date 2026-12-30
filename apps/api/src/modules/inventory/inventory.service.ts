@@ -32,12 +32,16 @@ const coverUrl = (row: InventoryRow) => {
   return cover ? imageUrl(cover.path) : null
 }
 
+/** SKU ขายได้ก็ต่อเมื่อสินค้าเปิดขายด้วย เพราะปิดขายสินค้าไม่ได้เปลี่ยนสถานะของ SKU */
+const saleStatusOf = (row: InventoryRow) =>
+  row.product.status === "ACTIVE" ? row.status : row.product.status
+
 const toInventoryItem = (row: InventoryRow) => ({
   id: row.id,
   sku: row.sku,
   stock: row.stock,
   stockStatus: stockStatusOf(row.stock),
-  status: row.status,
+  status: saleStatusOf(row),
   product: {
     id: row.product.id,
     name: row.product.name,

@@ -9,6 +9,7 @@ export const inventorySelect = {
     select: {
       id: true,
       name: true,
+      status: true,
       images: {
         where: { groupId: null },
         orderBy: { sortOrder: "asc" },
