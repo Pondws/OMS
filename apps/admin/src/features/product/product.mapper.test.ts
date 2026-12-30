@@ -182,7 +182,7 @@ describe("toFormValues", () => {
     expect(JSON.stringify(payload)).not.toContain("initialStock")
   })
 
-  it("สินค้ามีตัวเลือก: คุณลักษณะ ลำดับ SKU และกลุ่มรูปเหมือนเดิม", () => {
+  it("สินค้ามีตัวเลือก: คุณลักษณะและกลุ่มรูปเหมือนเดิม SKU เรียงตามลำดับตัวเลือก", () => {
     const payload = roundTrip(withOptions)
     expect(payload.status).toBe("INACTIVE")
     expect(payload.attributes).toEqual([
@@ -193,10 +193,10 @@ describe("toFormValues", () => {
       { optionIds: ["blue"], images: [imagePayload("blue", 0, "สีฟ้า")] },
     ])
     expect(payload.skus.map((s) => [s.sku, s.optionIds, s.status])).toEqual([
-      ["M-RED", ["m", "red"], "ACTIVE"],
-      ["M-BLUE", ["m", "blue"], "INACTIVE"],
       ["S-RED", ["s", "red"], "ACTIVE"],
       ["S-BLUE", ["s", "blue"], "ACTIVE"],
+      ["M-RED", ["m", "red"], "ACTIVE"],
+      ["M-BLUE", ["m", "blue"], "INACTIVE"],
     ])
   })
 

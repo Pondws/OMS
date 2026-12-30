@@ -366,7 +366,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   return (
     <FormProvider {...form}>
       <FormPage
-        title={VARIANT_ATTRIBUTE.name}
+        title={VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create")}
         actions={
           <>
             <Button type="button" variant="outline" onClick={backToList}>
