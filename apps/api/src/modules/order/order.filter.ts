@@ -28,6 +28,7 @@ export const viewConditions = (now = new Date()): Record<OrderView, Prisma.Sql> 
       AND status NOT IN ('COMPLETED', 'CANCELLED')
     `,
     outstanding: Prisma.sql`${NET_RECEIVED} < total AND status <> 'CANCELLED'`,
+    toReturn: Prisma.sql`${NET_RECEIVED} > CASE WHEN status = 'CANCELLED' THEN 0 ELSE total END`,
     inProduction: Prisma.sql`status = 'IN_PRODUCTION'`,
     completed: Prisma.sql`status = 'COMPLETED'`,
   }

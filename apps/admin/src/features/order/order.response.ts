@@ -31,6 +31,7 @@ export const ORDER_VIEWS = [
   "pending",
   "dueToday",
   "outstanding",
+  "toReturn",
   "inProduction",
   "completed",
 ] as const
@@ -53,6 +54,7 @@ const listItem = z.object({
   createdAt: dateTime,
   total: money,
   paymentStatus,
+  amountToReturn: money,
   firstItem: z
     .object({ name: z.string(), variantLabel: z.string().nullable(), quantity: z.number() })
     .nullable(),
@@ -186,6 +188,7 @@ const counts = z.object({
   pending: z.number(),
   dueToday: z.number(),
   outstanding: z.number(),
+  toReturn: z.number(),
   inProduction: z.number(),
   completed: z.number(),
 } satisfies Record<(typeof ORDER_VIEWS)[number], z.ZodNumber>)

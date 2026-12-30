@@ -71,6 +71,7 @@ export const VIEW_TEXT: Record<OrderType.View, string> = {
   pending: "รอยืนยัน",
   dueToday: "ต้องส่งวันนี้",
   outstanding: "ค้างชำระ",
+  toReturn: "ต้องคืนเงิน",
   inProduction: "กำลังผลิต",
   completed: "เสร็จแล้ว",
 }

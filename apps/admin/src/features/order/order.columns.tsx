@@ -33,6 +33,20 @@ function ItemsCell({ order }: { order: OrderType.ListItem }) {
   )
 }
 
+/** ออเดอร์ที่รับเกินมีสถานะเงินเป็นชำระแล้ว จึงต้องแสดงยอดที่ต้องคืนด้วย */
+function PaymentCell({ order }: { order: OrderType.ListItem }) {
+  return (
+    <>
+      <PaymentStatus status={order.paymentStatus} />
+      {Number(order.amountToReturn) > 0 && (
+        <div className="text-sm font-medium whitespace-nowrap text-warning tabular-nums">
+          ต้องคืน {formatBaht(order.amountToReturn)}
+        </div>
+      )}
+    </>
+  )
+}
+
 const numberColumn = columnHelper.accessor("number", {
   header: "เลขที่",
   cell: ({ row }) => <OrderNumberLink order={row.original} />,
@@ -60,7 +74,7 @@ const detailColumns = [
   }),
   columnHelper.accessor("paymentStatus", {
     header: "สถานะเงิน",
-    cell: (info) => <PaymentStatus status={info.getValue()} />,
+    cell: ({ row }) => <PaymentCell order={row.original} />,
   }),
   columnHelper.accessor("status", {
     header: "สถานะ",

@@ -541,6 +541,7 @@ describe("GET /orders", () => {
       createdAt: expect.any(String),
       total: "1900.00",
       paymentStatus: "UNPAID",
+      amountToReturn: "0.00",
       firstItem: { name: "CHOC-1", variantLabel: null, quantity: 2 },
       itemCount: 2,
     })
@@ -622,7 +623,7 @@ describe("GET /orders", () => {
     await staff.agent.get(PATH).query(query).expect(400)
   })
 
-  it("ตัวกรองสถานะเงินและมุมมองค้างชำระตรงกับสูตรใน order.money ทุกแบบ", async () => {
+  it("ตัวกรองสถานะเงิน มุมมองค้างชำระ และมุมมองต้องคืนเงินตรงกับสูตรใน order.money ทุกแบบ", async () => {
     const orders: Awaited<ReturnType<typeof seedOrder>>[] = []
     for (const total of ["0", "100", "100.01"]) {
       for (const received of ["0", "0.01", "100", "100.01", "150"]) {
@@ -653,6 +654,27 @@ describe("GET /orders", () => {
     const owed = expected((money) => money.outstanding.gt(0))
     expect(await idsOf({ view: "outstanding", limit: 100 })).toEqual(owed)
     expect((await counts()).outstanding).toBe(owed.length)
+
+    const toReturn = expected((money) => money.amountToReturn.gt(0))
+    expect(toReturn.length).toBeGreaterThan(0)
+    expect(await idsOf({ view: "toReturn", limit: 100 })).toEqual(toReturn)
+    expect((await counts()).toReturn).toBe(toReturn.length)
+  })
+
+  it("รายการบอกยอดที่ต้องคืน", async () => {
+    const paid = { total: "100", itemsTotal: "100" }
+    await seedOrder({ ...paid, status: "CANCELLED", receivedAmount: "50", refundedAmount: "20" })
+    await seedOrder({ ...paid, status: "COMPLETED", receivedAmount: "130.50" })
+    await seedOrder({ ...paid, status: "COMPLETED", receivedAmount: "100" })
+    await seedOrder({ ...paid, status: "CANCELLED", receivedAmount: "50", refundedAmount: "50" })
+
+    const { data } = await list()
+    expect(data.map(({ amountToReturn }) => amountToReturn)).toEqual([
+      "30.00",
+      "30.50",
+      "0.00",
+      "0.00",
+    ])
   })
 })
 
@@ -663,6 +685,7 @@ describe("GET /orders/counts", () => {
       pending: 0,
       dueToday: 0,
       outstanding: 0,
+      toReturn: 0,
       inProduction: 0,
       completed: 0,
     })
@@ -688,6 +711,7 @@ describe("GET /orders/counts", () => {
         pending: 2,
         dueToday: 2,
         outstanding: 4,
+        toReturn: 0,
         inProduction: 1,
         completed: 1,
       })

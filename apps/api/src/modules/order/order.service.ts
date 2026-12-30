@@ -46,13 +46,17 @@ export const orderService = {
 
     return {
       data: inIdOrder(ids, orders).map(
-        ({ items, _count, receivedAmount, refundedAmount, ...order }) => ({
-          ...order,
-          total: order.total.toFixed(2),
-          paymentStatus: moneySummary({ ...order, receivedAmount, refundedAmount }).paymentStatus,
-          firstItem: items[0] ?? null,
-          itemCount: _count.items,
-        }),
+        ({ items, _count, receivedAmount, refundedAmount, ...order }) => {
+          const money = moneySummary({ ...order, receivedAmount, refundedAmount })
+          return {
+            ...order,
+            total: order.total.toFixed(2),
+            paymentStatus: money.paymentStatus,
+            amountToReturn: money.amountToReturn.toFixed(2),
+            firstItem: items[0] ?? null,
+            itemCount: _count.items,
+          }
+        },
       ),
       meta: getPaginationMeta(page, limit, total),
     }

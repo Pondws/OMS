@@ -37,12 +37,19 @@ const VIEW_STATUSES: Record<OrderType.View, readonly OrderType.Status[]> = {
   pending: ["PENDING"],
   dueToday: OPEN_STATUSES,
   outstanding: [...OPEN_STATUSES, "COMPLETED"],
+  toReturn: ORDER_STATUSES,
   inProduction: ["IN_PRODUCTION"],
   completed: ["COMPLETED"],
 }
 
+/** สถานะเงินที่พบได้ มุมมองที่ไม่ระบุพบได้ทุกสถานะ */
+const VIEW_PAYMENT_STATUSES: Partial<Record<OrderType.View, readonly OrderType.PaymentStatus[]>> = {
+  outstanding: ["UNPAID", "PARTIAL", "REFUNDED"],
+  toReturn: ["PARTIAL", "PAID"],
+}
+
 const paymentStatusesOf = (view: OrderType.View) =>
-  ORDER_PAYMENT_STATUSES.filter((status) => view !== "outstanding" || status !== "PAID")
+  VIEW_PAYMENT_STATUSES[view] ?? ORDER_PAYMENT_STATUSES
 
 /** มุมมองที่กำหนดวันไว้แล้วเลือกช่วงวันเพิ่มไม่ได้ */
 export const usesDateRange = (view: OrderType.View) => view !== "dueToday"

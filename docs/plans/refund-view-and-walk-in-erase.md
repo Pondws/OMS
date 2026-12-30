@@ -48,7 +48,7 @@
 
 ### งาน 1.1: API
 
-- [ ] เพิ่มในเทสต์ "ตัวกรองสถานะเงินและมุมมองค้างชำระตรงกับสูตรใน order.money ทุกแบบ" ซึ่งมีทั้งออเดอร์ยกเลิก รับพอดี รับเกิน และคืนบางส่วนอยู่แล้ว
+- [x] เพิ่มในเทสต์ "ตัวกรองสถานะเงินและมุมมองค้างชำระตรงกับสูตรใน order.money ทุกแบบ" ซึ่งมีทั้งออเดอร์ยกเลิก รับพอดี รับเกิน และคืนบางส่วนอยู่แล้ว
 
 ```ts
 const toReturn = expected((money) => money.amountToReturn.gt(0))
@@ -57,7 +57,7 @@ expect(await idsOf({ view: "toReturn", limit: 100 })).toEqual(toReturn)
 expect((await counts()).toReturn).toBe(toReturn.length)
 ```
 
-- [ ] เพิ่มเทสต์ "รายการบอกยอดที่ต้องคืน"
+- [x] เพิ่มเทสต์ "รายการบอกยอดที่ต้องคืน"
 
 ```ts
 const paid = { total: "100", itemsTotal: "100" }
@@ -69,20 +69,20 @@ const { data } = await list()
 expect(data.map(({ amountToReturn }) => amountToReturn)).toEqual(["30.00", "30.50", "0.00", "0.00"])
 ```
 
-- [ ] เทสต์เดิมที่เทียบทั้ง object ต้องมีช่องใหม่: `toReturn: 0` ในเทสต์ counts ทั้งสองข้อ และ `amountToReturn: "0.00"` ในเทสต์ "ส่งเฉพาะข้อมูลที่ตารางใช้"
-- [ ] รัน `npm --prefix apps/api run test -- order.test.ts` ต้องไม่ผ่านเพราะยังไม่มี `toReturn` และ `amountToReturn`
-- [ ] เพิ่ม `toReturn` ใน `viewConditions` ด้วยเงื่อนไขเดียวกับ `moneySummary`
+- [x] เทสต์เดิมที่เทียบทั้ง object ต้องมีช่องใหม่: `toReturn: 0` ในเทสต์ counts ทั้งสองข้อ และ `amountToReturn: "0.00"` ในเทสต์ "ส่งเฉพาะข้อมูลที่ตารางใช้"
+- [x] รัน `npm --prefix apps/api run test -- order.test.ts` ต้องไม่ผ่านเพราะยังไม่มี `toReturn` และ `amountToReturn`
+- [x] เพิ่ม `toReturn` ใน `viewConditions` ด้วยเงื่อนไขเดียวกับ `moneySummary`
 
 ```ts
 toReturn: Prisma.sql`${NET_RECEIVED} > CASE WHEN status = 'CANCELLED' THEN 0 ELSE total END`,
 ```
 
-- [ ] `orderService.getAll` คำนวณ `moneySummary` ครั้งเดียวต่อแถว แล้วส่ง `paymentStatus` กับ `amountToReturn.toFixed(2)`
-- [ ] แก้ comment ที่ `moneySummary` ให้บอกว่า `viewConditions` ใช้สูตรเดียวกัน แล้วรันเทสต์เดิมซ้ำต้องผ่าน
+- [x] `orderService.getAll` คำนวณ `moneySummary` ครั้งเดียวต่อแถว แล้วส่ง `paymentStatus` กับ `amountToReturn.toFixed(2)`
+- [x] แก้ comment ที่ `moneySummary` ให้บอกว่า `viewConditions` ใช้สูตรเดียวกัน แล้วรันเทสต์เดิมซ้ำต้องผ่าน
 
 ### งาน 1.2: หน้าเว็บ
 
-- [ ] เพิ่มกรณีใน `order.filters.test.ts`
+- [x] เพิ่มกรณีใน `order.filters.test.ts`
 
 ```ts
 expect(valuesOf(getPaymentStatusOptions("toReturn"))).toEqual(["", "PARTIAL", "PAID"])
@@ -92,17 +92,17 @@ expect(valuesOf(getStatusOptions("toReturn"))).toHaveLength(7)
 ["toReturn", { paymentStatus: "REFUNDED" }],
 ```
 
-- [ ] เพิ่มใน `order.api.test.ts`: `counts` ที่ไม่มี `toReturn` และแถวที่ `amountToReturn` เป็นตัวเลข ต้อง parse ไม่ผ่าน และเพิ่มช่องใหม่ในข้อมูลตัวอย่างเดิม
-- [ ] รัน `npm --prefix apps/admin run test` ต้องไม่ผ่านเฉพาะกรณีใหม่
-- [ ] เพิ่ม `toReturn` ใน `ORDER_VIEWS`, `counts`, `VIEW_TEXT` ("ต้องคืนเงิน") และ `VIEW_STATUSES` (ทุกสถานะ) เพิ่ม `amountToReturn: money` ใน `listItem`
-- [ ] `paymentStatusesOf` กำหนดสถานะเงินต่อมุมมอง: `outstanding` ไม่มี `PAID`, `toReturn` มีเฉพาะ `PARTIAL` กับ `PAID`, ที่เหลือมีครบ
-- [ ] คอลัมน์สถานะเงินใน `detailColumns` แสดง `ต้องคืน {formatBaht(amountToReturn)}` เป็นบรรทัดที่สองสี `text-warning` เมื่อยอดมากกว่า 0 ตารางออเดอร์ในหน้าลูกค้าใช้คอลัมน์ชุดเดียวกันจึงได้ด้วย
-- [ ] รันเทสต์ซ้ำต้องผ่าน
+- [x] เพิ่มใน `order.api.test.ts`: `counts` ที่ไม่มี `toReturn` และแถวที่ `amountToReturn` เป็นตัวเลข ต้อง parse ไม่ผ่าน และเพิ่มช่องใหม่ในข้อมูลตัวอย่างเดิม
+- [x] รัน `npm --prefix apps/admin run test` ต้องไม่ผ่านเฉพาะกรณีใหม่
+- [x] เพิ่ม `toReturn` ใน `ORDER_VIEWS`, `counts`, `VIEW_TEXT` ("ต้องคืนเงิน") และ `VIEW_STATUSES` (ทุกสถานะ) เพิ่ม `amountToReturn: money` ใน `listItem`
+- [x] `paymentStatusesOf` กำหนดสถานะเงินต่อมุมมอง: `outstanding` ไม่มี `PAID`, `toReturn` มีเฉพาะ `PARTIAL` กับ `PAID`, ที่เหลือมีครบ
+- [x] คอลัมน์สถานะเงินใน `detailColumns` แสดง `ต้องคืน {formatBaht(amountToReturn)}` เป็นบรรทัดที่สองสี `text-warning` เมื่อยอดมากกว่า 0 ตารางออเดอร์ในหน้าลูกค้าใช้คอลัมน์ชุดเดียวกันจึงได้ด้วย
+- [x] รันเทสต์ซ้ำต้องผ่าน
 
 ### งาน 1.3: ตรวจและปิด PR
 
 - [ ] เปิดกับ API จริงที่ 1280 และ 1440px: แท็บทั้ง 7 ไม่ล้น, ยกเลิกออเดอร์ที่รับเงินแล้วขึ้นในแท็บ, คืนครบแล้วหายจากแท็บและจำนวนลด
-- [ ] ลบหัวข้อนี้จาก `docs/known-issues.md` ใน commit เดียวกัน และรันคำสั่งใน `CLAUDE.md` ครบ
+- [x] ลบหัวข้อนี้จาก `docs/known-issues.md` ใน commit เดียวกัน และรันคำสั่งใน `CLAUDE.md` ครบ
 
 ## PR 2: ล้างข้อมูลลูกค้าหน้าร้าน (`feat/erase-walk-in-order`)
 

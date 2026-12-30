@@ -18,6 +18,7 @@ export const ORDER_VIEWS = [
   "pending",
   "dueToday",
   "outstanding",
+  "toReturn",
   "inProduction",
   "completed",
 ] as const
