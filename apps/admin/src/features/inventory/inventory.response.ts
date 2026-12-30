@@ -36,6 +36,8 @@ const movementRow = movement.omit({ createdById: true }).extend({
   product: z.object({ id: z.string(), name: z.string() }),
   variantLabel: z.string(),
   createdBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** null = ไม่ได้มาจากออเดอร์ หรือผู้ใช้ไม่มีสิทธิ์ดูออเดอร์ */
+  order: z.object({ id: z.string(), number: z.number() }).nullable(),
 })
 
 const filteredSku = z.object({

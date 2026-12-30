@@ -1,8 +1,9 @@
 export * from "./order-payments"
 export * from "./receipt-fields"
-export { METHOD_TEXT, PAYMENT_FEATURE } from "./payment.const"
+export { METHOD_TEXT, PAYMENT_FEATURE, REASON_HINT } from "./payment.const"
 export { paymentResponse } from "./payment.response"
 export {
+  checkReason,
   checkReceipt,
   isBelowDeposit,
   toReceiptBody,

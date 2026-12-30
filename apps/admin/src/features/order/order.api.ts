@@ -32,6 +32,11 @@ export const orderApi = {
   /** คืนตามลำดับไฟล์ */
   uploadReferences: async (files: File[]) =>
     response.files.parse(await postImages("/order-files", "references", files)).data,
+  /** ส่งเนื้อหาเดิมซ้ำได้ ถ้าครั้งก่อนสำเร็จแล้วได้สถานะตอนนี้กลับมาโดยไม่เปลี่ยนอะไรอีก */
+  changeStatus: async (id: string, body: OrderType.StatusBody) => {
+    const res = await apiClient.post(`${PREFIX_ORDER}/${id}/status`, body)
+    return response.statusChanged.parse(res.data).data
+  },
   addNote: async (id: string, body: OrderNoteValues) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)
     return response.activity.parse(res.data).data

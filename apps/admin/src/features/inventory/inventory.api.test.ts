@@ -89,6 +89,7 @@ describe("getMovements", () => {
     product: { id: "p", name: "เค้ก" },
     variantLabel: "1 ปอนด์",
     createdBy: { id: "u", name: "สมชาย" },
+    order: { id: "o", number: 1042 },
   }
   const filteredSku = {
     id: "k",
@@ -99,7 +100,11 @@ describe("getMovements", () => {
   }
 
   it("ส่งตัวกรองไปกับคำขอ และคืนข้อมูลเมื่อรูปแบบถูก", async () => {
-    const body = { data: [row, { ...row, note: null, createdBy: null }], meta, filteredSku }
+    const body = {
+      data: [row, { ...row, note: null, createdBy: null, order: null }],
+      meta,
+      filteredSku,
+    }
     const get = respond("get", body)
     const params = { page: 1, skuId: "k", startDate: "2026-01-01", endDate: "2026-01-02" }
 
@@ -115,6 +120,7 @@ describe("getMovements", () => {
   it.each([
     ["ไม่บอกว่าลบแล้ว", { data: [{ ...row, sku: { id: "k", code: "A" } }], meta, filteredSku }],
     ["เหตุผลที่ไม่รู้จัก", { data: [{ ...row, reason: "LOST" }], meta, filteredSku }],
+    ["ไม่มีช่องออเดอร์", { data: [{ ...row, order: undefined }], meta, filteredSku }],
     ["ไม่มี filteredSku", { data: [row], meta }],
   ])("รูปแบบผิด (%s) เป็น error", async (_label, body) => {
     respond("get", body)
