@@ -53,8 +53,8 @@ const withPhoneOwner = async <T>(phone: string, write: () => Promise<T>) => {
   }
 }
 
-const getById = async (id: string) => {
-  const customer = await prisma.customer.findFirst({
+const findCustomer = async (client: Prisma.TransactionClient, id: string) => {
+  const customer = await client.customer.findFirst({
     where: { id, deletedAt: null },
     select: customerDetailSelect,
   })
@@ -92,21 +92,23 @@ export const customerService = {
       meta: getPaginationMeta(query.page, query.limit, total),
     }
   },
-  getById,
+  getById: (id: string) => findCustomer(prisma, id),
   create: (body: CreateCustomer) =>
     withPhoneOwner(body.phone, () =>
       prisma.customer.create({ data: body, select: customerDetailSelect }),
     ),
-  update: async (id: string, { updatedAt, ...body }: UpdateCustomer) => {
-    const { count } = await withPhoneOwner(body.phone, () =>
-      prisma.customer.updateMany({
-        where: { id, deletedAt: null, updatedAt },
-        data: { ...body, updatedAt: nextUpdatedAt(updatedAt) },
+  update: (id: string, { updatedAt, ...body }: UpdateCustomer) =>
+    withPhoneOwner(body.phone, () =>
+      // อ่านกลับใน transaction เดียวกัน ไม่งั้นอาจได้ค่าที่คนอื่นบันทึกต่อท้ายไปแทน
+      prisma.$transaction(async (tx) => {
+        const { count } = await tx.customer.updateMany({
+          where: { id, deletedAt: null, updatedAt },
+          data: { ...body, updatedAt: nextUpdatedAt(updatedAt) },
+        })
+        const customer = await findCustomer(tx, id)
+        if (count === 0) throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+        return customer
       }),
-    )
-    const customer = await getById(id)
-    if (count === 0) throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
-    return customer
-  },
+    ),
   delete: eraseCustomer,
 }
