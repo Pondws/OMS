@@ -20,8 +20,9 @@ import type {
 } from "./product.schema"
 
 type Params = Pick<UseFormReturn<ProductFormValues>, "getValues" | "setValue" | "clearErrors"> & {
-  /** SKU และกลุ่มรูปที่โหลดมา ใช้คืนค่าเมื่อเอาตัวเลือกออกแล้วติ๊กกลับ */
+  /** ค่าที่โหลดมา ใช้คืนค่าเมื่อเอาตัวเลือกออกแล้วเพิ่มหรือติ๊กกลับ */
   savedSkus: SkuRow[]
+  savedAttributes: ProductAttribute[]
   savedImageGroups: ImageGroup[]
 }
 
@@ -31,11 +32,14 @@ export function useProductAttributes({
   setValue,
   clearErrors,
   savedSkus,
+  savedAttributes,
   savedImageGroups,
 }: Params) {
   const savedOptionIds = new Set(savedSkus.flatMap((s) => s.optionIds))
   const canSelect = (attribute: ProductAttribute, optionId: string) =>
     canSelectOption(attribute, optionId, savedOptionIds)
+
+  const hasGroupImages = () => getValues("imageGroups").some((g) => g.images.length > 0)
 
   const setAttributes = (next: ProductAttribute[]) =>
     setValue("attributes", next, { shouldDirty: true, shouldValidate: true })
@@ -55,8 +59,11 @@ export function useProductAttributes({
   return {
     canSelect,
 
-    changeAttributes: (selected: AutocompleteOption<VariantAttributeOption>[]) =>
-      applyAttributes(mergeAttributes(selected, getValues("attributes"))),
+    changeAttributes: (selected: AutocompleteOption<VariantAttributeOption>[]) => {
+      // ถ้าคืนการใช้รูปตอนที่มีรูปของตัวเลือกอื่นอยู่ ชุดของกลุ่มจะเปลี่ยนและรูปเหล่านั้นหาย จึงให้ผู้ใช้ติ๊กเอง
+      const saved = hasGroupImages() ? [] : savedAttributes
+      applyAttributes(mergeAttributes(selected, getValues("attributes"), saved))
+    },
 
     removeAttribute: (index: number) =>
       applyAttributes(getValues("attributes").filter((_, i) => i !== index)),
@@ -69,15 +76,14 @@ export function useProductAttributes({
 
     toggleImageAttribute: (index: number) => {
       // ถ้าอัปโหลดรูปตามตัวเลือกไว้แล้ว ให้ถามยืนยันก่อน เพราะรูปจะหายทั้งหมด
-      const hasImages = getValues("imageGroups").some((g) => g.images.length > 0)
-      if (hasImages && !window.confirm("รูปตามตัวเลือกที่อัปโหลดไว้จะถูกล้างทั้งหมด ต้องการทำต่อไหม?")) {
+      if (hasGroupImages() && !window.confirm("รูปตามตัวเลือกที่อัปโหลดไว้จะถูกล้างทั้งหมด ต้องการทำต่อไหม?")) {
         return
       }
 
       const next = toggleShowImage(getValues("attributes"), index)
       setAttributes(next)
-      // ชุดของตัวเลือกที่มีผลต่อรูปเปลี่ยน กลุ่มเดิมจึงใช้ไม่ได้แล้ว
-      setValue("imageGroups", buildImageGroups(next, []), { shouldDirty: true })
+      // ชุดของตัวเลือกที่มีผลต่อรูปเปลี่ยน กลุ่มในฟอร์มจึงใช้ไม่ได้แล้ว แต่อาจกลับไปตรงกับชุดที่โหลดมา
+      setValue("imageGroups", buildImageGroups(next, [], savedImageGroups), { shouldDirty: true })
     },
   }
 }

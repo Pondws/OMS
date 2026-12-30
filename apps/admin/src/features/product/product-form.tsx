@@ -192,6 +192,7 @@ export function ProductForm({ id }: { id?: string }) {
     setValue,
     clearErrors,
     savedSkus,
+    savedAttributes: saved.attributes,
     savedImageGroups: saved.imageGroups,
   })
 
