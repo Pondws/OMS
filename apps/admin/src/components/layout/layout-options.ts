@@ -12,6 +12,7 @@ import {
   Tag,
   UserCog,
   Users,
+  Wallet,
   Warehouse,
 } from "lucide-react"
 
@@ -49,7 +50,10 @@ export const SIDEBAR_MENUS = [
     id: "order-group",
     title: "ออเดอร์",
     icon: ShoppingBag,
-    items: [{ ...toItem(MODULE_PAGES.order), icon: ClipboardList }],
+    items: [
+      { ...toItem(MODULE_PAGES.order), icon: ClipboardList },
+      { ...toItem(MODULE_PAGES.payment), icon: Wallet },
+    ],
   },
   {
     id: "customer-group",

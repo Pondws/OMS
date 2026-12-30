@@ -1,11 +1,36 @@
+import { MODULE_PAGES } from "@/lib/module-pages"
+import { ORDER_KEY } from "@/lib/order-query-key"
 import type { Feature } from "@/lib/permissions"
 
 import type { PaymentType } from "./payment.types"
 
 export const PAYMENT_FEATURE: Feature = "payment"
 
+/** อยู่ใต้ key ของออเดอร์ เพราะแถวมีชื่อลูกค้าและเลขออเดอร์ แก้ออเดอร์หรือลบลูกค้าแล้วรายการเงินต้องเปลี่ยนตาม */
+const KEY = [ORDER_KEY, "payment"] as const
+
+export const PAYMENT = {
+  name: MODULE_PAGES.payment.name,
+  queryKey: {
+    all: KEY,
+    lists: [...KEY, "list"] as const,
+    list: (params: object) => [...KEY, "list", params] as const,
+    slipCheck: (id: string) => [...KEY, "slip-check", id] as const,
+  },
+}
+
 /** ต้องตรงกับ payment.schema.ts ของ API */
 export const MAX_REASON_LENGTH = 200
+
+export const VIEW_TEXT: Record<PaymentType.View, string> = {
+  all: "ทั้งหมด",
+  pending: "รอตรวจสลิป",
+}
+
+export const KIND_TEXT: Record<PaymentType.Kind, string> = {
+  RECEIPT: "รับเงิน",
+  REFUND: "คืนเงิน",
+}
 
 export const METHOD_TEXT: Record<PaymentType.Method, string> = {
   CASH: "เงินสด",

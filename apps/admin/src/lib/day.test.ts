@@ -7,6 +7,7 @@ import {
   toDay,
   toThaiDateTime,
   toThaiDay,
+  validDayRange,
 } from "./day"
 
 describe("วันที่แบบ YYYY-MM-DD", () => {
@@ -20,6 +21,24 @@ describe("วันที่แบบ YYYY-MM-DD", () => {
     "%s ใน URL ไม่ใช่วันที่",
     (value) => expect(parseDay(value)).toBeUndefined(),
   )
+})
+
+describe("validDayRange", () => {
+  it("เก็บช่วงที่ API รับ", () => {
+    const range = { startDate: "2000-01-01", endDate: "2100-12-31" }
+    expect(validDayRange(range)).toEqual(range)
+  })
+
+  it.each([
+    { startDate: "2026-12-01", endDate: "" },
+    { startDate: "", endDate: "2026-12-01" },
+    { startDate: "2026-12-02", endDate: "2026-12-01" },
+    { startDate: "2026-02-30", endDate: "2026-12-01" },
+    { startDate: "1999-12-31", endDate: "2026-12-01" },
+    { startDate: "2026-12-01", endDate: "2101-01-01" },
+  ])("%o ที่ API ไม่รับ ได้ช่วงว่าง", (range) => {
+    expect(validDayRange(range)).toEqual({ startDate: "", endDate: "" })
+  })
 })
 
 describe("formatThaiDateTime", () => {

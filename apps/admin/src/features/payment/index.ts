@@ -1,6 +1,7 @@
 export * from "./order-payments"
+export * from "./payment-table"
 export * from "./receipt-fields"
-export { METHOD_TEXT, PAYMENT_FEATURE, REASON_HINT } from "./payment.const"
+export { METHOD_TEXT, PAYMENT, PAYMENT_FEATURE, REASON_HINT } from "./payment.const"
 export { paymentResponse } from "./payment.response"
 export {
   checkReason,

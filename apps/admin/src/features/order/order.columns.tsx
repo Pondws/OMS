@@ -1,14 +1,13 @@
-import Link from "next/link"
 import { createColumnHelper } from "@tanstack/react-table"
 
 import { NAME_COLUMN, NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
+import { OrderCustomerName, OrderNumberLink } from "@/components/shared/order-cells"
 import { formatBaht } from "@/lib/format-money"
 
 import { DueTime } from "./due-time"
 import { FulfillmentLabel } from "./fulfillment-label"
 import { OrderStatusBadge } from "./order-status-badge"
-import { formatOrderNumber, ORDER } from "./order.const"
 import type { OrderType } from "./order.types"
 import { PaymentStatus } from "./payment-status"
 
@@ -36,26 +35,13 @@ function ItemsCell({ order }: { order: OrderType.ListItem }) {
 
 const numberColumn = columnHelper.accessor("number", {
   header: "เลขที่",
-  cell: ({ row }) => (
-    <Link
-      href={ORDER.path.edit(row.original.id)}
-      // แถวเปิดหน้าเดียวกันอยู่แล้ว ถ้าไม่หยุดจะเปิดซ้ำ
-      onClick={(e) => e.stopPropagation()}
-      className="rounded-sm font-medium text-link tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {formatOrderNumber(row.original.number)}
-    </Link>
-  ),
+  cell: ({ row }) => <OrderNumberLink order={row.original} />,
 })
 
 const customerColumn = columnHelper.accessor("customerName", {
   header: "ลูกค้า",
   meta: { ...NAME_COLUMN, className: "w-full min-w-28" },
-  cell: (info) => {
-    const name = info.getValue()
-    if (!name) return <span className="text-muted-foreground">ไม่ระบุชื่อ</span>
-    return <span title={name}>{name}</span>
-  },
+  cell: (info) => <OrderCustomerName name={info.getValue()} />,
 })
 
 const detailColumns = [

@@ -14,6 +14,18 @@ const post = async (path: string, body: object) => {
 type Reason = { id: string; reason: string }
 
 export const paymentApi = {
+  getAll: async (params: PaymentType.ListParams) => {
+    const res = await apiClient.get(PREFIX_PAYMENT, { params })
+    return response.list.parse(res.data)
+  },
+  getCounts: async () => {
+    const res = await apiClient.get(`${PREFIX_PAYMENT}/counts`)
+    return response.counts.parse(res.data).data
+  },
+  getSlipCheck: async (id: string) => {
+    const res = await apiClient.get(`${PREFIX_PAYMENT}/${id}`)
+    return response.slipCheck.parse(res.data).data
+  },
   /** คำขอที่มี requestId เดิมได้รายการเดิมกลับมา ไม่รับเงินเพิ่ม */
   receive: (body: PaymentType.ReceiveBody) => post("", body),
   refund: (body: PaymentType.RefundBody) => post("/refunds", body),

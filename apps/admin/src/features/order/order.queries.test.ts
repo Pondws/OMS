@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 
 import { customerQueries } from "@/features/customer"
 import { INVENTORY } from "@/features/inventory"
+import { paymentQueries } from "@/features/payment/payment.queries"
 import { PRODUCT } from "@/features/product/product.const"
 import { apiClient } from "@/lib/api-client"
 import { ORDER_KEY } from "@/lib/order-query-key"
@@ -13,7 +14,6 @@ import {
   changeOrderStatusMutation,
   createOrderMutation,
   getImageRefetchInterval,
-  isImageLinkOld,
   isShowingOldData,
   orderQueries,
   prependActivity,
@@ -53,13 +53,6 @@ it("โหลดใหม่ก่อนลิงก์รูปหมดอา�
   expect(getImageRefetchInterval(order([], [{ slip: { url: "a" } }]))).toBe(interval)
   expect(getImageRefetchInterval(order([], [{ slip: null }]))).toBe(false)
   expect(getImageRefetchInterval(undefined)).toBe(false)
-})
-
-it("รูปเสียทั้งที่ลิงก์ยังใหม่ ไม่ถือว่าหมดอายุ จึงไม่โหลดวน", () => {
-  const loadedAt = 1_000_000
-  expect(isImageLinkOld(loadedAt, loadedAt + 1_000)).toBe(false)
-  // คำตอบใช้เวลาเดินทางได้ถึง 15 วินาที ลิงก์จึงหมดอายุก่อนครบ 10 นาทีนับจากที่ได้รับ
-  expect(isImageLinkOld(loadedAt, loadedAt + LINK_LIFETIME - 15_000)).toBe(true)
 })
 
 it("บันทึกใหม่ขึ้นก่อน และไม่ซ้ำเมื่อโหลดประวัติใหม่มาแล้ว", () => {
@@ -105,16 +98,21 @@ it("ทุก key อยู่ใต้ ORDER_KEY การลบลูกค้
 it.each([
   ["สร้างสำเร็จ", () => Promise.resolve({ status: 201, data: { data: { id: "a", number: 1 } } })],
   ["ไม่รู้ผล ออเดอร์อาจถูกสร้างไปแล้ว", () => Promise.reject(new Error("หมดเวลา"))],
-])("%s รายการออเดอร์และยอดของลูกค้าต้องโหลดใหม่", async (_label, respond) => {
+])("%s รายการออเดอร์ รายการเงิน และยอดของลูกค้าต้องโหลดใหม่", async (_label, respond) => {
   vi.spyOn(apiClient, "post").mockImplementationOnce(respond)
   const client = new QueryClient()
-  const keys = [orderQueries.list({}).queryKey, customerQueries.list({}).queryKey]
+  const keys = [
+    orderQueries.list({}).queryKey,
+    customerQueries.list({}).queryKey,
+    paymentQueries.list({}).queryKey,
+    paymentQueries.counts().queryKey,
+  ]
   for (const key of keys) client.setQueryData<unknown>(key, {})
 
   const create = new MutationObserver(client, createOrderMutation(client))
   await create.mutate({} as OrderType.CreateBody).catch(() => undefined)
 
-  expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })
 
 it.each([

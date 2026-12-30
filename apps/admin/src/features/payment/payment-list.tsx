@@ -2,10 +2,10 @@ import { SignedImages } from "@/components/shared/signed-images"
 import { Button } from "@/components/ui/button"
 import { formatThaiDateTime } from "@/lib/day"
 import { formatBaht } from "@/lib/format-money"
-import { cn } from "@/lib/utils"
 
+import { PaymentAmount } from "./payment-amount"
 import { PaymentStatusBadge } from "./payment-status-badge"
-import { METHOD_TEXT } from "./payment.const"
+import { KIND_TEXT, METHOD_TEXT } from "./payment.const"
 import type { PaymentType } from "./payment.types"
 
 const nameOf = (user: PaymentType.Payment["createdBy"]) => user?.name ?? "ไม่พบบัญชีผู้ทำ"
@@ -18,8 +18,6 @@ type ItemProps = {
 }
 
 function PaymentItem({ payment, onCheck, onVoid, onImageError }: ItemProps) {
-  const isRefund = payment.kind === "REFUND"
-  const isCounted = payment.status === "CONFIRMED"
   const amount = formatBaht(payment.amount)
 
   return (
@@ -27,7 +25,7 @@ function PaymentItem({ payment, onCheck, onVoid, onImageError }: ItemProps) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1 wrap-anywhere">
           <p className="font-semibold">
-            {isRefund ? "คืนเงิน" : "รับเงิน"} · {METHOD_TEXT[payment.method]}
+            {KIND_TEXT[payment.kind]} · {METHOD_TEXT[payment.method]}
           </p>
           <p className="text-muted-foreground-strong">
             {nameOf(payment.createdBy)} · {formatThaiDateTime(payment.createdAt)}
@@ -40,16 +38,7 @@ function PaymentItem({ payment, onCheck, onVoid, onImageError }: ItemProps) {
           {payment.reason && <p>เหตุผล: {payment.reason}</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <p
-            className={cn(
-              "text-base font-semibold tabular-nums",
-              !isCounted && "text-muted-foreground-strong",
-              (payment.status === "REJECTED" || payment.status === "VOIDED") && "line-through",
-            )}
-          >
-            {isRefund && "−"}
-            {amount}
-          </p>
+          <PaymentAmount payment={payment} className="text-base" />
           <PaymentStatusBadge status={payment.status} />
         </div>
       </div>

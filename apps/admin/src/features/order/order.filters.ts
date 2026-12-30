@@ -1,6 +1,7 @@
 import omit from "lodash/omit"
 
-import { parseDay } from "@/lib/day"
+import { validDayRange } from "@/lib/day"
+import { oneOf } from "@/lib/list-filters"
 
 import { FULFILLMENT_TEXT, ORDER_STATUS_TEXT, PAYMENT_STATUS_TEXT } from "./order.const"
 import {
@@ -66,16 +67,6 @@ export const FULFILLMENT_OPTIONS = [
   ...ORDER_FULFILLMENTS.map((value) => ({ label: FULFILLMENT_TEXT[value], value })),
 ]
 
-const oneOf = (options: { value: string }[], value: string) =>
-  options.some((option) => option.value === value) ? value : ""
-
-// ต้องตรงกับ thai-day.ts ของ API
-const isDay = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  value >= "2000-01-01" &&
-  value <= "2100-12-31" &&
-  !!parseDay(value)
-
 /**
  * ค่าใน URL แก้เองได้ และเปลี่ยนมุมมองแล้วตัวกรองเดิมอาจขัดกันจนไม่มีทางพบรายการ
  * จึงคืนเฉพาะค่าที่ API รับและเห็นได้ในช่องตัวกรอง
@@ -83,7 +74,6 @@ const isDay = (value: string) =>
 export const normalizeOrderFilters = (values: Values): Values => {
   const { page, limit, search, startDate, endDate } = values
   const view = ORDER_VIEWS.find((item) => item === values.view) ?? "all"
-  const hasRange = usesDateRange(view) && isDay(startDate) && isDay(endDate) && startDate <= endDate
 
   return {
     page,
@@ -93,7 +83,6 @@ export const normalizeOrderFilters = (values: Values): Values => {
     status: oneOf(getStatusOptions(view), values.status),
     paymentStatus: oneOf(getPaymentStatusOptions(view), values.paymentStatus),
     fulfillment: oneOf(FULFILLMENT_OPTIONS, values.fulfillment),
-    startDate: hasRange ? startDate : "",
-    endDate: hasRange ? endDate : "",
+    ...validDayRange(usesDateRange(view) ? { startDate, endDate } : { startDate: "", endDate: "" }),
   }
 }

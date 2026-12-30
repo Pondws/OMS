@@ -8,23 +8,18 @@ import {
 
 import { CUSTOMER } from "@/features/customer"
 import { invalidateStock } from "@/features/inventory"
+import { PAYMENT } from "@/features/payment"
+import { SIGNED_LINK_REFETCH_MS } from "@/lib/signed-link"
 
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
 import type { OrderNoteValues } from "./order.schema"
 import type { OrderType } from "./order.types"
 
-// ลิงก์รูปจาก API มีอายุ 10 นาที
-const IMAGE_REFETCH_MS = 8 * 60_000
-const IMAGE_LINK_OLD_MS = 9 * 60_000
-
 export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
   order?.items.some(({ images }) => images.length > 0) || order?.payments.some(({ slip }) => slip)
-    ? IMAGE_REFETCH_MS
+    ? SIGNED_LINK_REFETCH_MS
     : false
-
-/** รูปที่เสียทั้งที่ลิงก์ยังใหม่ โหลดออเดอร์อีกครั้งก็ไม่ช่วย และจะวนไม่จบ */
-export const isImageLinkOld = (loadedAt: number, now: number) => now - loadedAt > IMAGE_LINK_OLD_MS
 
 /** โหลดใหม่ไม่ได้ ข้อมูลที่แสดงอยู่จึงอาจไม่ใช่ล่าสุด */
 export const isShowingOldData = ({
@@ -69,6 +64,8 @@ export const createOrderMutation = (queryClient: QueryClient) =>
     // หมดเวลาหรือเน็ตหลุดก็ต้องโหลดใหม่ เพราะ API อาจสร้างออเดอร์ไปแล้ว
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.lists })
+      // ออเดอร์ใหม่อาจมีเงินที่รับมาด้วย
+      void queryClient.invalidateQueries({ queryKey: PAYMENT.queryKey.all })
       void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
     },
   })
