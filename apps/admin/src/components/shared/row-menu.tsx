@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { STATUS_TEXT } from "@/lib/options"
-import { VIEW_ONLY_TEXT } from "@/lib/permissions"
+import { NO_DELETE_TEXT, VIEW_ONLY_TEXT } from "@/lib/permissions"
 import type { MoveDirection } from "@/types/move-direction-type"
 import type { Status } from "@/types/status-type"
 
@@ -68,7 +68,7 @@ export function RowMenu({
           </DropdownMenuGroup>
           {!(canEdit && canDelete) && (
             <p id={reasonId} className="px-1.5 py-1 text-xs text-muted-foreground max-md:px-3">
-              {canEdit ? "คุณไม่มีสิทธิ์ลบ" : VIEW_ONLY_TEXT}
+              {canEdit ? NO_DELETE_TEXT : VIEW_ONLY_TEXT}
             </p>
           )}
           <DropdownMenuItem {...editProps} onClick={onEdit}>

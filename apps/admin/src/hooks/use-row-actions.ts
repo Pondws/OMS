@@ -10,6 +10,7 @@ import type { ModuleConfig } from "@/lib/define-module"
 import { getDeleteDialogText } from "@/lib/delete-dialog-text"
 import { handleError } from "@/lib/handle-error"
 import { STATUS_TEXT } from "@/lib/options"
+import { NO_DELETE_TEXT } from "@/lib/permissions"
 import type { Status } from "@/types/status-type"
 
 type Item = { id: string } & Parameters<typeof getDeleteDialogText>[1]
@@ -110,9 +111,9 @@ export function useRowActions({
   const dialogProps = item && {
     ...getDeleteDialogText(config, item, canDetach),
     open,
-    error: error ? handleError(error) : undefined,
+    error: error ? handleError(error) : canDelete ? undefined : NO_DELETE_TEXT,
     isPending: remove.isPending || setStatus.isPending,
-    // เสียสิทธิ์ระหว่างที่กล่องเปิดอยู่ เหตุผลอยู่ใน error
+    // เสียสิทธิ์ได้ระหว่างที่กล่องเปิดอยู่
     deleteDisabled: !canDelete,
     onDelete: () =>
       mutateRemove(

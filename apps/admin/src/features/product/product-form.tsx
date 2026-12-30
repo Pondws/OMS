@@ -154,7 +154,8 @@ export function ProductForm({ id }: { id?: string }) {
     stock: stockOf.get(s.id!) ?? s.stock,
   }))
 
-  const save = (values: ProductFormValues) =>
+  const save = (values: ProductFormValues) => {
+    if (!canEdit) return
     mutate(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
@@ -164,9 +165,9 @@ export function ProductForm({ id }: { id?: string }) {
         if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
       },
     })
+  }
 
   const onSubmit = (values: ProductFormValues) => {
-    if (!canEdit) return
     if (getRemovedSkus(savedSkus, values.skus).length > 0) setConfirming(values)
     else save(values)
   }

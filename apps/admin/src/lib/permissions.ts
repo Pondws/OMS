@@ -7,6 +7,7 @@ import { MODULE_PAGES } from "./module-pages"
 const PERMISSION_LEVELS = ["none", "view", "edit", "manage"] as const
 
 export const VIEW_ONLY_TEXT = "คุณมีสิทธิ์ดูอย่างเดียว"
+export const NO_DELETE_TEXT = "คุณไม่มีสิทธิ์ลบ"
 
 const level = z.enum(PERMISSION_LEVELS)
 
