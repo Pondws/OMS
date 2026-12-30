@@ -22,9 +22,11 @@ type Props = {
   leaveText?: string
   onStay: () => void
   onLeave: () => void
+  /** ไม่ใส่ = กลับไปที่ที่โฟกัสอยู่ก่อนถาม คืน false = ไม่ย้ายโฟกัส */
+  getReturnFocus?: () => HTMLElement | null | false
 }
 
-/** ใช้คู่กับ `useLeaveGuard` */
+/** ใช้คู่กับ `useLeaveGuard` หรือ `SideSheet` */
 export function LeaveDialog({
   open,
   title = "ออกโดยไม่บันทึกหรือไม่",
@@ -33,6 +35,7 @@ export function LeaveDialog({
   leaveText = "ออกโดยไม่บันทึก",
   onStay,
   onLeave,
+  getReturnFocus,
 }: Props) {
   const stayRef = useRef<HTMLButtonElement>(null)
 
@@ -43,7 +46,7 @@ export function LeaveDialog({
         if (!next) onStay()
       }}
     >
-      <AlertDialogContent initialFocus={stayRef}>
+      <AlertDialogContent initialFocus={stayRef} finalFocus={getReturnFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

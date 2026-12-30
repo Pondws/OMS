@@ -2,6 +2,9 @@ import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
 import { Label } from "@/components/ui/label"
+import { useCleanInput } from "@/hooks/use-clean-input"
+import { cleanInteger, cleanMoney, type CleanInput } from "@/lib/clean-input"
+import { pasteTrimmed } from "@/lib/paste-trimmed"
 import { cn } from "@/lib/utils"
 
 interface InputProps extends React.ComponentProps<"input"> {
@@ -9,7 +12,12 @@ interface InputProps extends React.ComponentProps<"input"> {
   description?: string
   helperText?: string
   error?: boolean
+  /** จำนวนเต็ม `maxLength` คือจำนวนหลัก */
   numericOnly?: boolean
+  /** จำนวนเงิน ทศนิยมไม่เกิน 2 ตำแหน่ง */
+  moneyOnly?: boolean
+  /** ช่องที่รับเฉพาะบางตัวอักษรแบบอื่น เช่น เบอร์โทร ใช้แทน `maxLength` */
+  clean?: CleanInput
 }
 
 function Input({
@@ -19,30 +27,31 @@ function Input({
   helperText,
   error,
   numericOnly,
+  moneyOnly,
+  clean: customClean,
+  maxLength,
   onChange,
+  onPaste,
   id,
   ...props
 }: InputProps) {
   const generatedId = React.useId()
   const inputId = id ?? generatedId
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (numericOnly) {
-      const cleaned = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "")
-      if (cleaned !== e.target.value) e.target.value = cleaned
-    }
-    onChange?.(e)
-  }
+  const isNumber = numericOnly || moneyOnly
+  const clean = moneyOnly ? cleanMoney : numericOnly ? cleanInteger(maxLength) : customClean
+  const { containerRef, ...cleanProps } = useCleanInput(clean, onChange)
 
   return (
-    <div className="flex flex-col gap-1">
+    <div ref={containerRef} className="flex flex-col gap-1">
       {label && <Label htmlFor={inputId}>{label}</Label>}
 
       <InputPrimitive
         id={inputId}
-        type={numericOnly ? "text" : type}
-        inputMode={numericOnly ? "numeric" : props.inputMode}
-        pattern={numericOnly ? "[0-9]*" : props.pattern}
+        type={isNumber ? "text" : type}
+        inputMode={moneyOnly ? "decimal" : numericOnly ? "numeric" : undefined}
+        // เบราว์เซอร์ตัดข้อความที่วางก่อนเอาลูกน้ำออก "10,000" ในช่อง 5 หลักจะกลายเป็น 1000
+        maxLength={clean ? undefined : maxLength}
         aria-invalid={error || undefined}
         data-slot="input"
         className={cn(
@@ -56,7 +65,11 @@ function Input({
           className,
         )}
         {...props}
-        onChange={handleChange}
+        {...cleanProps}
+        onPaste={(event) => {
+          onPaste?.(event)
+          if (!clean) pasteTrimmed(event, maxLength)
+        }}
       />
 
       {helperText && (

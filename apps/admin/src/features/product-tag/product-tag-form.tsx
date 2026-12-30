@@ -14,7 +14,7 @@ import { useCan } from "@/hooks/use-me"
 import { DEFAULT_TAG_COLOR } from "./product-tag.colors"
 import { PRODUCT_TAG } from "./product-tag.const"
 import { productTagQueries, useSaveProductTag } from "./product-tag.queries"
-import { productTagFormSchema } from "./product-tag.schema"
+import { productTagFormSchema, TAG_LENGTH } from "./product-tag.schema"
 import type { ProductTagType } from "./product-tag.types"
 import { TagColorField } from "./tag-color-field"
 
@@ -58,6 +58,7 @@ export function ProductTagForm({ id }: { id?: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Input
           {...register("name")}
+          maxLength={TAG_LENGTH.name}
           readOnly={!canEdit}
           label="ชื่อแท็กสินค้า"
           placeholder="กรุณากรอกชื่อแท็กสินค้า"
@@ -68,6 +69,7 @@ export function ProductTagForm({ id }: { id?: string }) {
         <div className="flex flex-col gap-1 md:col-start-1">
           <Textarea
             {...register("description")}
+            maxLength={TAG_LENGTH.description}
             readOnly={!canEdit}
             label={
               <>

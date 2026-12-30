@@ -13,7 +13,13 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { INVENTORY } from "@/features/inventory"
 
-import type { ProductAttribute, ProductFormValues } from "./product.schema"
+import { MAX_SKU_LENGTH } from "./product.const"
+import {
+  MAX_START_STOCK,
+  MAX_WEIGHT_GRAMS,
+  type ProductAttribute,
+  type ProductFormValues,
+} from "./product.schema"
 
 export type SkuField = FieldArrayWithId<ProductFormValues, "skus", "key">
 
@@ -88,6 +94,7 @@ export function skuColumns({
             disabled={disabled}
             readOnly={!canEdit}
             aria-label={`รหัส SKU แถว ${row.index + 1}`}
+            maxLength={MAX_SKU_LENGTH}
             aria-invalid={!!errors.skus?.[row.index]?.sku}
             {...register(`skus.${row.index}.sku`, {
               onChange: (e) => onSkuChange(row.index, e.target.value),
@@ -103,7 +110,7 @@ export function skuColumns({
       cell: ({ row }) => (
         <div>
           <Input
-            inputMode="decimal"
+            moneyOnly
             placeholder="0.00"
             className="w-28 text-right tabular-nums"
             disabled={disabled}
@@ -122,7 +129,7 @@ export function skuColumns({
       cell: ({ row }) => (
         <div>
           <Input
-            inputMode="decimal"
+            moneyOnly
             placeholder="ไม่บังคับ"
             className="w-28 text-right tabular-nums"
             disabled={disabled}
@@ -153,9 +160,8 @@ export function skuColumns({
         return (
           <div>
             <Input
-              type="number"
-              min={0}
-              step={1}
+              numericOnly
+              maxLength={String(MAX_START_STOCK).length}
               className="w-24 text-right tabular-nums"
               disabled={disabled}
               readOnly={!canEdit}
@@ -174,9 +180,8 @@ export function skuColumns({
       cell: ({ row }) => (
         <div>
           <Input
-            type="number"
-            min={1}
-            step={1}
+            numericOnly
+            maxLength={String(MAX_WEIGHT_GRAMS).length}
             placeholder="ไม่บังคับ"
             className="w-24 text-right tabular-nums"
             disabled={disabled}

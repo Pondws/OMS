@@ -1,6 +1,6 @@
 // ต้องตรงกับ variant-attribute.schema.ts ของ API
-const MAX_ATTRIBUTE_CODE = 20
-const MAX_OPTION_CODE = 10
+export const MAX_ATTRIBUTE_CODE = 20
+export const MAX_OPTION_CODE = 10
 
 export const ATTRIBUTE_CODE = new RegExp(`^[A-Z0-9_]{1,${MAX_ATTRIBUTE_CODE}}$`, "i")
 export const OPTION_CODE = new RegExp(`^[A-Z0-9]{1,${MAX_OPTION_CODE}}$`, "i")

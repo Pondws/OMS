@@ -14,6 +14,11 @@ import {
   MAX_TAGS,
 } from "./product.const"
 
+// ต้องตรงกับ product.schema.ts ของ API
+export const PRODUCT_LENGTH = { name: 200, description: 5000 }
+export const MAX_START_STOCK = 1_000_000
+export const MAX_WEIGHT_GRAMS = 50_000
+
 const moneySchema = z
   .string()
   .trim()
@@ -94,8 +99,13 @@ const skuSchema = z
       .number({ error: "กรอกจำนวน" })
       .int()
       .min(0, "ต้องไม่ติดลบ")
-      .max(1_000_000, "ต้องไม่เกิน 1,000,000"),
-    weightGrams: z.number().int().positive("ต้องมากกว่า 0").max(50_000).nullable(),
+      .max(MAX_START_STOCK, `ต้องไม่เกิน ${MAX_START_STOCK.toLocaleString()}`),
+    weightGrams: z
+      .number()
+      .int()
+      .positive("ต้องมากกว่า 0")
+      .max(MAX_WEIGHT_GRAMS, `ต้องไม่เกิน ${MAX_WEIGHT_GRAMS.toLocaleString()}`)
+      .nullable(),
     status: z.enum(["ACTIVE", "INACTIVE"]),
   })
   .refine((s) => !s.compareAtPrice || Number(s.compareAtPrice) > Number(s.price), {
@@ -105,14 +115,20 @@ const skuSchema = z
 
 export const productSchema = z
   .object({
-    name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(200, "ชื่อยาวได้ไม่เกิน 200 ตัวอักษร"),
+    name: requiredTextSchema("กรุณากรอกชื่อสินค้า").max(
+      PRODUCT_LENGTH.name,
+      `ชื่อยาวได้ไม่เกิน ${PRODUCT_LENGTH.name} ตัวอักษร`,
+    ),
     slug: slugSchema,
     /** ผู้ใช้แก้ slug เองแล้ว ไม่ส่งไป API */
     slugEdited: z.boolean(),
     skuPrefix: skuPrefixSchema,
     /** มีเฉพาะตอนแก้ไข เป็นค่าที่ได้ตอนโหลด */
     updatedAt: z.string().optional(),
-    description: multilineTextSchema().max(5000, "รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร"),
+    description: multilineTextSchema().max(
+      PRODUCT_LENGTH.description,
+      `รายละเอียดยาวได้ไม่เกิน ${PRODUCT_LENGTH.description.toLocaleString()} ตัวอักษร`,
+    ),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     category: optionSchema.nullable().refine((c): boolean => c !== null, "กรุณาเลือกหมวดหมู่สินค้า"),
     tags: z.array(optionSchema).max(MAX_TAGS, `เลือกได้ไม่เกิน ${MAX_TAGS} แท็ก`),

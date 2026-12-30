@@ -10,6 +10,7 @@ import { formatBaht } from "@/lib/format-money"
 
 import { FulfillmentLabel } from "./fulfillment-label"
 import { CustomCakeDetails } from "./order-form-item"
+import { ORDER_LENGTH } from "./order-form.schema"
 import type { OrderStepProps } from "./order-form.types"
 import { getCurrentAddress, type OrderStepId } from "./order-form.values"
 import { CHANNEL_TEXT } from "./order.const"
@@ -122,7 +123,7 @@ export function OrderReviewStep({
             },
           })}
           label="ส่วนลด (บาท)"
-          inputMode="decimal"
+          moneyOnly
           autoComplete="off"
           readOnly={isLocked}
           error={!!errors.discount}
@@ -131,6 +132,7 @@ export function OrderReviewStep({
         <Input
           {...register("discountReason")}
           label="เหตุผลของส่วนลด"
+          maxLength={ORDER_LENGTH.discountReason}
           autoComplete="off"
           readOnly={isLocked}
           error={!!errors.discountReason}
