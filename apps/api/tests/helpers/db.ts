@@ -79,13 +79,11 @@ export const createSku = async (stock: number, sku = "CHOC-1", createdAt?: Date)
 }
 
 /** รอจนคำขออื่นติดล็อกของ transaction ที่เปิดอยู่ */
-export const waitUntilBlocked = async () => {
+export const waitUntilBlocked = async (count = 1) => {
   for (let attempt = 0; attempt < 60; attempt++) {
     const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-      ) AS blocked
+      SELECT COUNT(*) >= ${count} AS blocked FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'
     `
     if (blocked) return
     await sleep(50)

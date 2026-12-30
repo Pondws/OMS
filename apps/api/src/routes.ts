@@ -7,9 +7,10 @@ import { meController } from "./modules/me/me.controller"
 import { productCategoryRouter } from "./modules/product-category/product-category.route"
 import { productTagRouter } from "./modules/product-tag/product-tag.route"
 import { productRouter } from "./modules/product/product.route"
+import { staffRouter } from "./modules/staff/staff.route"
 import { uploadImageRouter } from "./modules/upload-image/upload-image.route"
 import { variantAttributeRouter } from "./modules/variant-attribute/variant-attribute.route"
-import { Feature } from "./permissions"
+import { Feature, PermissionLevel } from "./permissions"
 
 export const routes = Router()
 
@@ -19,15 +20,22 @@ routes.use(authenticate)
 routes.get("/me", meController)
 
 /** router ใหม่ต้องเพิ่มที่นี่ เพื่อให้ตรวจสิทธิ์ทุก route */
-export const featureRouters: { path: string; feature: Feature; router: Router }[] = [
+export const featureRouters: {
+  path: string
+  feature: Feature
+  router: Router
+  writeLevel?: PermissionLevel
+}[] = [
   { path: "/upload-image", feature: "product", router: uploadImageRouter },
   { path: "/product-categories", feature: "product", router: productCategoryRouter },
   { path: "/product-tags", feature: "product", router: productTagRouter },
   { path: "/variant-attributes", feature: "product", router: variantAttributeRouter },
   { path: "/products", feature: "product", router: productRouter },
   { path: "/inventory", feature: "inventory", router: inventoryRouter },
+  // การแก้ที่นี่คือการแจกสิทธิ์ ระดับแก้ไขจึงไม่พอ
+  { path: "/staff", feature: "staff", router: staffRouter, writeLevel: "manage" },
 ]
 
-for (const { path, feature, router } of featureRouters) {
-  routes.use(path, requirePermission(feature), router)
+for (const { path, feature, router, writeLevel } of featureRouters) {
+  routes.use(path, requirePermission(feature, writeLevel), router)
 }

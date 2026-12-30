@@ -12,4 +12,5 @@ export const MODULE_PAGES = {
     parentPath: "/inventory",
     feature: "inventory",
   },
+  staff: { name: "พนักงาน", path: "/staff", feature: "staff" },
 } satisfies Record<string, { name: string; path: string; parentPath?: string; feature: Feature }>
