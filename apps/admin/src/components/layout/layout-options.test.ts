@@ -8,7 +8,7 @@ describe("เมนูหลัก", () => {
   it("คงเมนูย่อยแบบเดิม และมีเฉพาะหน้าที่เปิดได้จริง", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
-      ["คลังสินค้า", ["สต็อกสินค้า"]],
+      ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
     ])
   })
 
@@ -20,7 +20,7 @@ describe("เมนูหลัก", () => {
     ["/products/tags", "/products/tags"],
     ["/products/attributes", "/products/attributes"],
     ["/inventory", "/inventory"],
-    ["/inventory/movements", "/inventory"],
+    ["/inventory/movements", "/inventory/movements"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
   })

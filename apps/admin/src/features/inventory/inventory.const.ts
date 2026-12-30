@@ -10,8 +10,8 @@ export const MAX_STOCK_QUANTITY = 1_000_000
 export const INVENTORY = {
   name: MODULE_PAGES.inventory.name,
   path: () => MODULE_PAGES.inventory.path,
-  movementsPath: (skuId?: string) =>
-    `${MODULE_PAGES.movement.path}${skuId ? `?skuId=${encodeURIComponent(skuId)}` : ""}`,
+  movementsPath: (skuId: string) =>
+    `${MODULE_PAGES.movement.path}?skuId=${encodeURIComponent(skuId)}`,
   queryKey: {
     all: ["inventory"] as const,
     list: (params: object) => ["inventory", "list", params] as const,

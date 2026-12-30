@@ -1,4 +1,4 @@
-import { Box, Boxes, Layers, Package, Puzzle, Tag, Warehouse } from "lucide-react"
+import { Box, Boxes, History, Layers, Package, Puzzle, Tag, Warehouse } from "lucide-react"
 
 import { MODULE_PAGES } from "@/lib/module-pages"
 
@@ -20,7 +20,10 @@ export const SIDEBAR_MENUS = [
     id: "inventory-group",
     title: "คลังสินค้า",
     icon: Warehouse,
-    items: [{ ...toItem(MODULE_PAGES.inventory), icon: Boxes }],
+    items: [
+      { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
+      { ...toItem(MODULE_PAGES.movement), icon: History },
+    ],
   },
 ]
 
