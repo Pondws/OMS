@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react"
 
 import { getLeavePath } from "@/lib/leave-path"
 
@@ -13,13 +13,28 @@ const isGuardEntry = () => !!window.history.state?.[GUARD_KEY]
 // Next.js เติม state ของตัวเองให้ ปุ่มย้อนกลับหลังจากนี้จึงไม่ทำให้หน้าโหลดใหม่
 const pushGuardEntry = () => window.history.pushState({ [GUARD_KEY]: true }, "")
 
+type AskBeforeLeave = (leave: () => void) => void
+
+/** มีค่าเมื่อหน้าที่เปิดอยู่กรอกค้างไว้ ให้เมนูของ layout ที่อยู่นอกหน้าถามก่อนได้ */
+export const LeaveGuardContext = createContext<RefObject<AskBeforeLeave | null> | null>(null)
+
+/** สำหรับการออกจากหน้าที่ไม่ใช่ลิงก์และอยู่นอกหน้า เช่น ออกจากระบบ ไม่ได้กรอกค้างไว้ก็ทำทันที */
+export function useAskBeforeLeave(): AskBeforeLeave {
+  const askRef = useContext(LeaveGuardContext)
+  return (leave) => {
+    if (askRef?.current) askRef.current(leave)
+    else leave()
+  }
+}
+
 /**
- * ถามก่อนออกจากหน้าที่กรอกค้างไว้ ทั้งลิงก์ในระบบ ปุ่มย้อนกลับ และการปิดหรือโหลดแท็บใหม่
+ * ถามก่อนออกจากหน้าที่กรอกค้างไว้ ทั้งลิงก์ในระบบ ปุ่มย้อนกลับ การออกจากระบบ และการปิดหรือโหลดแท็บใหม่
  * ปุ่มย้อนกลับของเบราว์เซอร์ยกเลิกไม่ได้ จึงใส่ประวัติของหน้าเดิมซ้ำไว้หนึ่งชั้นให้ถอยมาถึงก่อน
  */
 export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
   const router = useRouter()
-  const [target, setTarget] = useState<string | typeof BACK | null>(null)
+  const [target, setTarget] = useState<string | typeof BACK | { leave: () => void } | null>(null)
+  const askRef = useContext(LeaveGuardContext)
   const isDirtyRef = useRef(isDirty)
   const hasGuardRef = useRef(false)
 
@@ -51,6 +66,14 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
   }, [isDirty])
 
   useEffect(() => {
+    if (!isDirty || !askRef) return
+    askRef.current = (leave) => setTarget({ leave })
+    return () => {
+      askRef.current = null
+    }
+  }, [isDirty, askRef])
+
+  useEffect(() => {
     // โหลดหน้าใหม่แล้วชั้นที่ใส่ไว้ยังอยู่ในประวัติ
     if (isGuardEntry()) hasGuardRef.current = true
     const formPath = location.pathname + location.search
@@ -77,7 +100,9 @@ export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
       // เปิดหน้านี้ในแท็บใหม่ จึงไม่มีหน้าก่อนหน้าให้ถอยไป
       if (window.history.length <= 2) router.replace(fallbackPath)
       else window.history.back()
-    } else if (target) {
+    } else if (typeof target === "object") {
+      target?.leave()
+    } else {
       // แทนที่ชั้นที่ใส่ไว้ กดย้อนกลับจากหน้าถัดไปจะได้ไม่เจอหน้านี้สองครั้ง
       router.replace(target)
     }
