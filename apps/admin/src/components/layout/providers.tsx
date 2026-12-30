@@ -41,7 +41,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* มุมขวาล่างมีปุ่มของใบงาน ส่วนมุมขวาบนมีปุ่มปิดของแผงด้านข้าง */}
+      <ReactQueryDevtools initialIsOpen={false} buttonPosition="top-left" />
       <Toaster
         position="bottom-center"
         richColors={true}

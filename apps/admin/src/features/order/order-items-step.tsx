@@ -16,6 +16,7 @@ import { getOrderSummary } from "./order-form.summary"
 import type { OrderStepProps } from "./order-form.types"
 import type { CustomItem, OrderFormItem } from "./order-form.values"
 import { OrderSkuPicker } from "./order-sku-picker"
+import { KITCHEN_HINT } from "./order.const"
 
 type Props = OrderStepProps & {
   createPreview: (file: File) => string
@@ -107,6 +108,7 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
         rows={2}
         maxLength={300}
         placeholder="เช่น ใส่เทียน 5 เล่ม"
+        hint={KITCHEN_HINT}
         error={errors.instructions?.message}
       />
 
