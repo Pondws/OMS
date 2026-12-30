@@ -6,17 +6,19 @@ import { multilineTextSchema, requiredTextSchema, textSchema } from "../../share
 /** เบอร์ที่คัดลอกมาอาจใช้ขีดแบบอื่น เช่น – จึงตัดทุกแบบ */
 export const stripPhone = (value: string) => value.replace(/[\s\p{Pd}]/gu, "")
 
-const phoneSchema = z
-  .string()
-  .transform(stripPhone)
-  .pipe(z.string().regex(/^[0-9]{9,10}$/, "เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก"))
+const phoneMatching = (pattern: RegExp) =>
+  z.string().transform(stripPhone).pipe(z.string().regex(pattern, "เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก"))
+
+const phoneSchema = phoneMatching(/^[0-9]{9,10}$/)
 
 // ไม่ส่ง = คงค่าเดิม ส่วนค่าว่างหรือ null = ล้าง
-const optional = <T extends z.ZodType<string>>(schema: T) =>
+export const optional = <T extends z.ZodType<string>>(schema: T) =>
   schema
     .transform((value) => value || null)
     .nullable()
     .optional()
+
+export const optionalPhoneSchema = optional(phoneMatching(/^(?:[0-9]{9,10})?$/))
 
 const isEmail = (value: string) => !value || z.email().safeParse(value).success
 
