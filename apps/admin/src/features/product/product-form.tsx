@@ -60,6 +60,7 @@ export function ProductForm({ id }: { id?: string }) {
     handleSubmit,
     setValue,
     getValues,
+    clearErrors,
     reset,
     formState: { errors, isDirty, isSubmitted, defaultValues },
   } = useForm<ProductFormValues>({
@@ -189,7 +190,9 @@ export function ProductForm({ id }: { id?: string }) {
   } = useProductAttributes({
     getValues,
     setValue,
+    clearErrors,
     savedSkus,
+    savedAttributes: saved.attributes,
     savedImageGroups: saved.imageGroups,
   })
 

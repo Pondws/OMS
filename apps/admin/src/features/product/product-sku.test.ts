@@ -243,6 +243,14 @@ describe("mergeAttributes", () => {
     expect(result).toEqual([attribute("size", ["s", "m"], []), current[0]])
   })
 
+  it("เพิ่มตัวเลือกที่โหลดมากลับ ใช้การตั้งค่ารูปเดิม แต่ยังไม่เลือกค่า", () => {
+    const saved = [attribute("color", ["red", "blue"], ["red"], true)]
+    const selected = [{ value: "color", label: "color", data: { options: color.options } }]
+    expect(mergeAttributes(selected, [], saved)).toEqual([
+      attribute("color", ["red", "blue"], [], true),
+    ])
+  })
+
   it("เอาตัวเลือกที่ไม่ได้เลือกแล้วออก และรับตัวเลือกที่ไม่มีข้อมูลค่าได้", () => {
     expect(mergeAttributes([{ value: "new", label: "new" }], [color])).toEqual([
       attribute("new", []),

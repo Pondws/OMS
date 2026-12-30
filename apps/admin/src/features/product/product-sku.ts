@@ -96,10 +96,14 @@ type SelectedAttribute = {
   data?: Pick<VariantAttributeOption, "options">
 }
 
-/** ตัวเลือกที่มีอยู่แล้วใช้ข้อมูลเดิม ค่าที่เลือกและ showImage จึงไม่หาย */
+/**
+ * ตัวเลือกที่มีอยู่แล้วใช้ข้อมูลเดิม ค่าที่เลือกและ showImage จึงไม่หาย
+ * @param saved ตัวเลือกที่โหลดมา ใช้คืน showImage เมื่อเอาออกแล้วเพิ่มกลับ
+ */
 export const mergeAttributes = (
   selected: SelectedAttribute[],
   current: ProductAttribute[],
+  saved: ProductAttribute[] = [],
 ): ProductAttribute[] =>
   selected.map(
     (s) =>
@@ -109,7 +113,7 @@ export const mergeAttributes = (
         status: "ACTIVE",
         options: s.data?.options ?? [],
         selectedOptionIds: [],
-        showImage: false,
+        showImage: saved.find((o) => o.attributeId === s.value)?.showImage ?? false,
       },
   )
 
