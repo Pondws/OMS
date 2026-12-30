@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { setTimeout as sleep } from "node:timers/promises"
 import request from "supertest"
 
+import { UserRole } from "../../generated/prisma/client"
 import app from "../../src/app"
 import { auth } from "../../src/lib/auth"
 import { prisma } from "../../src/lib/prisma"
@@ -14,7 +15,7 @@ export const resetShop = () =>
   `
 
 /** สร้างผู้ใช้แล้วล็อกอินผ่าน API จริง */
-export const login = async () => {
+export const login = async (role: UserRole = "ADMIN") => {
   const id = randomUUID()
   const email = `${id}@example.com`
   const password = randomUUID()
@@ -25,6 +26,7 @@ export const login = async () => {
       id,
       email,
       name: "ผู้ทดสอบ",
+      role,
       accounts: {
         create: {
           accountId: id,
@@ -37,7 +39,7 @@ export const login = async () => {
 
   const agent = request.agent(app)
   await agent.post("/api/auth/sign-in/email").send({ email, password }).expect(200)
-  return { agent, userId: id }
+  return { agent, userId: id, email, password }
 }
 
 export const createCategory = (name = "เค้ก") => prisma.productCategory.create({ data: { name } })

@@ -1,6 +1,10 @@
+import { UserRole } from "../../generated/prisma/client"
+
 export type AuthUser = {
   id: string
+  name: string
   email: string
+  role: UserRole
 }
 
 declare global {
