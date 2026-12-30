@@ -106,7 +106,7 @@ describe("ขั้นตรวจสอบ", () => {
 describe("รับเงินพร้อมสร้างออเดอร์", () => {
   // ยอดรวม 2,160.50 มัดจำขั้นต่ำ 1,080.25
   const issues = (override: Partial<OrderFormValues>, canReceiveLess = false) =>
-    getStepIssues("review", validValues(override), NOW, canReceiveLess).map(({ path }) => path)
+    getStepIssues("review", validValues(override), NOW, { canReceiveLess }).map(({ path }) => path)
 
   it("ต้องเลือกเอง และเลือกยังไม่ชำระได้โดยค่าที่เคยกรอกไม่ขวาง", () => {
     expect(issues({ paymentChoice: "" })).toEqual(["paymentChoice"])

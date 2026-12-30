@@ -10,11 +10,12 @@ type Props = {
   /** ชื่อรายการ ใช้บอกโปรแกรมอ่านหน้าจอว่าเป็นจำนวนของอะไร */
   itemName: string
   value: string
+  max?: number
   error?: string
   onChange: (value: string) => void
 }
 
-export function QuantityField({ itemName, value, error, onChange }: Props) {
+export function QuantityField({ itemName, value, max = MAX_QUANTITY, error, onChange }: Props) {
   const quantity = parseQuantity(value)
 
   return (
@@ -46,7 +47,7 @@ export function QuantityField({ itemName, value, error, onChange }: Props) {
           variant="outline"
           size="icon"
           aria-label={`เพิ่มจำนวน ${itemName}`}
-          disabled={quantity >= MAX_QUANTITY}
+          disabled={quantity >= max}
           onClick={() => onChange(String(quantity + 1))}
         >
           <Plus />

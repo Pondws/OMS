@@ -25,6 +25,11 @@ export const orderApi = {
     const res = await apiClient.post(PREFIX_ORDER, body)
     return { ...response.created.parse(res.data).data, isNew: res.status === 201 }
   },
+  /** ส่งเนื้อหาเดิมซ้ำได้ ถ้าครั้งก่อนสำเร็จแล้วได้เวอร์ชันตอนนี้กลับมาโดยไม่เขียนซ้ำ */
+  update: async (id: string, body: OrderType.UpdateBody) => {
+    const res = await apiClient.put(`${PREFIX_ORDER}/${id}`, body)
+    return response.changed.parse(res.data).data
+  },
   getSellableSkus: async (params: OrderType.SellableSkuParams) => {
     const res = await apiClient.get(`${PREFIX_ORDER}/sellable-skus`, { params })
     return response.sellableSkus.parse(res.data).data
@@ -35,7 +40,7 @@ export const orderApi = {
   /** ส่งเนื้อหาเดิมซ้ำได้ ถ้าครั้งก่อนสำเร็จแล้วได้สถานะตอนนี้กลับมาโดยไม่เปลี่ยนอะไรอีก */
   changeStatus: async (id: string, body: OrderType.StatusBody) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/status`, body)
-    return response.statusChanged.parse(res.data).data
+    return response.changed.parse(res.data).data
   },
   addNote: async (id: string, body: OrderNoteValues) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)

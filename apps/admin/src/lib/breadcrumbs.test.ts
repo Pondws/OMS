@@ -14,6 +14,7 @@ describe("getBreadcrumbs", () => {
     ["/orders", ["ออเดอร์"]],
     ["/orders/abc", ["ออเดอร์", "รายละเอียดออเดอร์"]],
     ["/orders/new", ["ออเดอร์", "สร้างออเดอร์"]],
+    ["/orders/abc/edit", ["ออเดอร์", "รายละเอียดออเดอร์", "แก้ไขออเดอร์"]],
     ["/customers", ["ลูกค้า"]],
     ["/customers/abc", ["ลูกค้า", "ข้อมูลลูกค้า"]],
     ["/products/new", ["สินค้า", "สร้างสินค้า"]],
@@ -31,6 +32,13 @@ describe("getBreadcrumbs", () => {
     ])
   })
 
+  it("หน้าแก้ไขมีลิงก์กลับไปหน้ารายละเอียด", () => {
+    expect(getBreadcrumbs("/orders/abc/edit")[1]).toEqual({
+      name: "รายละเอียดออเดอร์",
+      path: "/orders/abc",
+    })
+  })
+
   it("หน้าย่อยที่ไม่มีในเมนูมีลิงก์กลับไปหน้าหลัก", () => {
     expect(getBreadcrumbs("/inventory/movements")[0]).toEqual({
       name: "สต็อกสินค้า",
@@ -38,7 +46,7 @@ describe("getBreadcrumbs", () => {
     })
   })
 
-  it.each(["/", "/unknown", "/products-old", "/products/categories/abc/more"])(
+  it.each(["/", "/unknown", "/products-old", "/products/categories/abc/more", "/orders/abc/more"])(
     "%s ไม่มี breadcrumb",
     (pathname) => {
       expect(getBreadcrumbs(pathname)).toEqual([])

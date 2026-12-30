@@ -13,6 +13,8 @@ import { getAddressOptions } from "./order-form.values"
 type Props = {
   customer: CustomerType.Detail
   chosen: CustomerType.Address | null
+  /** ที่อยู่เดิมของออเดอร์ที่กำลังแก้ */
+  saved?: CustomerType.Address | null
   error?: string
   onSelect: (address: CustomerType.Address) => void
 }
@@ -20,10 +22,10 @@ type Props = {
 const getTitle = ({ label, isDefault }: CustomerType.Address) =>
   [label ?? (isDefault ? null : "ที่อยู่"), isDefault && "ที่อยู่หลัก"].filter(Boolean).join(" · ")
 
-export function OrderAddressPicker({ customer, chosen, error, onSelect }: Props) {
+export function OrderAddressPicker({ customer, chosen, saved, error, onSelect }: Props) {
   const canAdd = useCan(CUSTOMER.feature, "edit")
   const [isAdding, setIsAdding] = useState(false)
-  const addresses = getAddressOptions(customer.addresses, chosen)
+  const addresses = getAddressOptions(customer.addresses, chosen, saved)
 
   return (
     <div className="space-y-3">

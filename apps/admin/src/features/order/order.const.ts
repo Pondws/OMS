@@ -20,6 +20,8 @@ export const MAX_REFERENCE_IMAGES = 10
 export const getCreateOrderPath = (customerId: string) =>
   `${ORDER.path.create}?customerId=${customerId}`
 
+export const getEditOrderPath = (id: string) => `${ORDER.path.edit(id)}/edit`
+
 export const formatOrderNumber = (number: number) => `#${number}`
 
 export const ORDER_STATUS_TEXT: Record<OrderType.Status, string> = {

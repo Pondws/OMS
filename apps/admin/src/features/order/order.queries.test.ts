@@ -17,6 +17,7 @@ import {
   isShowingOldData,
   orderQueries,
   prependActivity,
+  updateOrderMutation,
 } from "./order.queries"
 import type { OrderType } from "./order.types"
 
@@ -142,6 +143,33 @@ it.each([
 
   const change = new MutationObserver(client, changeOrderStatusMutation(client, "a"))
   await change.mutate({} as OrderType.StatusBody).catch(() => undefined)
+
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
+})
+
+it.each([
+  [
+    "สำเร็จ",
+    () =>
+      Promise.resolve({
+        data: { data: { id: "a", status: "PENDING", updatedAt: "2026-12-18T09:00:00.000Z" } },
+      }),
+  ],
+  ["ไม่รู้ผลหรือถูกปฏิเสธ", () => Promise.reject(new Error("หมดเวลา"))],
+])("แก้ออเดอร์%s ออเดอร์ จำนวนบนแท็บ ประวัติของลูกค้า และยอดจองต้องโหลดใหม่", async (_label, respond) => {
+  vi.spyOn(apiClient, "put").mockImplementationOnce(respond)
+  const client = new QueryClient()
+  const keys = [
+    orderQueries.detail("a").queryKey,
+    orderQueries.list({ customerId: "c" }).queryKey,
+    orderQueries.counts().queryKey,
+    orderQueries.sellableSkus({}).queryKey,
+    customerQueries.list({}).queryKey,
+  ]
+  for (const key of keys) client.setQueryData<unknown>(key, {})
+
+  const update = new MutationObserver(client, updateOrderMutation(client, "a"))
+  await update.mutate({} as OrderType.UpdateBody).catch(() => undefined)
 
   expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })

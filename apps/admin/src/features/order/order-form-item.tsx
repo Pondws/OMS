@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
 
 import { canAcceptPrice } from "./order-form.items"
+import { getMaxQuantity, getMaxQuantityText } from "./order-form.schema"
 import type { OrderFormItem, SkuItem } from "./order-form.values"
+import { useImageLinks } from "./order-image-links"
 import { QuantityField } from "./quantity-field"
 import { StockWarning } from "./stock-warning"
 
@@ -66,6 +68,8 @@ export function OrderFormItemCard({
   onEdit,
   onRemove,
 }: Props) {
+  const max = getMaxQuantity(item)
+
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
       <div className="flex items-start gap-4">
@@ -74,11 +78,16 @@ export function OrderFormItemCard({
           <p className="text-muted-foreground-strong">
             {item.type === "CUSTOM" ? "เค้กสั่งทำ" : item.variantLabel}
           </p>
-          <p className="text-muted-foreground tabular-nums">{formatBaht(item.unitPrice)} ต่อชิ้น</p>
+          <p className="text-muted-foreground tabular-nums">
+            {formatBaht(item.unitPrice)} ต่อชิ้น
+            {item.type === "SKU" && item.saved && " (ราคาตอนสั่ง)"}
+          </p>
+          {max !== null && !quantityError && <p>{getMaxQuantityText(max)}</p>}
         </div>
         <QuantityField
           itemName={item.name}
           value={item.quantity}
+          max={max ?? undefined}
           error={quantityError}
           onChange={onQuantityChange}
         />
@@ -107,6 +116,8 @@ export function OrderFormItemCard({
 }
 
 export function CustomCakeDetails({ item }: { item: Extract<OrderFormItem, { type: "CUSTOM" }> }) {
+  const toLink = useImageLinks()
+
   return (
     <>
       {item.details && <p className="text-sm wrap-anywhere whitespace-pre-line">{item.details}</p>}
@@ -116,12 +127,7 @@ export function CustomCakeDetails({ item }: { item: Extract<OrderFormItem, { typ
           <span className="font-semibold">{item.cakeMessage}</span>
         </p>
       )}
-      {item.images.length > 0 && (
-        <SignedImages
-          label="รูปตัวอย่าง"
-          images={item.images.map((image) => ({ ...image, smallUrl: null }))}
-        />
-      )}
+      {item.images.length > 0 && <SignedImages label="รูปตัวอย่าง" images={item.images.map(toLink)} />}
     </>
   )
 }

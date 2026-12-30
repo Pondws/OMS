@@ -24,6 +24,19 @@ export function MoneyRow({ label, children, className }: RowProps) {
   )
 }
 
+/** สถานะไม่ย้อนกลับเองเมื่อยอดรวมเพิ่ม จึงต้องบอกให้เก็บเงินเพิ่ม */
+export function DepositMissingNotice({ money }: { money: OrderType.Money }) {
+  if (!isPositive(money.depositMissing)) return null
+  return (
+    <div className="rounded-md border border-warning bg-warning-soft p-3 text-sm">
+      <p className="font-semibold text-warning">
+        มัดจำยังไม่ครบ ขาดอีก {formatBaht(money.depositMissing)}
+      </p>
+      <p>ยอดรวมตอนนี้ต้องมัดจำอย่างน้อย {formatBaht(money.depositRequired)} กรุณาเก็บเงินเพิ่มจากลูกค้า</p>
+    </div>
+  )
+}
+
 export function OrderMoney({
   order,
 }: {

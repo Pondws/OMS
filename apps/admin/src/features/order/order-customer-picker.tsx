@@ -135,7 +135,7 @@ export function OrderCustomerPicker({ customerId, customer, error, onSelect }: P
           <>
             <ErrorState
               title="โหลดข้อมูลลูกค้าไม่สำเร็จ"
-              description="ต้องเห็นข้อมูลการแพ้อาหารก่อนสร้างออเดอร์ กรุณาลองอีกครั้ง"
+              description="ต้องเห็นข้อมูลการแพ้อาหารก่อนบันทึกออเดอร์ กรุณาลองอีกครั้ง"
               onRetry={customer.refetch}
             />
             <div className="flex justify-center">

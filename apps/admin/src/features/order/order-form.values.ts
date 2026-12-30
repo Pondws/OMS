@@ -5,8 +5,11 @@ import type { OrderType } from "./order.types"
 
 export type ReferenceImage = {
   path: string
-  /** ลิงก์ของไฟล์ในเครื่อง ไม่ใช้ลิงก์จาก API เพราะหมดอายุใน 10 นาที แต่ฟอร์มอาจเปิดนานกว่านั้น */
-  url: string
+  /**
+   * ลิงก์ของไฟล์ในเครื่อง null = รูปที่อยู่ในออเดอร์แล้ว ให้หาลิงก์ด้วย `useImageLinks`
+   * ไม่เก็บลิงก์จาก API เพราะหมดอายุใน 10 นาที แต่ฟอร์มอาจเปิดนานกว่านั้น
+   */
+  url: string | null
 }
 
 export type SkuItem = {
@@ -23,6 +26,13 @@ export type SkuItem = {
   available: number
   /** API ไม่รับรายการนี้ เพราะราคาหรือสถานะเปลี่ยนไปหลังเพิ่ม */
   refusal: Pick<OrderType.RefusedItem, "reason" | "currentPrice"> | null
+  /** มี = อยู่ในออเดอร์แล้ว จึงใช้ราคาเดิมเสมอ */
+  saved?: {
+    id: string
+    quantity: number
+    /** สินค้าไม่ได้ขายแล้ว เพิ่มจำนวนเกินนี้ไม่ได้ null = ยังขายอยู่ */
+    maxQuantity: number | null
+  }
 }
 
 export type CustomItem = {
@@ -34,6 +44,8 @@ export type CustomItem = {
   unitPrice: string
   quantity: string
   images: ReferenceImage[]
+  /** มี = อยู่ในออเดอร์แล้ว */
+  saved?: { id: string }
 }
 
 export type OrderFormItem = SkuItem | CustomItem
@@ -125,4 +137,9 @@ export const getCurrentAddress = (
 export const getAddressOptions = (
   addresses: CustomerType.Address[],
   chosen: CustomerType.Address | null,
-) => (chosen && !addresses.some(({ id }) => id === chosen.id) ? [...addresses, chosen] : addresses)
+  /** ที่อยู่เดิมของออเดอร์ที่กำลังแก้ ต้องเลือกกลับได้หลังเลือกที่อยู่อื่น */
+  saved: CustomerType.Address | null = null,
+) => {
+  const options = saved ? [saved, ...addresses] : addresses
+  return chosen && !options.some(({ id }) => id === chosen.id) ? [...options, chosen] : options
+}

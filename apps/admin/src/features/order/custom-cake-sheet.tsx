@@ -15,6 +15,7 @@ import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
 import { customCakeSchema, type CustomCakeValues } from "./order-form.schema"
 import type { CustomItem } from "./order-form.values"
+import { useImageLinks } from "./order-image-links"
 import { orderApi } from "./order.api"
 import { MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
 import { pickImages } from "./pick-images"
@@ -62,6 +63,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
     defaultValues: item ? toCakeValues(item) : EMPTY_CAKE,
   })
   const images = useWatch({ control, name: "images" })
+  const toLink = useImageLinks()
   const uploadProblems = upload.isError ? [...problems, handleError(upload.error)] : problems
 
   const addImages = (picked: File[]) => {
@@ -132,7 +134,11 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
 
       <ImageUpload
         label={`รูปตัวอย่าง (${images.length}/${MAX_REFERENCE_IMAGES})`}
-        value={images}
+        value={images.map((image, index) => {
+          const { url } = toLink(image)
+          // ช่องอัปโหลดต้องได้ลิงก์ที่ไม่ซ้ำกันเสมอ
+          return url ? { url } : { url: `data:,${image.path}`, alt: `รูปที่ ${index + 1} เปิดไม่ได้` }
+        })}
         multiple
         // pickImages ตัดรูปที่เกินเอง เพื่อบอกเหตุผลและไม่ให้รูปที่ใหญ่เกินแย่งที่ ค่านี้จึงใช้แค่ซ่อนช่องเมื่อเต็ม
         maxFiles={images.length >= MAX_REFERENCE_IMAGES ? 0 : undefined}
@@ -161,7 +167,7 @@ type Props = {
   open: boolean
   /** มี = แก้ไข ไม่มี = เพิ่ม */
   item?: CustomItem
-  /** ลิงก์ที่ได้ต้องใช้ได้จนออกจากหน้าสร้างออเดอร์ ไม่ใช่แค่จนปิดแผง */
+  /** ลิงก์ที่ได้ต้องใช้ได้จนออกจากฟอร์มออเดอร์ ไม่ใช่แค่จนปิดแผง */
   createPreview: (file: File) => string
   onClose: () => void
   onSave: (values: CustomCakeValues) => void

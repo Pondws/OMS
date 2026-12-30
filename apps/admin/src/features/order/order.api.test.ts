@@ -69,6 +69,7 @@ const detail = {
     paymentStatus: "PARTIAL",
     netReceived: "715.00",
     depositRequired: "715.00",
+    depositMissing: "0.00",
     outstanding: "715.00",
     amountToReturn: "0.00",
     pendingAmount: "715.00",
@@ -89,11 +90,13 @@ const detail = {
       cakeMessage: "สุขสันต์วันเกิด",
       unitPrice: "1470.00",
       quantity: 1,
+      sale: null,
       lineTotal: "1470.00",
       images: [{ path: "references/a.webp", url: null, smallUrl: null }],
     },
   ],
   activities: [activity],
+  editing: { isAllowed: false, blocker: "เริ่มผลิตแล้ว" },
   statusSteps: [
     {
       to: "CANCELLED",
@@ -181,6 +184,21 @@ describe("orderApi", () => {
       data: { ...detail, statusSteps: [{ ...detail.statusSteps[0], blockers: undefined }] },
     })
     await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("ไม่บอกว่าแก้ได้หรือไม่เป็น error ส่วนออเดอร์ที่จบแล้วเป็น null", async () => {
+    respond({ data: { ...detail, editing: null } })
+    await expect(orderApi.getById("a")).resolves.toMatchObject({ editing: null })
+    respond({ data: { ...detail, editing: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("แก้ออเดอร์ส่งเนื้อหาทั้งหมด และคืนเวอร์ชันใหม่", async () => {
+    const saved = { id: "a", status: "PENDING", updatedAt: "2026-12-18T09:00:00.000Z" }
+    const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: { data: saved } })
+    const body = {} as OrderType.UpdateBody
+    await expect(orderApi.update("a", body)).resolves.toStrictEqual(saved)
+    expect(put).toHaveBeenCalledWith("/orders/a", body)
   })
 
   it("เปลี่ยนสถานะส่งเนื้อหาทั้งหมด และคืนสถานะตอนนี้ของออเดอร์", async () => {

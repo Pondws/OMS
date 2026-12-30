@@ -26,7 +26,7 @@ describe("getRefusedItems", () => {
 
   it("อ่านรายการที่เปลี่ยนจาก 409", () => {
     expect(getRefusedItems(apiError(409, { message: "x", data: { items: refused } }))).toEqual([
-      { skuId: "sku-1", reason: "PRICE_CHANGED", currentPrice: "480.00" },
+      { index: 0, skuId: "sku-1", reason: "PRICE_CHANGED", currentPrice: "480.00" },
     ])
   })
 

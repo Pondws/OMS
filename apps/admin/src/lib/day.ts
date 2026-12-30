@@ -38,5 +38,9 @@ const THAI_OFFSET_MS = 7 * 60 * 60_000
 export const toThaiDay = (time: number) =>
   new Date(time + THAI_OFFSET_MS).toISOString().slice(0, 10)
 
+/** เวลาไทยเป็น HH:mm */
+export const toThaiTime = (time: number) =>
+  new Date(time + THAI_OFFSET_MS).toISOString().slice(11, 16)
+
 /** วันแบบ YYYY-MM-DD กับเวลาแบบ HH:mm ที่กรอกเป็นเวลาไทย ไม่ขึ้นกับเขตเวลาของเบราว์เซอร์ */
 export const toThaiDateTime = (day: string, time: string) => `${day}T${time}:00+07:00`

@@ -24,13 +24,17 @@ const toSkuItem = (sku: OrderType.SellableSku): SkuItem => ({
 
 export const addSku = (items: OrderFormItem[], sku: OrderType.SellableSku): OrderFormItem[] => {
   const added = toSkuItem(sku)
-  if (!items.some((item) => isSku(item, sku.id))) return [...items, added]
+  const found = items.findIndex((item) => isSku(item, sku.id))
+  if (found === -1) return [...items, added]
 
-  return items.map((item) => {
-    if (!isSku(item, sku.id)) return item
+  return items.map((item, index) => {
+    if (index !== found || !isSku(item, sku.id)) return item
+    const quantity = String(Math.min(parseQuantity(item.quantity) + 1, MAX_QUANTITY))
+    // ยอดจองที่ค้นได้รวมของออเดอร์นี้เองด้วย จึงใช้ยอดที่ได้มากับออเดอร์
+    if (item.saved) return { ...item, quantity, saved: { ...item.saved, maxQuantity: null } }
     return {
       ...added,
-      quantity: String(Math.min(parseQuantity(item.quantity) + 1, MAX_QUANTITY)),
+      quantity,
       unitPrice: item.unitPrice,
       refusal:
         item.unitPrice === sku.price ? null : { reason: "PRICE_CHANGED", currentPrice: sku.price },
@@ -42,9 +46,13 @@ export const applyRefusals = (
   items: OrderFormItem[],
   refused: OrderType.RefusedItem[],
 ): OrderFormItem[] =>
-  items.map((item) => {
-    const found = refused.find(({ skuId }) => isSku(item, skuId))
+  items.map((item, position) => {
+    // สินค้าเดียวกันมีได้หลายบรรทัด และอาจถูกปฏิเสธแค่บรรทัดเดียว
+    const found = refused.find(({ index, skuId }) => index === position && isSku(item, skuId))
     if (!found || item.type !== "SKU") return item
+    if (item.saved) {
+      return { ...item, saved: { ...item.saved, maxQuantity: item.saved.quantity } }
+    }
     return { ...item, refusal: { reason: found.reason, currentPrice: found.currentPrice } }
   })
 
