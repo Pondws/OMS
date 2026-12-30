@@ -17,6 +17,7 @@ const ME = {
     customer: "edit",
     order: "edit",
     payment: "edit",
+    production: "view",
   },
 }
 

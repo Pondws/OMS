@@ -11,6 +11,7 @@ const VIEWER: Permissions = {
   customer: "none",
   order: "none",
   payment: "none",
+  production: "none",
 }
 
 describe("getAccessChanges", () => {
@@ -37,6 +38,12 @@ describe("getAccessChanges", () => {
       "ลูกค้า: จากไม่เห็น เป็นแก้ไข",
       "ออเดอร์: จากไม่เห็น เป็นแก้ไข",
       "การเงิน: จากไม่เห็น เป็นแก้ไข",
+    ])
+  })
+
+  it("บอกสิทธิ์งานผลิตด้วย", () => {
+    expect(getAccessChanges(VIEWER, { ...VIEWER, production: "edit" }).gained).toEqual([
+      "งานผลิต: จากไม่เห็น เป็นแก้ไข",
     ])
   })
 

@@ -9,6 +9,7 @@ const STAFF: Permissions = {
   customer: "edit",
   order: "edit",
   payment: "edit",
+  production: "view",
 }
 const KITCHEN: Permissions = {
   product: "view",
@@ -17,6 +18,7 @@ const KITCHEN: Permissions = {
   customer: "none",
   order: "none",
   payment: "none",
+  production: "edit",
 }
 
 describe("hasPermission", () => {
@@ -36,6 +38,7 @@ describe("hasPermission", () => {
     expect(hasPermission(KITCHEN, "product", "edit")).toBe(false)
     expect(hasPermission(STAFF, "order", "edit")).toBe(true)
     expect(hasPermission(KITCHEN, "order", "view")).toBe(false)
+    expect(hasPermission(KITCHEN, "production", "edit")).toBe(true)
   })
 
   it("ยังไม่รู้สิทธิ์ถือว่าไม่มีสิทธิ์", () => {

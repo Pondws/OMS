@@ -6,7 +6,9 @@ const THAI_OFFSET_MS = 7 * 60 * 60 * 1000
 export const startOfThaiDay = (date: Date) =>
   new Date(Math.floor((date.getTime() + THAI_OFFSET_MS) / DAY_MS) * DAY_MS - THAI_OFFSET_MS)
 
-export const nextDay = (day: Date) => new Date(day.getTime() + DAY_MS)
+export const addDays = (day: Date, days: number) => new Date(day.getTime() + days * DAY_MS)
+
+export const nextDay = (day: Date) => addDays(day, 1)
 
 const thaiDateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Bangkok",

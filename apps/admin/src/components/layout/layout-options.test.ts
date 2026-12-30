@@ -42,6 +42,7 @@ describe("getVisibleMenus", () => {
     customer: "none",
     order: "none",
     payment: "none",
+    production: "none",
   }
   const titles = (permissions: Parameters<typeof getVisibleMenus>[0]) =>
     getVisibleMenus(permissions).map((menu) => menu.title)

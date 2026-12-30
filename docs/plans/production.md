@@ -86,19 +86,19 @@
 
 - เพิ่ม `updatedAt`, `customerAllergies` (ค่าล่าสุดของลูกค้า), `allergyNote`, `instructions`, `details` กับ `images` ของแต่ละรายการ และ `steps`
 - `editedAt` คือเวลาของประวัติ `EDITED` ล่าสุด ส่งเฉพาะเวลา เพราะข้อความในประวัติมีราคา
-- `steps` มี `to`, `isPrimary`, `isAllowed`, `blockers`, `notices` จาก `statusSteps` เฉพาะ 3 ขั้นด้านล่าง
+- `steps` มี `to`, `isPrimary`, `isAllowed`, `blockers`, `notices` จาก `statusSteps` เฉพาะ 3 ขั้นด้านล่าง คนที่ไม่มีสิทธิ์แก้ไข `production` ได้ `isAllowed: false` พร้อมข้อความให้ไปทำที่หน้าออเดอร์
 - เปิดได้เมื่อสถานะเป็น `CONFIRMED`, `IN_PRODUCTION` หรือ `READY` นอกนั้นตอบ 404 "ไม่พบใบงานนี้ ออเดอร์อาจถูกยกเลิกหรือเปลี่ยนสถานะไปแล้ว"
 
 ### เปลี่ยนสถานะ
 
-- body `{ from, to, updatedAt }` แบบเดียวกับหน้าออเดอร์ `to` รับเฉพาะ `IN_PRODUCTION` และ `READY`
+- body `{ from, to, updatedAt }` แบบเดียวกับหน้าออเดอร์ `from` รับเฉพาะ `CONFIRMED` และ `IN_PRODUCTION` ส่วน `to` รับเฉพาะ `IN_PRODUCTION` และ `READY`
 - ใช้ `changeOrderStatus` เดิม ไม่เขียนกฎซ้ำ การล็อก การตัดสต็อก การส่งซ้ำ และการตรวจข้อมูลเก่าจึงเหมือนหน้าออเดอร์
 - เพิ่มช่อง `isKitchen: true` ใน `Transition` 3 แถว: `CONFIRMED → IN_PRODUCTION`, `CONFIRMED → READY`, `IN_PRODUCTION → READY` แถวเหล่านี้ทำได้เมื่อมี `order` ระดับแก้ไข **หรือ** `production` ระดับแก้ไข แถวอื่นไม่เปลี่ยน
 
 ### งาน
 
-- [ ] เพิ่ม `production` ในตารางของ `permissions.test.ts` ให้ไม่ผ่านก่อน แล้วเพิ่มในโค้ดทั้งสองแอป
-- [ ] เขียนเทสต์ใน `production.test.ts` ให้ไม่ผ่านก่อน
+- [x] เพิ่ม `production` ในตารางของ `permissions.test.ts` ให้ไม่ผ่านก่อน แล้วเพิ่มในโค้ดทั้งสองแอป
+- [x] เขียนเทสต์ใน `production.test.ts` ให้ไม่ผ่านก่อน
 
 | เทสต์ | ต้องได้ |
 |---|---|
@@ -115,8 +115,8 @@
 | ครัวเรียก `/orders`, `/customers`, `/payments` | 403 เหมือนเดิม |
 | พนักงาน | ดูได้ แต่ `POST` ได้ 403 |
 
-- [ ] สร้างโมดูลและผูกใน `featureRouters` ให้เทสต์ใหม่และเทสต์สถานะออเดอร์เดิมผ่านโดยไม่แก้เทสต์เดิม ยกเว้นตารางสิทธิ์
-- [ ] แก้ E11 ใน `orders.md` และเพิ่มแถวสิทธิ์ใน `roles.md`
+- [x] สร้างโมดูลและผูกใน `featureRouters` ให้เทสต์ใหม่และเทสต์สถานะออเดอร์เดิมผ่านโดยไม่แก้เทสต์เดิม ยกเว้นตารางสิทธิ์
+- [x] แก้ E11 ใน `orders.md` และเพิ่มแถวสิทธิ์ใน `roles.md`
 
 เสร็จเมื่อ: เรียก API ด้วยบัญชีครัวแล้วทำครบเส้นทางได้ โดยไม่มีข้อมูลใน K4 หลุดไป
 

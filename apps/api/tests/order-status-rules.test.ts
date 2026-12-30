@@ -50,6 +50,9 @@ const PLAN: Row[] = [
   ["READY", "CANCELLED", "manage", true],
 ]
 
+/** แถวที่ทำได้ด้วยสิทธิ์งานผลิต แม้ไม่มีสิทธิ์ออเดอร์ */
+const KITCHEN_ROWS = ["CONFIRMED>IN_PRODUCTION", "CONFIRMED>READY", "IN_PRODUCTION>READY"]
+
 it("มีเฉพาะแถวที่อยู่ในแผน", () => {
   const pairs = (rows: { from: OrderStatus; to: OrderStatus }[]) =>
     rows.map(({ from, to }) => `${from}>${to}`).sort()
@@ -61,7 +64,7 @@ describe.each(PLAN)("%s ไป %s", (from, to, level, needsReason) => {
     ["ADMIN", true],
     ["MANAGER", true],
     ["STAFF", level === "edit"],
-    ["KITCHEN", false],
+    ["KITCHEN", KITCHEN_ROWS.includes(`${from}>${to}`)],
   ])("%s ทำได้ = %s", (role, isAllowed) => {
     const step = findStep(facts({ role, status: from }), to)
     expect(step?.isAllowed).toBe(isAllowed)
