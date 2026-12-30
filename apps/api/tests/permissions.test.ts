@@ -246,3 +246,31 @@ describe("บัญชีที่ปิดแล้ว", () => {
     await signIn(email, password).expect(200)
   })
 })
+
+describe("ต่ออายุ session", () => {
+  const DAY = 24 * 60 * 60 * 1000
+
+  it("session ที่ถึงเวลาต่ออายุส่ง cookie ใหม่ และ cookie นั้นใช้ได้", async () => {
+    const { agent, userId } = await login("STAFF")
+    await prisma.session.updateMany({
+      where: { userId },
+      data: { expiresAt: new Date(Date.now() + 2 * DAY) },
+    })
+
+    const res = await agent.get("/api/v1/me").expect(200)
+
+    const cookies = res.get("Set-Cookie") ?? []
+    const renewed = cookies.find((cookie) => cookie.includes("session_token="))
+    expect(renewed).toMatch(/Max-Age=604800/i)
+    const { expiresAt } = await prisma.session.findFirstOrThrow({ where: { userId } })
+    expect(expiresAt.getTime()).toBeGreaterThan(Date.now() + 6 * DAY)
+
+    await request(app).get("/api/v1/me").set("Cookie", renewed!.split(";")[0]).expect(200)
+  })
+
+  it("session ที่ยังใหม่ไม่ส่ง cookie ซ้ำ", async () => {
+    const { agent } = await login("STAFF")
+    const res = await agent.get("/api/v1/me").expect(200)
+    expect(res.get("Set-Cookie")).toBeUndefined()
+  })
+})

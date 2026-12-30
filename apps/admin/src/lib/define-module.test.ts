@@ -6,6 +6,7 @@ describe("defineModule", () => {
   const { path, queryKey } = defineModule("แท็กสินค้า", {
     key: "product-tag",
     path: "/products/tags",
+    feature: "product",
   })
 
   it("path ชี้ไปหน้ารายการ สร้าง และแก้ไขของโมดูล", () => {

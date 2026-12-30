@@ -19,12 +19,14 @@ import { ImageUpload } from "@/components/shared/image-upload"
 import { NewTabLink } from "@/components/shared/new-tab-link"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { StatusSelect } from "@/components/shared/status-select"
+import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { PRODUCT_CATEGORY, productCategoryApi } from "@/features/product-category"
 import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
+import { useCan } from "@/hooks/use-me"
 import { handleError, isConflictError } from "@/lib/handle-error"
 import { slugFromName } from "@/lib/slug-from-name"
 import { cn } from "@/lib/utils"
@@ -43,6 +45,8 @@ import { useProductImages } from "./use-product-images"
 
 export function ProductForm({ id }: { id?: string }) {
   const isEdit = !!id
+  const canEdit = useCan(PRODUCT.feature, "edit")
+  const canAdjustStock = useCan("inventory", "edit")
   const formId = useId()
   const descId = useId()
   const prefixHintId = useId()
@@ -79,6 +83,7 @@ export function ProductForm({ id }: { id?: string }) {
   const { data, isFetching, refetch } = useQuery(productQueries.detail(id))
   const { mutate, isPending, error: saveError, reset: clearSaveError } = useSaveProduct(id)
 
+  const isLocked = !canEdit || isPending
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !isEdit || !!data
   const hasConflict = isEdit && isConflictError(saveError)
@@ -125,9 +130,21 @@ export function ProductForm({ id }: { id?: string }) {
         attributes,
         stockOf,
         disabled: isPending,
+        canEdit,
+        canAdjustStock,
         onSkuChange,
       }),
-    [control, register, errors, attributes, stockOf, isPending, onSkuChange],
+    [
+      control,
+      register,
+      errors,
+      attributes,
+      stockOf,
+      isPending,
+      canEdit,
+      canAdjustStock,
+      onSkuChange,
+    ],
   )
 
   /** ค่าที่รอยืนยันก่อนบันทึก เพราะมี SKU เดิมหายไป */
@@ -137,7 +154,8 @@ export function ProductForm({ id }: { id?: string }) {
     stock: stockOf.get(s.id!) ?? s.stock,
   }))
 
-  const save = (values: ProductFormValues) =>
+  const save = (values: ProductFormValues) => {
+    if (!canEdit) return
     mutate(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
@@ -147,6 +165,7 @@ export function ProductForm({ id }: { id?: string }) {
         if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
       },
     })
+  }
 
   const onSubmit = (values: ProductFormValues) => {
     if (getRemovedSkus(savedSkus, values.skus).length > 0) setConfirming(values)
@@ -185,7 +204,7 @@ export function ProductForm({ id }: { id?: string }) {
             type="submit"
             form={formId}
             className="px-8"
-            disabled={!isReady || isPending || isUploading || (isEdit && !isDirty)}
+            disabled={!isReady || isLocked || isUploading || (isEdit && !isDirty)}
           >
             <Save />
             {isUploading ? "กำลังอัปโหลดรูป..." : isPending ? "กำลังบันทึก..." : "บันทึก"}
@@ -193,6 +212,8 @@ export function ProductForm({ id }: { id?: string }) {
         </>
       }
     >
+      {!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
       {hasConflict && (
         <ConflictNotice
           ref={conflictRef}
@@ -215,7 +236,7 @@ export function ProductForm({ id }: { id?: string }) {
                 control={control}
                 name="status"
                 render={({ field }) => (
-                  <StatusSelect value={field.value} onChange={field.onChange} />
+                  <StatusSelect value={field.value} disabled={!canEdit} onChange={field.onChange} />
                 )}
               />
             }
@@ -227,6 +248,7 @@ export function ProductForm({ id }: { id?: string }) {
                     if (!isEdit) onNameChange(e.target.value, isSubmitted)
                   },
                 })}
+                readOnly={!canEdit}
                 required
                 label="ชื่อสินค้า"
                 placeholder="กรุณากรอกชื่อสินค้า"
@@ -240,6 +262,7 @@ export function ProductForm({ id }: { id?: string }) {
                     if (!isEdit) onSlugChange(e.target.value)
                   },
                 })}
+                readOnly={!canEdit}
                 required
                 label="Slug"
                 placeholder="เช่น basic-cotton-tee"
@@ -259,6 +282,7 @@ export function ProductForm({ id }: { id?: string }) {
                   rows={5}
                   placeholder="กรอกรายละเอียดสินค้า"
                   {...register("description")}
+                  readOnly={!canEdit}
                 />
                 {errors.description && (
                   <p className="text-xs text-destructive">{errors.description.message}</p>
@@ -287,6 +311,7 @@ export function ProductForm({ id }: { id?: string }) {
                     options={(search) => productCategoryApi.getOptions({ search })}
                     value={field.value}
                     onChange={field.onChange}
+                    disabled={!canEdit}
                     clearable
                     error={!!fieldState.error}
                     helperText={fieldState.error?.message}
@@ -305,6 +330,7 @@ export function ProductForm({ id }: { id?: string }) {
                     options={(search) => productTagApi.getOptions({ search })}
                     value={field.value}
                     onChange={field.onChange}
+                    disabled={!canEdit}
                     clearable
                     error={!!fieldState.error}
                     helperText={fieldState.error?.message}
@@ -321,9 +347,9 @@ export function ProductForm({ id }: { id?: string }) {
               error={!!errors.images}
               helperText={errors.images?.message}
               multiple
-              disabled={isPending || images.length >= MAX_IMAGES}
+              disabled={isLocked || images.length >= MAX_IMAGES}
               onSelect={(files) => uploadImages(files)}
-              onRemove={(i) => removeImage("images", i)}
+              onRemove={canEdit ? (i) => removeImage("images", i) : undefined}
               onReorder={(from, to) => reorderImages("images", from, to)}
               primaryBadge="รูปหลัก"
             />
@@ -345,7 +371,7 @@ export function ProductForm({ id }: { id?: string }) {
                 onChange={changeAttributes}
                 multiple
                 clearable
-                disabled={isPending}
+                disabled={isLocked}
                 error={!!errors.attributes?.message}
                 helperText={errors.attributes?.message}
               />
@@ -373,7 +399,7 @@ export function ProductForm({ id }: { id?: string }) {
                               type="checkbox"
                               className="size-4 accent-primary"
                               checked={attribute.showImage}
-                              disabled={isPending}
+                              disabled={isLocked}
                               onChange={() => toggleImageAttribute(index)}
                             />
                             ใช้รูปตามตัวเลือกนี้
@@ -384,7 +410,7 @@ export function ProductForm({ id }: { id?: string }) {
                               type="button"
                               variant="ghost"
                               size="sm"
-                              disabled={isPending}
+                              disabled={isLocked}
                               onClick={() => toggleAllValues(index, !allSelected)}
                             >
                               {allSelected ? "ล้างที่เลือก" : "เลือกทั้งหมด"}
@@ -394,7 +420,7 @@ export function ProductForm({ id }: { id?: string }) {
                               variant="ghost"
                               size="sm"
                               className="text-muted-foreground hover:text-destructive"
-                              disabled={isPending}
+                              disabled={isLocked}
                               onClick={() => removeAttribute(index)}
                             >
                               <X className="size-4" />
@@ -416,7 +442,7 @@ export function ProductForm({ id }: { id?: string }) {
                                 key={v.id}
                                 type="button"
                                 aria-pressed={checked}
-                                disabled={isPending || (!checked && !canSelect(attribute, v.id))}
+                                disabled={isLocked || (!checked && !canSelect(attribute, v.id))}
                                 onClick={() => toggleValue(index, v.id)}
                                 className={cn(
                                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
@@ -496,11 +522,11 @@ export function ProductForm({ id }: { id?: string }) {
                         placeholder="อัปโหลดรูป"
                         value={group.images}
                         multiple
-                        disabled={isPending || group.images.length >= MAX_IMAGES}
+                        disabled={isLocked || group.images.length >= MAX_IMAGES}
                         error={!!error}
                         helperText={error?.message}
                         onSelect={(files) => uploadGroupImages(group.optionIds, files)}
-                        onRemove={(i) => removeImage(path, i)}
+                        onRemove={canEdit ? (i) => removeImage(path, i) : undefined}
                         onReorder={(from, to) => reorderImages(path, from, to)}
                       />
                     </div>
@@ -523,6 +549,7 @@ export function ProductForm({ id }: { id?: string }) {
                   autoCapitalize="characters"
                   autoComplete="off"
                   spellCheck={false}
+                  readOnly={!canEdit}
                   disabled={isPending}
                   className="uppercase placeholder:normal-case"
                   helperText={errors.skuPrefix?.message}

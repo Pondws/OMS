@@ -9,6 +9,7 @@ import { MasterDataForm } from "@/components/shared/master-data-form"
 import { TagBadge } from "@/components/shared/tag-badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useCan } from "@/hooks/use-me"
 
 import { DEFAULT_TAG_COLOR } from "./product-tag.colors"
 import { PRODUCT_TAG } from "./product-tag.const"
@@ -36,6 +37,7 @@ const toFormValues = (tag: ProductTagType.ProductTag): FormValues => ({
 export function ProductTagForm({ id }: { id?: string }) {
   const detail = useQuery({ ...productTagQueries.detail(id), select: toFormValues })
   const save = useSaveProductTag(id)
+  const canEdit = useCan(PRODUCT_TAG.feature, "edit")
   const form = useForm<FormValues>({ resolver: zodResolver(productTagFormSchema), defaultValues })
   const {
     control,
@@ -56,6 +58,7 @@ export function ProductTagForm({ id }: { id?: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Input
           {...register("name")}
+          readOnly={!canEdit}
           label="ชื่อแท็กสินค้า"
           placeholder="กรุณากรอกชื่อแท็กสินค้า"
           helperText={errors.name?.message}
@@ -65,6 +68,7 @@ export function ProductTagForm({ id }: { id?: string }) {
         <div className="flex flex-col gap-1 md:col-start-1">
           <Textarea
             {...register("description")}
+            readOnly={!canEdit}
             label={
               <>
                 คำอธิบาย <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
@@ -83,7 +87,9 @@ export function ProductTagForm({ id }: { id?: string }) {
           <Controller
             control={control}
             name="color"
-            render={({ field }) => <TagColorField value={field.value} onChange={field.onChange} />}
+            render={({ field }) => (
+              <TagColorField value={field.value} disabled={!canEdit} onChange={field.onChange} />
+            )}
           />
           <div className="flex min-w-0 flex-col items-start gap-1">
             <span className="text-sm font-medium">ตัวอย่าง</span>

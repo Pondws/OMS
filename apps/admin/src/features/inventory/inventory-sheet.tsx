@@ -10,6 +10,9 @@ import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { SideSheet } from "@/components/shared/side-sheet"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { Thumbnail } from "@/components/shared/thumbnail"
+import { useAllowedSinceOpen } from "@/hooks/use-allowed-since-open"
+import { useCan } from "@/hooks/use-me"
+import { VIEW_ONLY_TEXT } from "@/lib/permissions"
 
 import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryQueries } from "./inventory.queries"
@@ -30,11 +33,17 @@ export function InventorySheet({ skuId, onClose }: Props) {
     refetch,
   } = useQuery(inventoryQueries.detail(skuId))
 
+  const canAdjust = useCan("inventory", "edit")
+  // เพิ่งเสียสิทธิ์ ฟอร์มยังอยู่เพื่อไม่ให้สิ่งที่กรอกหาย
+  const showForm = useAllowedSinceOpen(skuId, canAdjust)
+
   const isNotFound = isError && isAxiosError(error) && error.response?.status === 404
 
   const title = detail
     ? `${detail.product.name}${detail.variantLabel ? ` · ${detail.variantLabel}` : ""}`
-    : "ปรับสต็อก"
+    : showForm
+      ? "ปรับสต็อก"
+      : "สต็อกสินค้า"
 
   return (
     <SideSheet
@@ -75,7 +84,19 @@ export function InventorySheet({ skuId, onClose }: Props) {
             </span>
           </div>
 
-          <InventoryAdjustForm key={detail.id} skuId={detail.id} stock={detail.stock} />
+          {showForm ? (
+            <InventoryAdjustForm
+              key={detail.id}
+              skuId={detail.id}
+              stock={detail.stock}
+              canAdjust={canAdjust}
+            />
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              <p>{VIEW_ONLY_TEXT}</p>
+              <p>ติดต่อแอดมินหากต้องปรับสต็อก</p>
+            </div>
+          )}
 
           <RecentMovements skuId={detail.id} movements={detail.recentMovement} />
         </div>

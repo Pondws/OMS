@@ -2,12 +2,11 @@
 
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
-import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { DatePicker } from "@/components/shared/date-picker"
-import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 import type { PaginationType } from "@/types/pagination-type"
@@ -56,12 +55,7 @@ export function ProductCategoryTable() {
     >
       <Header
         title={PRODUCT_CATEGORY.name}
-        actionButton={
-          <Button onClick={() => router.push(PRODUCT_CATEGORY.path.create)}>
-            <Plus />
-            {PRODUCT_CATEGORY.text("create")}
-          </Button>
-        }
+        actionButton={<CreateButton config={PRODUCT_CATEGORY} />}
         filterBox={
           <DatePicker
             dateTypeValue={values.dateType}
@@ -80,12 +74,7 @@ export function ProductCategoryTable() {
         {...tableProps}
         getRowId={(row) => row.id}
         emptyTitle={`ยังไม่มี${PRODUCT_CATEGORY.name}`}
-        emptyAction={
-          <Button variant="outline" onClick={() => router.push(PRODUCT_CATEGORY.path.create)}>
-            <Plus />
-            {PRODUCT_CATEGORY.text("create")}
-          </Button>
-        }
+        emptyAction={<CreateButton config={PRODUCT_CATEGORY} inEmptyState />}
         onRowClick={(row) => router.push(PRODUCT_CATEGORY.path.edit(row.id))}
       />
 

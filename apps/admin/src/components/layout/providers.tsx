@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 import { Toaster } from "sonner"
 
+import { reloadPermissionsOnForbidden } from "@/lib/me-query"
 import { shouldRetry } from "@/lib/should-retry"
 
 // กำหนดทั้งสองค่า เพราะ sonner นับมือถือถึง 600px แต่ปุ่มที่ติดด้านล่างแสดงถึง 48rem
@@ -14,6 +15,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: shouldRetry } } }),
   )
+
+  useEffect(() => reloadPermissionsOnForbidden(queryClient), [queryClient])
 
   return (
     <QueryClientProvider client={queryClient}>

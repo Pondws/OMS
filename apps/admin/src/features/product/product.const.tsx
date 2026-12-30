@@ -7,6 +7,7 @@ import type { ProductFormValues } from "./product.schema"
 export const PRODUCT = defineModule(MODULE_PAGES.product.name, {
   key: "product",
   path: MODULE_PAGES.product.path,
+  feature: MODULE_PAGES.product.feature,
 })
 
 // ต้องตรงกับ product.schema.ts ของ API

@@ -12,7 +12,9 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { StatusSelect } from "@/components/shared/status-select"
+import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-me"
 import type { ModuleConfig } from "@/lib/define-module"
 import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
@@ -30,7 +32,7 @@ type Props<TForm extends FieldValues> = {
   conflictFields?: Path<TForm>[]
   /** บันทึกไม่ได้จนกว่าจะอัปโหลดเสร็จ */
   isUploading?: boolean
-  /** field ของโมดูล ยกเว้นสถานะที่อยู่บนหัวการ์ด */
+  /** field ของโมดูล ยกเว้นสถานะที่อยู่บนหัวการ์ด แต่ละช่องต้องปิดเองเมื่อไม่มีสิทธิ์แก้ไข */
   children: ReactNode
 }
 
@@ -55,6 +57,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     formState: { isDirty },
   } = form
 
+  const canEdit = useCan(config.feature, "edit")
   const actionText = config.text(id ? "update" : "create")
   const backToList = () => router.push(config.path.list)
 
@@ -65,7 +68,8 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     if (data) reset(data)
   }, [data, reset])
 
-  const onSubmit = (values: TForm) =>
+  const onSubmit = (values: TForm) => {
+    if (!canEdit) return
     mutate(values, {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
@@ -79,6 +83,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
         toast.error(handleError(error))
       },
     })
+  }
 
   return (
     <FormPage
@@ -92,7 +97,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
           <Button
             type="submit"
             className="px-8"
-            disabled={!isReady || !isDirty || isPending || isUploading}
+            disabled={!canEdit || !isReady || !isDirty || isPending || isUploading}
             onClick={handleSubmit(onSubmit)}
           >
             <Save />
@@ -101,6 +106,8 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
         </>
       }
     >
+      {!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
       <CardBody
         title={title}
         action={
@@ -108,7 +115,9 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
             <Controller
               control={control}
               name={"status" as Path<TForm>}
-              render={({ field }) => <StatusSelect value={field.value} onChange={field.onChange} />}
+              render={({ field }) => (
+                <StatusSelect value={field.value} disabled={!canEdit} onChange={field.onChange} />
+              )}
             />
           )
         }

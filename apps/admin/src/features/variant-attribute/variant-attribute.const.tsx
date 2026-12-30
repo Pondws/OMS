@@ -5,4 +5,5 @@ import { MODULE_PAGES } from "@/lib/module-pages"
 export const VARIANT_ATTRIBUTE = defineModule(MODULE_PAGES.attribute.name, {
   key: "product-variant",
   path: MODULE_PAGES.attribute.path,
+  feature: MODULE_PAGES.attribute.feature,
 })

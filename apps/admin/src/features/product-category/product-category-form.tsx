@@ -9,6 +9,7 @@ import { Autocomplete } from "@/components/shared/autocomplete"
 import { ImageUpload } from "@/components/shared/image-upload"
 import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-me"
 import { handleError } from "@/lib/handle-error"
 import { slugFromName } from "@/lib/slug-from-name"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
@@ -45,6 +46,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
     select: (category) => category.childCount,
   })
   const save = useSaveProductCategory(id)
+  const canEdit = useCan(PRODUCT_CATEGORY.feature, "edit")
   const form = useForm<ProductCategoryFormValues>({
     resolver: zodResolver(productCategoryFormSchema),
     defaultValues,
@@ -90,6 +92,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
               if (!id) onNameChange(e.target.value, isSubmitted)
             },
           })}
+          readOnly={!canEdit}
           required
           label="ชื่อหมวดหมู่สินค้า"
           placeholder="กรุณากรอกชื่อหมวดหมู่สินค้า"
@@ -102,6 +105,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
               if (!id) onSlugChange(e.target.value)
             },
           })}
+          readOnly={!canEdit}
           required
           label="Slug"
           placeholder="เช่น fruit-cakes"
@@ -123,7 +127,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
             parentField.onChange(option && { value: option.value, label: option.label })
           }
           clearable
-          disabled={childCount > 0}
+          disabled={!canEdit || childCount > 0}
           helperText={
             childCount > 0
               ? `หมวดนี้มีหมวดย่อย ${childCount.toLocaleString()} หมวด จึงอยู่ใต้หมวดอื่นไม่ได้`
@@ -140,9 +144,9 @@ export function ProductCategoryForm({ id }: { id?: string }) {
           helperText={`JPEG, PNG หรือ WebP ไม่เกิน ${MAX_IMAGE_MB} MB`}
           value={imageField.value ? [imageField.value] : []}
           uploading={upload.isPending}
-          disabled={save.isPending}
+          disabled={!canEdit || save.isPending}
           onSelect={([file]) => uploadImage(file)}
-          onRemove={() => imageField.onChange(null)}
+          onRemove={canEdit ? () => imageField.onChange(null) : undefined}
         />
       </div>
     </MasterDataForm>

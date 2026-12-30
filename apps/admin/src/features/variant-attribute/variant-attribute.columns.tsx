@@ -66,6 +66,8 @@ export const variantAttributeColumns = (actions: RowActions) =>
         <RowMenu
           name={item.name}
           status={item.status}
+          canEdit={actions.canEdit}
+          canDelete={actions.canDelete}
           onEdit={() => actions.onEdit(item)}
           onToggleStatus={() => actions.onToggleStatus(item)}
           onDelete={(trigger) => actions.onDelete(item, trigger)}

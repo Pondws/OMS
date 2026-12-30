@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest"
 import { defineModule } from "./define-module"
 import { getDeleteDialogText } from "./delete-dialog-text"
 
-const config = defineModule("แท็กสินค้า", { key: "product-tag", path: "/products/tags" })
+const config = defineModule("แท็กสินค้า", {
+  key: "product-tag",
+  path: "/products/tags",
+  feature: "product",
+})
 const item = { name: "ขายดี", status: "ACTIVE" as const, productCount: 9 }
 
 describe("getDeleteDialogText", () => {
@@ -38,7 +42,11 @@ describe("getDeleteDialogText", () => {
   })
 
   describe("สินค้า", () => {
-    const product = defineModule("สินค้า", { key: "product", path: "/products" })
+    const product = defineModule("สินค้า", {
+      key: "product",
+      path: "/products",
+      feature: "product",
+    })
     const cake = { name: "เค้กส้ม", status: "ACTIVE" as const, skuCount: 3, remainingStock: 1200 }
 
     it("บอกจำนวน SKU กับสต็อกที่เหลือ และแนะนำให้ปิดขายแทน", () => {

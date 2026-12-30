@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useId, useRef } from "react"
 import { ArrowDown, ArrowUp, EllipsisVertical, Pencil, Power, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { STATUS_TEXT } from "@/lib/options"
+import { NO_DELETE_TEXT, VIEW_ONLY_TEXT } from "@/lib/permissions"
 import type { MoveDirection } from "@/types/move-direction-type"
 import type { Status } from "@/types/status-type"
 
@@ -21,6 +22,8 @@ type Props = {
   status: Status
   /** ชื่อคำสั่งเปลี่ยนสถานะ เช่น สินค้าใช้ "เปิดขาย" */
   statusText?: Record<Status, string>
+  canEdit: boolean
+  canDelete: boolean
   /** id ของปุ่มเมนู ใช้คืนโฟกัสหลังแถวย้ายที่ */
   triggerId?: string
   /** ไม่ส่ง = ตารางนี้จัดลำดับเองไม่ได้ */
@@ -35,6 +38,8 @@ export function RowMenu({
   name,
   status,
   statusText = STATUS_TEXT,
+  canEdit,
+  canDelete,
   triggerId,
   move,
   onEdit,
@@ -42,6 +47,9 @@ export function RowMenu({
   onDelete,
 }: Props) {
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const reasonId = useId()
+  const editProps = canEdit ? {} : { disabled: true, "aria-describedby": reasonId }
+  const deleteProps = canDelete ? {} : { disabled: true, "aria-describedby": reasonId }
 
   return (
     // เมนูแสดงนอกตาราง แต่ event ของ React ยังส่งขึ้นไปถึงแถว
@@ -58,27 +66,44 @@ export function RowMenu({
           <DropdownMenuGroup className="md:hidden">
             <DropdownMenuLabel className="wrap-anywhere">{name}</DropdownMenuLabel>
           </DropdownMenuGroup>
-          <DropdownMenuItem onClick={onEdit}>
+          {!(canEdit && canDelete) && (
+            <p id={reasonId} className="px-1.5 py-1 text-xs text-muted-foreground max-md:px-3">
+              {canEdit ? NO_DELETE_TEXT : VIEW_ONLY_TEXT}
+            </p>
+          )}
+          <DropdownMenuItem {...editProps} onClick={onEdit}>
             <Pencil />
             แก้ไข
           </DropdownMenuItem>
           {move && (
             <>
-              <DropdownMenuItem disabled={move.isFirst} onClick={() => move.onMove("UP")}>
+              <DropdownMenuItem
+                disabled={move.isFirst}
+                {...editProps}
+                onClick={() => move.onMove("UP")}
+              >
                 <ArrowUp />
                 ย้ายขึ้น
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={move.isLast} onClick={() => move.onMove("DOWN")}>
+              <DropdownMenuItem
+                disabled={move.isLast}
+                {...editProps}
+                onClick={() => move.onMove("DOWN")}
+              >
                 <ArrowDown />
                 ย้ายลง
               </DropdownMenuItem>
             </>
           )}
-          <DropdownMenuItem onClick={onToggleStatus}>
+          <DropdownMenuItem {...editProps} onClick={onToggleStatus}>
             <Power />
             {statusText[status === "ACTIVE" ? "INACTIVE" : "ACTIVE"]}
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => onDelete(triggerRef.current)}>
+          <DropdownMenuItem
+            variant="destructive"
+            {...deleteProps}
+            onClick={() => onDelete(triggerRef.current)}
+          >
             <Trash2 />
             ลบ
           </DropdownMenuItem>

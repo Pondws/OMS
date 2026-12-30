@@ -2,12 +2,11 @@
 
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
-import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { DeleteDialog } from "@/components/shared/delete-dialog"
-import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 
@@ -45,12 +44,7 @@ export function ProductTable() {
     >
       <Header
         title={PRODUCT.name}
-        actionButton={
-          <Button onClick={() => router.push(PRODUCT.path.create)}>
-            <Plus />
-            {PRODUCT.text("create")}
-          </Button>
-        }
+        actionButton={<CreateButton config={PRODUCT} />}
         filterBox={<ProductFilters values={values} onChange={setFilters} />}
       />
 
@@ -60,12 +54,7 @@ export function ProductTable() {
         getRowId={(row) => row.id}
         onRowClick={(row) => router.push(PRODUCT.path.edit(row.id))}
         emptyTitle={`ยังไม่มี${PRODUCT.name}`}
-        emptyAction={
-          <Button variant="outline" onClick={() => router.push(PRODUCT.path.create)}>
-            <Plus />
-            {PRODUCT.text("create")}
-          </Button>
-        }
+        emptyAction={<CreateButton config={PRODUCT} inEmptyState />}
       />
 
       {dialogProps && <DeleteDialog {...dialogProps} />}

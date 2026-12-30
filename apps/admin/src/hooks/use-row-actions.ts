@@ -5,15 +5,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient, type UseMutationResult } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { useCan } from "@/hooks/use-me"
 import type { ModuleConfig } from "@/lib/define-module"
 import { getDeleteDialogText } from "@/lib/delete-dialog-text"
 import { handleError } from "@/lib/handle-error"
 import { STATUS_TEXT } from "@/lib/options"
+import { NO_DELETE_TEXT } from "@/lib/permissions"
 import type { Status } from "@/types/status-type"
 
 type Item = { id: string } & Parameters<typeof getDeleteDialogText>[1]
 
 export type RowActions = {
+  canEdit: boolean
+  canDelete: boolean
   onEdit: (item: Item) => void
   onToggleStatus: (item: Item) => void
   onDelete: (item: Item, trigger: HTMLElement | null) => void
@@ -41,6 +45,8 @@ export function useRowActions({
 }: Options) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const canEdit = useCan(config.feature, "edit")
+  const canDelete = useCan(config.feature, "manage")
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
   const [target, setTarget] = useState<Item | null>(null)
@@ -73,6 +79,8 @@ export function useRowActions({
   // ต้องคงเดิมทุก render เพราะคอลัมน์สร้างจากค่านี้ ถ้าเปลี่ยน เมนูที่เปิดอยู่จะปิดเอง
   const actions = useMemo<RowActions>(
     () => ({
+      canEdit,
+      canDelete,
       onEdit: (item) => router.push(config.path.edit(item.id)),
       onToggleStatus: (item) =>
         changeStatus(item, item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE", () =>
@@ -88,7 +96,7 @@ export function useRowActions({
         void queryClient.invalidateQueries({ queryKey: config.queryKey.lists })
       },
     }),
-    [router, config, changeStatus, resetStatus, resetRemove, queryClient],
+    [canEdit, canDelete, router, config, changeStatus, resetStatus, resetRemove, queryClient],
   )
 
   const item = target && (rows.find((row) => row.id === target.id) ?? target)
@@ -96,13 +104,17 @@ export function useRowActions({
 
   const error = remove.error
   const canDeactivate =
-    item?.status === "ACTIVE" && (item.productCount !== 0 || !!item.childCount || !!error)
+    canEdit &&
+    item?.status === "ACTIVE" &&
+    (item.productCount !== 0 || !!item.childCount || !!error)
 
   const dialogProps = item && {
     ...getDeleteDialogText(config, item, canDetach),
     open,
-    error: error ? handleError(error) : undefined,
+    error: error ? handleError(error) : canDelete ? undefined : NO_DELETE_TEXT,
     isPending: remove.isPending || setStatus.isPending,
+    // เสียสิทธิ์ได้ระหว่างที่กล่องเปิดอยู่
+    deleteDisabled: !canDelete,
     onDelete: () =>
       mutateRemove(
         { id: item.id, detach: !!item.productCount },

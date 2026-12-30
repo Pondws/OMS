@@ -75,6 +75,8 @@ export const productCategoryColumns = (
         <RowMenu
           name={item.name}
           status={item.status}
+          canEdit={actions.canEdit}
+          canDelete={actions.canDelete}
           triggerId={menuTriggerId(item.id)}
           move={{
             isFirst: item.isFirst,

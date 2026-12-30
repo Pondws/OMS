@@ -21,9 +21,11 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
+import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { useCan } from "@/hooks/use-me"
 import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
@@ -76,7 +78,7 @@ const DISPLAY_TYPE_OPTIONS: {
   },
 ]
 
-function DisplayTypeField() {
+function DisplayTypeField({ disabled }: { disabled: boolean }) {
   const radioId = useId()
   const { control } = useFormContext<VariantAttributeFormValues>()
 
@@ -89,6 +91,7 @@ function DisplayTypeField() {
         render={({ field }) => (
           <RadioGroup
             value={field.value}
+            disabled={disabled}
             onValueChange={(value) => field.onChange(value as VariantAttributeType.DisplayType)}
             className="grid gap-3 sm:grid-cols-2"
           >
@@ -97,7 +100,7 @@ function DisplayTypeField() {
               return (
                 <label
                   key={opt.value}
-                  className="relative flex cursor-pointer items-start gap-3 rounded-md border border-input p-4 shadow-xs outline-none has-data-checked:border-primary has-data-checked:bg-accent/40"
+                  className="relative flex cursor-pointer items-start gap-3 rounded-md border border-input p-4 shadow-xs outline-none has-data-checked:border-primary has-data-checked:bg-accent/40 has-data-disabled:cursor-not-allowed"
                 >
                   <RadioGroupItem
                     value={opt.value}
@@ -126,6 +129,7 @@ const CODE_INPUT = "uppercase placeholder:normal-case read-only:bg-muted"
 type OptionRowProps = {
   index: number
   isCircle: boolean
+  canEdit: boolean
   isFirst: boolean
   isLast: boolean
   /** ไม่มี = ตัวเลือกใหม่ */
@@ -139,6 +143,7 @@ type OptionRowProps = {
 function OptionRow({
   index,
   isCircle,
+  canEdit,
   isFirst,
   isLast,
   saved,
@@ -187,11 +192,13 @@ function OptionRow({
                   type="color"
                   aria-label={`เลือกสีของตัวเลือกที่ ${no}`}
                   value={Helper.safeHex(field.value, DEFAULT_HEX)}
+                  disabled={!canEdit}
                   onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                  className="h-9 pointer-coarse:h-11 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                  className="h-9 pointer-coarse:h-11 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1 disabled:cursor-not-allowed"
                 />
                 <Input
                   value={field.value}
+                  readOnly={!canEdit}
                   onChange={(e) => field.onChange(Helper.normalizeHex(e.target.value))}
                   onBlur={field.onBlur}
                   aria-label={`รหัสสีของตัวเลือกที่ ${no}`}
@@ -208,6 +215,7 @@ function OptionRow({
         <div className="min-w-0 flex-1 basis-40">
           <Input
             {...register(`options.${index}.name`, { onChange: (e) => fillCode(e.target.value) })}
+            readOnly={!canEdit}
             aria-label={`ชื่อตัวเลือกที่ ${no}`}
             placeholder={isCircle ? "เช่น แดง" : "เช่น S, M, L"}
             helperText={nameError?.message}
@@ -231,7 +239,7 @@ function OptionRow({
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            readOnly={codeLock?.readOnly}
+            readOnly={!canEdit || codeLock?.readOnly}
             className={CODE_INPUT}
             helperText={codeError?.message}
             error={!!codeError}
@@ -249,7 +257,7 @@ function OptionRow({
             variant="ghost"
             size="icon"
             aria-label={`เลื่อนตัวเลือกที่ ${no} ขึ้น`}
-            disabled={isFirst}
+            disabled={!canEdit || isFirst}
             onClick={onMoveUp}
           >
             <ArrowUp />
@@ -259,7 +267,7 @@ function OptionRow({
             variant="ghost"
             size="icon"
             aria-label={`เลื่อนตัวเลือกที่ ${no} ลง`}
-            disabled={isLast}
+            disabled={!canEdit || isLast}
             onClick={onMoveDown}
           >
             <ArrowDown />
@@ -271,7 +279,7 @@ function OptionRow({
             className="text-destructive hover:text-destructive"
             aria-label={`ลบตัวเลือกที่ ${no}`}
             aria-describedby={inUse ? inUseId : undefined}
-            disabled={inUse || !canRemove}
+            disabled={!canEdit || inUse || !canRemove}
             onClick={onRemove}
           >
             <Trash />
@@ -284,6 +292,7 @@ function OptionRow({
 
 export function VariantAttributeForm({ id }: { id?: string }) {
   const isEdit = !!id
+  const canEdit = useCan(VARIANT_ATTRIBUTE.feature, "edit")
   const formId = useId()
   const codeHintId = useId()
   const router = useRouter()
@@ -347,7 +356,8 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     })
   }
 
-  const onSubmit = (values: VariantAttributeFormValues) =>
+  const onSubmit = (values: VariantAttributeFormValues) => {
+    if (!canEdit) return
     mutate(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
@@ -362,6 +372,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
       },
     })
+  }
 
   return (
     <FormProvider {...form}>
@@ -376,7 +387,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
             <Button
               type="submit"
               form={formId}
-              disabled={!isReady || isPending || (isEdit && !isDirty)}
+              disabled={!canEdit || !isReady || isPending || (isEdit && !isDirty)}
             >
               <Save />
               {isPending ? "กำลังบันทึก..." : "บันทึก"}
@@ -384,6 +395,8 @@ export function VariantAttributeForm({ id }: { id?: string }) {
           </>
         }
       >
+        {!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
         {hasConflict && (
           <ConflictNotice
             message={handleError(saveError)}
@@ -413,6 +426,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     <FormSelect
                       options={STATUS}
                       value={field.value}
+                      disabled={!canEdit}
                       onChange={(value) => {
                         if (value === "ACTIVE" || value === "INACTIVE") field.onChange(value)
                       }}
@@ -424,6 +438,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
               <div className="flex flex-col gap-6">
                 <Input
                   {...register("name", { onChange: (e) => fillCode(e.target.value) })}
+                  readOnly={!canEdit}
                   label="ชื่อคุณลักษณะ"
                   required
                   placeholder="เช่น สี, ไซส์, วัสดุ"
@@ -440,7 +455,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     autoCapitalize="characters"
                     autoComplete="off"
                     spellCheck={false}
-                    readOnly={codeLock?.readOnly}
+                    readOnly={!canEdit || codeLock?.readOnly}
                     className={CODE_INPUT}
                     helperText={errors.code?.message}
                     error={!!errors.code}
@@ -449,7 +464,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     {codeLock?.reason ?? "ใช้ A–Z 0–9 และ _ ไม่เกิน 20 ตัว เปลี่ยนไม่ได้เมื่อมีสินค้าใช้แล้ว"}
                   </p>
                 </div>
-                <DisplayTypeField />
+                <DisplayTypeField disabled={!canEdit} />
               </div>
             </CardBody>
 
@@ -467,6 +482,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                     key={field.key}
                     index={index}
                     isCircle={isCircle}
+                    canEdit={canEdit}
                     isFirst={index === 0}
                     isLast={index === fields.length - 1}
                     saved={data?.options.find((o) => o.id === field.id)}
@@ -484,7 +500,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                 type="button"
                 variant="outline"
                 className="mt-4"
-                disabled={fields.length >= MAX_OPTIONS}
+                disabled={!canEdit || fields.length >= MAX_OPTIONS}
                 onClick={() => append(EMPTY_OPTION)}
               >
                 <CirclePlus />

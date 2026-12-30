@@ -2,12 +2,11 @@
 
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
-import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { DeleteDialog } from "@/components/shared/delete-dialog"
-import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 
@@ -47,24 +46,14 @@ export function VariantAttributeTable() {
     >
       <Header
         title={VARIANT_ATTRIBUTE.name}
-        actionButton={
-          <Button onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
-            <Plus />
-            {VARIANT_ATTRIBUTE.text("create")}
-          </Button>
-        }
+        actionButton={<CreateButton config={VARIANT_ATTRIBUTE} />}
       />
 
       <DataTable
         columns={columns}
         {...tableProps}
         emptyTitle={`ยังไม่มี${VARIANT_ATTRIBUTE.name}`}
-        emptyAction={
-          <Button variant="outline" onClick={() => router.push(VARIANT_ATTRIBUTE.path.create)}>
-            <Plus />
-            {VARIANT_ATTRIBUTE.text("create")}
-          </Button>
-        }
+        emptyAction={<CreateButton config={VARIANT_ATTRIBUTE} inEmptyState />}
         onRowClick={(row) => router.push(VARIANT_ATTRIBUTE.path.edit(row.id))}
       />
 

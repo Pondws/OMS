@@ -24,23 +24,21 @@ import {
 import { useMe } from "@/hooks/use-me"
 import { authApi } from "@/lib/auth-api"
 import { getInitial } from "@/lib/get-initial"
+import { clearSession } from "@/lib/me-query"
 
 export function UserMenu() {
   const router = useRouter()
   const { isMobile } = useSidebar()
   const queryClient = useQueryClient()
   const { data } = useMe()
-  const name = data?.user?.name ?? ""
-  const email = data?.user?.email ?? ""
+  const name = data?.name ?? ""
+  const email = data?.email ?? ""
   const initial = getInitial(name)
 
   const logout = useMutation({
     mutationFn: authApi.logout,
-    onSuccess: () => {
-      // ไม่ใช้ clear() เพราะ AuthGuard ต้องเห็นค่า null ถึงจะซ่อนหน้าทันที
-      queryClient.setQueryData(["auth", "me"], null)
-      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== "auth" })
-
+    onSuccess: async () => {
+      await clearSession(queryClient)
       toast.success("ออกจากระบบเรียบร้อย")
       router.replace("/login")
     },
