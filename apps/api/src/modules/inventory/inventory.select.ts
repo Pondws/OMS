@@ -48,8 +48,13 @@ export const skuLabelSelect = {
   values: inventorySelect.values,
 } satisfies Prisma.ProductSkuSelect
 
-export const movementListSelect = {
+const orderMovementSelect = {
   ...movementSelect,
+  order: { select: { id: true, number: true } },
+} satisfies Prisma.StockMovementSelect
+
+export const movementListSelect = {
+  ...orderMovementSelect,
   sku: { select: skuLabelSelect },
 } satisfies Prisma.StockMovementSelect
 
@@ -58,7 +63,7 @@ export const inventoryDetailSelect = {
   stockMovements: {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 3,
-    select: movementSelect,
+    select: orderMovementSelect,
   },
   _count: { select: { stockMovements: true } },
 } satisfies Prisma.ProductSkuSelect

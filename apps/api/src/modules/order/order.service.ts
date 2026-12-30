@@ -6,13 +6,16 @@ import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { moneyActions, pendingAmountOf, receiptLimits } from "../payment/payment.rules"
 import { addOrderNote } from "./add-order-note"
+import { changeOrderStatus } from "./change-order-status"
 import { createOrder } from "./create-order"
 import { ORDER_NOT_FOUND } from "./lock-order"
+import { getStockLines } from "./order-stock"
 import { buildOrderWhere, viewConditions } from "./order.filter"
 import { moneySummary } from "./order.money"
-import { toActivity, toImage, toPayment } from "./order.response"
+import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
+import { statusSteps } from "./order.status"
 import { getSellableSkus } from "./sellable-skus"
 
 const signImages = async (orderId: string, paths: string[]) => {
@@ -79,7 +82,7 @@ export const orderService = {
     const money = moneySummary(order)
     const pendingAmount = pendingAmountOf(payments)
     const { receivable, depositShortfall } = receiptLimits(order, pendingAmount)
-    const [urls, users] = await Promise.all([
+    const [urls, users, stockLines] = await Promise.all([
       signImages(id, [
         ...items.flatMap(({ images }) => images.map(({ path }) => path)),
         ...payments.flatMap(({ slipPath }) => slipPath ?? []),
@@ -88,6 +91,7 @@ export const orderService = {
         ...activities.map(({ createdById }) => createdById),
         ...payments.flatMap(({ createdById, checkedById }) => [createdById, checkedById]),
       ]),
+      getStockLines(prisma, order),
     ])
 
     return {
@@ -114,6 +118,13 @@ export const orderService = {
         depositShortfall: depositShortfall.toFixed(2),
         actions: moneyActions(role, { receivable, netReceived: money.netReceived }),
       },
+      statusSteps: statusSteps({
+        ...order,
+        role,
+        pendingAmount,
+        hasCustomCake: items.some(({ type }) => type === "CUSTOM"),
+        stockLines,
+      }).map(toStatusStep),
       items: items.map(({ images, ...item }) => ({
         ...item,
         unitPrice: item.unitPrice.toFixed(2),
@@ -128,5 +139,6 @@ export const orderService = {
   },
   create: createOrder,
   addNote: addOrderNote,
+  changeStatus: changeOrderStatus,
   getSellableSkus,
 }

@@ -7,7 +7,7 @@ import { orderFilePathSchema } from "../order-files/order-files.schema"
 
 const MAX_REASON = 200
 
-const reasonSchema = requiredTextSchema("กรุณากรอกเหตุผล").max(MAX_REASON)
+export const reasonSchema = requiredTextSchema("กรุณากรอกเหตุผล").max(MAX_REASON)
 
 const cashFields = z.strictObject({
   method: z.literal(PaymentMethod.CASH),

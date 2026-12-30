@@ -24,6 +24,10 @@ export const orderController = {
     // 200 บอกว่าเป็นออเดอร์เดิมจากการส่งซ้ำ ไม่ได้สร้างใหม่
     res.status(isNew ? 201 : 200).json({ data: order })
   },
+  changeStatus: async (req: Request, res: Response) => {
+    const data = await orderService.changeStatus(req.user!, res.locals.params.id, req.body)
+    res.json({ data })
+  },
   addNote: async (req: Request, res: Response) => {
     const data = await orderService.addNote(req.user!.id, res.locals.params.id, req.body)
     res.status(201).json({ data })

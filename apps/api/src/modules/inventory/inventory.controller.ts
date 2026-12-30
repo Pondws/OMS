@@ -7,12 +7,15 @@ export const inventoryController = {
     const { data, meta } = await inventoryService.getAll(res.locals.query)
     res.json({ data, meta })
   },
-  getMovements: async (_req: Request, res: Response) => {
-    const { data, meta, filteredSku } = await inventoryService.getMovements(res.locals.query)
+  getMovements: async (req: Request, res: Response) => {
+    const { data, meta, filteredSku } = await inventoryService.getMovements(
+      req.user!.role,
+      res.locals.query,
+    )
     res.json({ data, meta, filteredSku })
   },
-  getById: async (_req: Request, res: Response) => {
-    const data = await inventoryService.getById(res.locals.params.id)
+  getById: async (req: Request, res: Response) => {
+    const data = await inventoryService.getById(req.user!.role, res.locals.params.id)
     res.json({ data })
   },
   adjust: async (req: Request, res: Response) => {
