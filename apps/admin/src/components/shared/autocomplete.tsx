@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { useDebounce } from "@/hooks/use-debounce"
 import { getAutocompleteEmptyText } from "@/lib/autocomplete-empty-text"
 import { hasStaleResults } from "@/lib/autocomplete-stale-results"
+import { cn } from "@/lib/utils"
 
 export type AutocompleteOption<TData = unknown> = {
   value: string
@@ -154,7 +155,7 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         autoHighlight
       >
         {props.multiple ? (
-          <ComboboxChips ref={anchor} className={className}>
+          <ComboboxChips ref={anchor} className={cn(disabled && "bg-muted", className)}>
             <ComboboxValue>
               {(selected: AutocompleteOption<TData>[]) => (
                 <>

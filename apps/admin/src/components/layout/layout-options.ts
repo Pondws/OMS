@@ -1,8 +1,13 @@
 import { Box, Boxes, History, Layers, Package, Puzzle, Tag, Warehouse } from "lucide-react"
 
 import { MODULE_PAGES } from "@/lib/module-pages"
+import { hasPermission, type Feature, type Permissions } from "@/lib/permissions"
 
-const toItem = (page: { name: string; path: string }) => ({ title: page.name, url: page.path })
+const toItem = (page: { name: string; path: string; feature: Feature }) => ({
+  title: page.name,
+  url: page.path,
+  feature: page.feature,
+})
 
 export const SIDEBAR_MENUS = [
   {
@@ -28,5 +33,11 @@ export const SIDEBAR_MENUS = [
 ]
 
 export type SidebarMenuGroupItem = (typeof SIDEBAR_MENUS)[number]
+
+export const getVisibleMenus = (permissions: Permissions | undefined) =>
+  SIDEBAR_MENUS.map((menu) => ({
+    ...menu,
+    items: menu.items.filter((item) => hasPermission(permissions, item.feature, "view")),
+  })).filter((menu) => menu.items.length > 0)
 
 export const MENU_URLS = SIDEBAR_MENUS.flatMap((menu) => menu.items).map((item) => item.url)

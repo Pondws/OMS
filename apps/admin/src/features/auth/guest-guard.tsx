@@ -9,7 +9,7 @@ import { START_PAGE } from "@/lib/start-page"
 export function GuestGuard({ children }: { children: ReactNode }) {
   const router = useRouter()
   const { data } = useMe()
-  const isLoggedIn = !!data?.user
+  const isLoggedIn = !!data
 
   useEffect(() => {
     if (isLoggedIn) router.replace(START_PAGE)

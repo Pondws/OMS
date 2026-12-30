@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -54,13 +55,16 @@ const defaultValues: FormValues = {
 type Props = {
   skuId: string
   stock: number
+  /** false = เพิ่งเสียสิทธิ์ระหว่างกรอก */
+  canAdjust: boolean
 }
 
-export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
+export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Props) {
   const noteId = useId()
   const { mutate, isPending } = useAdjustInventory()
   // สต็อกใหม่โหลดเสร็จก่อนฟอร์มถูกล้าง จึงใช้ค่าตอนกดบันทึก ไม่งั้นยอดหลังปรับจะถูกคิดซ้ำ
   const [submittedStock, setSubmittedStock] = useState(latestStock)
+  const isLocked = isPending || !canAdjust
   const stock = isPending ? submittedStock : latestStock
 
   const {
@@ -68,7 +72,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormValues>({ defaultValues })
   const type = useWatch({ control, name: "type" })
   const quantityText = useWatch({ control, name: "quantity" })
@@ -77,7 +81,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
   const quantityLabel = TYPES.find((t) => t.value === type)!.quantityLabel
 
   const onSubmit = handleSubmit((values) => {
-    if (delta === null) return
+    if (delta === null || !canAdjust) return
     setSubmittedStock(stock)
     mutate(
       {
@@ -98,7 +102,9 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-1 flex-col gap-4" noValidate>
-      <fieldset className="grid gap-2 sm:grid-cols-3" disabled={isPending}>
+      {!canAdjust && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
+      <fieldset className="grid gap-2 sm:grid-cols-3" disabled={isLocked}>
         <legend className="mb-2 text-sm font-medium">ประเภทการปรับ</legend>
         {TYPES.map((t) => (
           <label
@@ -122,7 +128,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
         numericOnly
         maxLength={String(MAX_STOCK_QUANTITY).length}
         placeholder="0"
-        disabled={isPending}
+        disabled={isLocked}
         error={isError}
         helperText={message ?? undefined}
       />
@@ -134,7 +140,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
           rows={2}
           maxLength={500}
           placeholder="เช่น รับของล็อต 8 ธ.ค. จาก supplier A"
-          disabled={isPending}
+          disabled={isLocked}
           aria-invalid={!!errors.note}
           {...register("note", {
             validate: (note) => noteSchema.safeParse(note).error?.issues[0].message ?? true,
@@ -161,7 +167,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock }: Props) {
       </div>
 
       <div className="max-md:sticky max-md:-bottom-5 max-md:-mx-5 max-md:mt-auto max-md:-mb-5 max-md:border-t max-md:bg-popover max-md:p-4">
-        <Button type="submit" className="w-full" disabled={delta === null || isPending}>
+        <Button type="submit" className="w-full" disabled={delta === null || isLocked}>
           {isPending ? "กำลังบันทึก..." : "บันทึก"}
         </Button>
       </div>

@@ -1,8 +1,17 @@
 import { ALERT_TEXT } from "@/lib/options"
+import type { Feature } from "@/lib/permissions"
 import { AlertTextType } from "@/types/alert-text-type"
 
-export const defineModule = (name: string, { key, path }: { key: string; path: string }) => ({
+type Options = {
+  key: string
+  path: string
+  /** สิทธิ์ที่ใช้เช็กปุ่มของโมดูลนี้ */
+  feature: Feature
+}
+
+export const defineModule = (name: string, { key, path, feature }: Options) => ({
   name,
+  feature,
   queryKey: {
     all: [key] as const,
     lists: [key, "list"] as const,

@@ -20,6 +20,7 @@ type FormSelectProps = {
   placeholder?: string
   options: SelectOption[]
   value?: string
+  disabled?: boolean
   onChange?: (value: string | null) => void
 }
 
@@ -29,10 +30,11 @@ export function FormSelect({
   placeholder,
   options,
   value,
+  disabled,
   onChange,
 }: FormSelectProps) {
   return (
-    <SelectBase items={options} value={value} onValueChange={onChange}>
+    <SelectBase items={options} value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger className={className} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

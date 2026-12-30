@@ -9,23 +9,25 @@ import { TAG_COLORS, type TagColor } from "./product-tag.colors"
 
 type Props = {
   value: TagColor
+  disabled?: boolean
   onChange: (value: TagColor) => void
 }
 
-export function TagColorField({ value, onChange }: Props) {
+export function TagColorField({ value, disabled, onChange }: Props) {
   return (
     <FieldSet className="gap-2">
       <FieldLegend variant="label">สีแท็ก</FieldLegend>
       <RadioGroup
         aria-label="สีแท็ก"
         value={value}
+        disabled={disabled}
         onValueChange={(next) => onChange(next as TagColor)}
         className="flex flex-wrap gap-2"
       >
         {TAG_COLORS.map((color) => (
           <label
             key={color.value}
-            className="flex min-w-14 cursor-pointer flex-col items-center gap-1"
+            className="flex min-w-14 cursor-pointer flex-col items-center gap-1 has-data-disabled:cursor-not-allowed"
           >
             <Radio.Root
               value={color.value}

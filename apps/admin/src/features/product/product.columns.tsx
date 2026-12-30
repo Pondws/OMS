@@ -25,6 +25,8 @@ type SkuColumnsParams = {
   /** สต็อกล่าสุดของ SKU เดิม เพราะค่าในฟอร์มเก่าได้ถ้าเพิ่งปรับสต็อกในอีกแท็บ */
   stockOf: Map<string, number>
   disabled?: boolean
+  canEdit: boolean
+  canAdjustStock: boolean
   onSkuChange: (index: number, sku: string) => void
 }
 
@@ -35,6 +37,8 @@ export function skuColumns({
   attributes,
   stockOf,
   disabled,
+  canEdit,
+  canAdjustStock,
   onSkuChange,
 }: SkuColumnsParams): ColumnDef<DataTableFeatures, SkuField>[] {
   // id ของค่าตัวเลือก → ชื่อ ใช้แสดงคอลัมน์ตัวเลือก
@@ -55,7 +59,7 @@ export function skuColumns({
             <Switch
               checked={field.value === "ACTIVE"}
               onCheckedChange={(checked) => field.onChange(checked ? "ACTIVE" : "INACTIVE")}
-              disabled={disabled}
+              disabled={disabled || !canEdit}
               aria-label={`เปิดขาย ${row.original.sku || `แถว ${row.index + 1}`}`}
             />
           )}
@@ -82,6 +86,7 @@ export function skuColumns({
           <Input
             className="w-40 font-mono"
             disabled={disabled}
+            readOnly={!canEdit}
             aria-label={`รหัส SKU แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.sku}
             {...register(`skus.${row.index}.sku`, {
@@ -102,6 +107,7 @@ export function skuColumns({
             placeholder="0.00"
             className="w-28 text-right tabular-nums"
             disabled={disabled}
+            readOnly={!canEdit}
             aria-label={`ราคา แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.price}
             {...register(`skus.${row.index}.price`)}
@@ -120,6 +126,7 @@ export function skuColumns({
             placeholder="ไม่บังคับ"
             className="w-28 text-right tabular-nums"
             disabled={disabled}
+            readOnly={!canEdit}
             aria-label={`ราคาก่อนลด แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.compareAtPrice}
             {...register(`skus.${row.index}.compareAtPrice`)}
@@ -137,7 +144,9 @@ export function skuColumns({
           return (
             <div className="flex w-24 flex-col items-end gap-0.5">
               <span className="tabular-nums">{(stockOf.get(id) ?? stock).toLocaleString()}</span>
-              <NewTabLink href={INVENTORY.path()}>ปรับสต็อก</NewTabLink>
+              <NewTabLink href={INVENTORY.path()}>
+                {canAdjustStock ? "ปรับสต็อก" : "ดูสต็อก"}
+              </NewTabLink>
             </div>
           )
         }
@@ -149,6 +158,7 @@ export function skuColumns({
               step={1}
               className="w-24 text-right tabular-nums"
               disabled={disabled}
+              readOnly={!canEdit}
               aria-label={`สต็อกเริ่มต้น แถว ${row.index + 1}`}
               aria-invalid={!!errors.skus?.[row.index]?.stock}
               {...register(`skus.${row.index}.stock`, { valueAsNumber: true })}
@@ -170,6 +180,7 @@ export function skuColumns({
             placeholder="ไม่บังคับ"
             className="w-24 text-right tabular-nums"
             disabled={disabled}
+            readOnly={!canEdit}
             aria-label={`น้ำหนัก แถว ${row.index + 1}`}
             aria-invalid={!!errors.skus?.[row.index]?.weightGrams}
             {...register(`skus.${row.index}.weightGrams`, {

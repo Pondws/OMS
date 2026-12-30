@@ -2,12 +2,11 @@
 
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
-import { Plus } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { DeleteDialog } from "@/components/shared/delete-dialog"
-import { Button } from "@/components/ui/button"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 
@@ -43,26 +42,13 @@ export function ProductTagTable() {
       tabIndex={-1}
       className="flex h-full flex-col overflow-hidden p-4 outline-none"
     >
-      <Header
-        title={PRODUCT_TAG.name}
-        actionButton={
-          <Button onClick={() => router.push(PRODUCT_TAG.path.create)}>
-            <Plus />
-            {PRODUCT_TAG.text("create")}
-          </Button>
-        }
-      />
+      <Header title={PRODUCT_TAG.name} actionButton={<CreateButton config={PRODUCT_TAG} />} />
 
       <DataTable
         columns={columns}
         {...tableProps}
         emptyTitle={`ยังไม่มี${PRODUCT_TAG.name}`}
-        emptyAction={
-          <Button variant="outline" onClick={() => router.push(PRODUCT_TAG.path.create)}>
-            <Plus />
-            {PRODUCT_TAG.text("create")}
-          </Button>
-        }
+        emptyAction={<CreateButton config={PRODUCT_TAG} inEmptyState />}
         onRowClick={(row) => router.push(PRODUCT_TAG.path.edit(row.id))}
       />
 

@@ -74,6 +74,8 @@ export const productListColumns = (actions: RowActions) =>
         <RowMenu
           name={item.name}
           status={item.status}
+          canEdit={actions.canEdit}
+          canDelete={actions.canDelete}
           statusText={SALE_STATUS_TEXT}
           onEdit={() => actions.onEdit(item)}
           onToggleStatus={() => actions.onToggleStatus(item)}

@@ -61,7 +61,7 @@ export function DeleteCategoryDialog({ item, dialogProps, remove }: Props) {
   }
 
   const moveAndDelete = () => {
-    if (!target) return
+    if (!target || dialogProps.deleteDisabled) return
     remove.mutate(
       { id: item.id, detach: false, moveTo: target.value },
       {
@@ -86,7 +86,12 @@ export function DeleteCategoryDialog({ item, dialogProps, remove }: Props) {
   const { targetText, ...text } = getMoveAndDeleteText(item, chosen?.label)
 
   return (
-    <DeleteDialog {...dialogProps} {...text} deleteDisabled={!chosen} onDelete={moveAndDelete}>
+    <DeleteDialog
+      {...dialogProps}
+      {...text}
+      deleteDisabled={!chosen || dialogProps.deleteDisabled}
+      onDelete={moveAndDelete}
+    >
       <div
         ref={fieldRef}
         className="min-w-0"
