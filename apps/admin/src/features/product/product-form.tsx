@@ -36,7 +36,13 @@ import { cn } from "@/lib/utils"
 import { getRemovedSkus } from "./product-sku"
 import { skuCodesFromPrefix } from "./product-sku-code"
 import { skuColumns } from "./product.columns"
-import { DEFAULT_VALUES, MAX_IMAGES, MAX_SKU_PREFIX_LENGTH, PRODUCT } from "./product.const"
+import {
+  DEFAULT_VALUES,
+  MAX_IMAGES,
+  MAX_SKU_PREFIX_LENGTH,
+  PRODUCT,
+  SALE_STATUS_TEXT,
+} from "./product.const"
 import { toFormValues, toPayload } from "./product.mapper"
 import { productQueries, useSaveProduct } from "./product.queries"
 import { PRODUCT_LENGTH, productSchema, type ProductFormValues } from "./product.schema"
@@ -237,7 +243,12 @@ export function ProductForm({ id }: { id?: string }) {
                 control={control}
                 name="status"
                 render={({ field }) => (
-                  <StatusSelect value={field.value} disabled={!canEdit} onChange={field.onChange} />
+                  <StatusSelect
+                    value={field.value}
+                    disabled={!canEdit}
+                    statusText={SALE_STATUS_TEXT}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             }
