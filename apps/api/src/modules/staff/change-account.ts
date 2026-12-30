@@ -25,7 +25,7 @@ export const changeAccount = (accountId: string, change: AccountChange, actorId?
   prisma.$transaction(async (tx) => {
     // PostgreSQL ไม่สนตัวพิมพ์ของ uuid แต่การเทียบด้านล่างสน ถ้าไม่แปลงจะข้ามกฎได้ด้วยตัวพิมพ์ใหญ่
     const id = accountId.toLowerCase()
-    if (id === actorId) throw new AppError(409, "เปลี่ยนบทบาทหรือสถานะของตัวเองไม่ได้")
+    if (id === actorId) throw new AppError(409, "เปลี่ยนตำแหน่งหรือสถานะของตัวเองไม่ได้")
 
     // ล็อกแอดมินทุกคนก่อนนับ ไม่งั้นการลดสิทธิ์สองคนพร้อมกันจะผ่านทั้งคู่
     const admins = await tx.$queryRaw<{ id: string }[]>`

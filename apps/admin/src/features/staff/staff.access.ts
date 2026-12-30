@@ -35,16 +35,11 @@ export function getAccessChanges(current: Permissions, next: Permissions) {
   return changes
 }
 
-/** เหตุผลที่เปลี่ยนบทบาทหรือปิดบัญชีนี้ไม่ได้ API ตรวจกฎเดียวกันอีกครั้ง */
+/** เหตุผลที่เปลี่ยนตำแหน่งหรือปิดบัญชีนี้ไม่ได้ API ตรวจกฎเดียวกันอีกครั้ง */
 export function getLockReason(
-  { id, isLastActiveAdmin }: Pick<StaffType.ListItem, "id" | "isLastActiveAdmin">,
-  viewer: { id?: string; canManage: boolean },
+  { isLastActiveAdmin }: Pick<StaffType.ListItem, "isLastActiveAdmin">,
+  canManage: boolean,
 ) {
-  if (!viewer.canManage) return VIEW_ONLY_TEXT
-  const isSelf = id === viewer.id
-  if (isSelf && isLastActiveAdmin) {
-    return "เปลี่ยนบัญชีของตัวเองไม่ได้ และเป็นแอดมินที่ใช้งานได้คนสุดท้าย"
-  }
-  if (isSelf) return "เปลี่ยนบัญชีของตัวเองไม่ได้"
+  if (!canManage) return VIEW_ONLY_TEXT
   if (isLastActiveAdmin) return "เป็นแอดมินที่ใช้งานได้คนสุดท้าย"
 }

@@ -46,23 +46,14 @@ describe("getAccessChanges", () => {
 })
 
 describe("getLockReason", () => {
-  const row = { id: "a", isLastActiveAdmin: false }
-
   it("แอดมินจัดการบัญชีคนอื่นได้", () => {
-    expect(getLockReason(row, { id: "b", canManage: true })).toBeUndefined()
+    expect(getLockReason({ isLastActiveAdmin: false }, true)).toBeUndefined()
   })
 
   it.each([
-    ["ดูได้อย่างเดียว", row, { id: "b", canManage: false }, "ดูอย่างเดียว"],
-    ["บัญชีของตัวเอง", row, { id: "a", canManage: true }, "ของตัวเอง"],
-    ["แอดมินคนสุดท้าย", { id: "a", isLastActiveAdmin: true }, { id: "b", canManage: true }, "คนสุดท้าย"],
-    [
-      "ตัวเองที่เป็นแอดมินคนสุดท้าย",
-      { id: "a", isLastActiveAdmin: true },
-      { id: "a", canManage: true },
-      "คนสุดท้าย",
-    ],
-  ])("%s ทำไม่ได้พร้อมเหตุผล", (_label, target, viewer, reason) => {
-    expect(getLockReason(target, viewer)).toContain(reason)
+    ["ดูได้อย่างเดียว", false, false, "ดูอย่างเดียว"],
+    ["แอดมินคนสุดท้าย", true, true, "คนสุดท้าย"],
+  ])("%s ทำไม่ได้พร้อมเหตุผล", (_label, isLastActiveAdmin, canManage, reason) => {
+    expect(getLockReason({ isLastActiveAdmin }, canManage)).toContain(reason)
   })
 })

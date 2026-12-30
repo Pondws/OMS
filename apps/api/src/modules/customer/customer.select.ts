@@ -25,6 +25,6 @@ export const customerDetailSelect = {
   updatedAt: true,
   addresses: {
     select: addressSelect,
-    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
 } satisfies Prisma.CustomerSelect

@@ -416,12 +416,12 @@ Screens: [Staff](https://claude.ai/artifact/U9Zm5Bh3WBoeCzMGCSApVK#artboard-Staf
 | **Send invitation (ส่งคำเชิญ)** | Click, or Enter | Sends an email valid for 7 days | Staff list | รอตอบรับ | Email valid and not already used; role | Toast | Everything typed stays; problems listed on top, focus on the first | – |
 | **Send again (ส่งคำเชิญอีกครั้ง)** | Click, or Enter or Space | Sends a new link; the old one stops | Same page | – | Once a minute | Toast | Change is reversed; toast “ทำไม่สำเร็จ ลองอีกครั้ง” | – |
 | **Row menu** | Click, or Enter | Edit, change role, deactivate | Menu | – | By status | – | Opens with its own error and ลองอีกครั้ง | – |
-| **Change role (เปลี่ยนบทบาท)** | Click, or Enter | Applies at once | Staff details | Menus and pages change | One admin must remain; not your own role | Toast | Everything typed stays; problems listed on top, focus on the first | The dialog lists what is gained and lost |
+| **Change role (เปลี่ยนตำแหน่ง)** | Click, or Enter | Applies at once | Staff details | Menus and pages change | One admin must remain; not your own role | Toast | Everything typed stays; problems listed on top, focus on the first | The dialog lists what is gained and lost |
 | **Deactivate (ปิดการเข้าใช้)** | Click, or Enter | Signs the person out everywhere | Staff list | ปิดใช้งาน; jobs move | Not yourself, not the last admin; someone takes the jobs | Toast | Everything typed stays; problems listed on top, focus on the first | Always |
 | **Assign work (มอบหมายงาน)** | Click, or Enter | Choose unassigned jobs | Assign staff | – | – | – | Opens with its own error and ลองอีกครั้ง | – |
-| **Role (บทบาท)** | Click, or Enter | Opens permissions | Roles and permissions | Role is chosen | – | – | Target page shows its own error with ลองอีกครั้ง | – |
+| **Role (ตำแหน่ง)** | Click, or Enter | Opens permissions | Roles and permissions | Role is chosen | – | – | Target page shows its own error with ลองอีกครั้ง | – |
 | **Role card** | Click, or arrow keys | Shows its levels for editing | Same page | Admin is locked | – | – | Previous choice stays; message beside it | Leave without saving, if something changed |
-| **New role (เพิ่มบทบาท)** | Click, or Enter or Space | Copy of the nearest role | Same page | Name gets focus | Name is unique | – | Change is reversed; toast “ทำไม่สำเร็จ ลองอีกครั้ง” | – |
+| **New role (เพิ่มตำแหน่ง)** | Click, or Enter or Space | Copy of the nearest role | Same page | Name gets focus | Name is unique | – | Change is reversed; toast “ทำไม่สำเร็จ ลองอีกครั้ง” | – |
 | **Access level** | Click, or arrow keys | ไม่เห็น, ดู, แก้ไข or จัดการ | Same page | Changed rows are marked | – | – | Previous choice stays; message beside it | – |
 | **Special approval** | Click, or Enter or Space | Allows or removes it | Same page | – | Some need a level first, and say so | – | Change is reversed; toast “ทำไม่สำเร็จ ลองอีกครั้ง” | – |
 | **Save permissions (บันทึกให้ 3 คน)** | Click, or Enter | Applies to everyone with the role | Same page | Open pages update | Not for admin | Toast | Everything typed stays; problems listed on top, focus on the first | Always; lists the changes |
