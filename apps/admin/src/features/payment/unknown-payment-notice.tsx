@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
 
+import { RESEND_REFUSED_TEXT } from "./payment.const"
+
 type Props = {
   isSending: boolean
   /** เหตุผลที่ส่งซ้ำแล้วถูกปฏิเสธ */
@@ -31,9 +33,7 @@ export function UnknownPaymentNotice({ isSending, error, onResend }: Props) {
         {error && (
           <>
             <p className="font-medium text-destructive">ส่งซ้ำไม่ผ่าน: {error}</p>
-            <p>
-              ครั้งก่อนอาจบันทึกไปแล้ว ดูในรายการเงินก่อน ถ้าไม่มีรายการนี้และส่งซ้ำไม่ได้อีก ให้โหลดหน้าใหม่แล้วบันทึกใหม่
-            </p>
+            <p>{RESEND_REFUSED_TEXT}</p>
           </>
         )}
       </div>

@@ -3,7 +3,7 @@ import { CircleHelp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
 
-import { METHOD_TEXT } from "./payment.const"
+import { METHOD_TEXT, RESEND_REFUSED_TEXT } from "./payment.const"
 import type { PaymentType } from "./payment.types"
 
 type Props = {
@@ -30,8 +30,14 @@ export function UnknownPaymentMarker({ title, body, isSending, error, onResend }
           ยังไม่รู้ผล
         </p>
         <p className="font-medium">{name}</p>
-        <p>อาจบันทึกไปแล้ว กดส่งอีกครั้งเพื่อตรวจสอบ จะไม่เกิดรายการซ้ำ</p>
-        {error && <p className="text-destructive">ส่งซ้ำไม่ผ่าน: {error}</p>}
+        {error ? (
+          <>
+            <p className="text-destructive">ส่งซ้ำไม่ผ่าน: {error}</p>
+            <p>{RESEND_REFUSED_TEXT}</p>
+          </>
+        ) : (
+          <p>อาจบันทึกไปแล้ว กดส่งอีกครั้งเพื่อตรวจสอบ จะไม่เกิดรายการซ้ำ</p>
+        )}
       </div>
       <Button
         variant="outline"
