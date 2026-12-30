@@ -12,7 +12,7 @@ type ThumbProps = {
   image: OrderType.Image
   alt: string
   onOpen: () => void
-  onError: () => void
+  onError?: () => void
 }
 
 function ReferenceThumb({ image, alt, onOpen, onError }: ThumbProps) {
@@ -45,7 +45,7 @@ function ReferenceThumb({ image, alt, onOpen, onError }: ThumbProps) {
         unoptimized
         onError={() => {
           setFailedUrl(url)
-          onError()
+          onError?.()
         }}
         className="size-28 object-cover"
       />
@@ -55,7 +55,8 @@ function ReferenceThumb({ image, alt, onOpen, onError }: ThumbProps) {
 
 type Props = {
   images: OrderType.Image[]
-  onError: () => void
+  /** รูปเปิดไม่ได้ อาจเพราะลิงก์หมดอายุ */
+  onError?: () => void
 }
 
 export function ReferenceImages({ images, onError }: Props) {

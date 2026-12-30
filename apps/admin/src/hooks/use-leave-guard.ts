@@ -1,0 +1,93 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+
+import { getLeavePath } from "@/lib/leave-path"
+
+const GUARD_KEY = "leaveGuard"
+const BACK = Symbol("back")
+
+const isGuardEntry = () => !!window.history.state?.[GUARD_KEY]
+
+// Next.js เติม state ของตัวเองให้ ปุ่มย้อนกลับหลังจากนี้จึงไม่ทำให้หน้าโหลดใหม่
+const pushGuardEntry = () => window.history.pushState({ [GUARD_KEY]: true }, "")
+
+/**
+ * ถามก่อนออกจากหน้าที่กรอกค้างไว้ ทั้งลิงก์ในระบบ ปุ่มย้อนกลับ และการปิดหรือโหลดแท็บใหม่
+ * ปุ่มย้อนกลับของเบราว์เซอร์ยกเลิกไม่ได้ จึงใส่ประวัติของหน้าเดิมซ้ำไว้หนึ่งชั้นให้ถอยมาถึงก่อน
+ */
+export function useLeaveGuard(isDirty: boolean, fallbackPath: string) {
+  const router = useRouter()
+  const [target, setTarget] = useState<string | typeof BACK | null>(null)
+  const isDirtyRef = useRef(isDirty)
+  const hasGuardRef = useRef(false)
+
+  useEffect(() => {
+    isDirtyRef.current = isDirty
+    if (!isDirty) return
+    if (!isGuardEntry()) pushGuardEntry()
+    hasGuardRef.current = true
+
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null
+      if (!link?.href) return
+      const { href, target: linkTarget } = link
+      const isDownload = link.hasAttribute("download")
+      const path = getLeavePath({ href, target: linkTarget, isDownload }, event, location.href)
+      if (!path) return
+      event.preventDefault()
+      setTarget(path)
+    }
+
+    window.addEventListener("beforeunload", onBeforeUnload)
+    // ต้องได้ก่อน Link ซึ่งไม่เปลี่ยนหน้าเมื่อ event ถูก preventDefault แล้ว
+    window.addEventListener("click", onClick, true)
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload)
+      window.removeEventListener("click", onClick, true)
+    }
+  }, [isDirty])
+
+  useEffect(() => {
+    // โหลดหน้าใหม่แล้วชั้นที่ใส่ไว้ยังอยู่ในประวัติ
+    if (isGuardEntry()) hasGuardRef.current = true
+    const formPath = location.pathname + location.search
+
+    const onPopState = (event: PopStateEvent) => {
+      // ไม่มี state คือลิงก์ # ในหน้าเดิม
+      if (!event.state || isGuardEntry() || !hasGuardRef.current) return
+      if (location.pathname + location.search !== formPath) return
+      if (isDirtyRef.current) setTarget(BACK)
+      else window.history.back()
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [])
+
+  const stay = () => {
+    if (target === BACK) pushGuardEntry()
+    setTarget(null)
+  }
+
+  const leave = () => {
+    setTarget(null)
+    if (target === BACK) {
+      // เปิดหน้านี้ในแท็บใหม่ จึงไม่มีหน้าก่อนหน้าให้ถอยไป
+      if (window.history.length <= 2) router.replace(fallbackPath)
+      else window.history.back()
+    } else if (target) {
+      // แทนที่ชั้นที่ใส่ไว้ กดย้อนกลับจากหน้าถัดไปจะได้ไม่เจอหน้านี้สองครั้ง
+      router.replace(target)
+    }
+  }
+
+  /** สำหรับปุ่มของหน้าเอง */
+  const requestLeave = (path: string) => {
+    if (isDirty) setTarget(path)
+    else router.push(path)
+  }
+
+  return { isAsking: target !== null, stay, leave, requestLeave }
+}

@@ -83,9 +83,9 @@ export const deleteCustomerMutation = (queryClient: QueryClient) =>
 
 export const useDeleteCustomer = () => useMutation(deleteCustomerMutation(useQueryClient()))
 
-function useAddressMutation<TVariables>(
+function useAddressMutation<TVariables, TData>(
   customerId: string,
-  mutationFn: (variables: TVariables) => Promise<unknown>,
+  mutationFn: (variables: TVariables) => Promise<TData>,
 ) {
   const queryClient = useQueryClient()
   const refresh = () =>

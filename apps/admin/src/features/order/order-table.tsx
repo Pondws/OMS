@@ -5,6 +5,7 @@ import { useRef } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Header } from "@/components/layout/header"
+import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { useListQuery } from "@/hooks/use-list-query"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
@@ -50,6 +51,7 @@ export function OrderTable() {
     >
       <Header
         title={ORDER.name}
+        actionButton={<CreateButton config={ORDER} />}
         filterBox={
           <div className="space-y-3">
             <OrderViews value={values.view} counts={counts.data} onChange={changeView} />
@@ -75,6 +77,7 @@ export function OrderTable() {
             ? `ยังไม่มี${ORDER.name}`
             : `ไม่มี${ORDER.name}ในมุมมอง "${VIEW_TEXT[values.view]}"`
         }
+        emptyAction={values.view === "all" && <CreateButton config={ORDER} inEmptyState />}
       />
     </div>
   )

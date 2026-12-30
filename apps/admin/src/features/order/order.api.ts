@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { postImages } from "@/lib/upload-image-api"
 
 import { orderResponse as response } from "./order.response"
 import type { OrderNoteValues } from "./order.schema"
@@ -19,6 +20,18 @@ export const orderApi = {
     const res = await apiClient.get(`${PREFIX_ORDER}/${id}`)
     return response.detail.parse(res.data).data
   },
+  /** คำขอที่มี requestId เดิมได้ออเดอร์เดิมกลับมา (isNew เป็น false) โดย API ไม่ดูว่าเนื้อหาต่างจากเดิมหรือไม่ */
+  create: async (body: OrderType.CreateBody) => {
+    const res = await apiClient.post(PREFIX_ORDER, body)
+    return { ...response.created.parse(res.data).data, isNew: res.status === 201 }
+  },
+  getSellableSkus: async (params: OrderType.SellableSkuParams) => {
+    const res = await apiClient.get(`${PREFIX_ORDER}/sellable-skus`, { params })
+    return response.sellableSkus.parse(res.data).data
+  },
+  /** คืนตามลำดับไฟล์ */
+  uploadReferences: async (files: File[]) =>
+    response.files.parse(await postImages("/order-files", "references", files)).data,
   addNote: async (id: string, body: OrderNoteValues) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)
     return response.activity.parse(res.data).data

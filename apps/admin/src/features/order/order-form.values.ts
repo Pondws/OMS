@@ -1,0 +1,115 @@
+import type { CustomerType } from "@/features/customer"
+
+import type { OrderType } from "./order.types"
+
+export type ReferenceImage = {
+  path: string
+  /** ลิงก์ของไฟล์ในเครื่อง ไม่ใช้ลิงก์จาก API เพราะหมดอายุใน 10 นาที แต่ฟอร์มอาจเปิดนานกว่านั้น */
+  url: string
+}
+
+export type SkuItem = {
+  type: "SKU"
+  key: string
+  skuId: string
+  sku: string
+  name: string
+  variantLabel: string | null
+  coverUrl: string | null
+  unitPrice: string
+  quantity: string
+  /** สต็อกหักยอดจองตอนที่เพิ่ม ติดลบได้เมื่อจองเกินไปแล้ว */
+  available: number
+  /** API ไม่รับรายการนี้ เพราะราคาหรือสถานะเปลี่ยนไปหลังเพิ่ม */
+  refusal: Pick<OrderType.RefusedItem, "reason" | "currentPrice"> | null
+}
+
+export type CustomItem = {
+  type: "CUSTOM"
+  key: string
+  name: string
+  details: string
+  cakeMessage: string
+  unitPrice: string
+  quantity: string
+  images: ReferenceImage[]
+}
+
+export type OrderFormItem = SkuItem | CustomItem
+
+/** ช่องที่ไม่ได้ใช้กับตัวเลือกปัจจุบันยังเก็บค่าไว้ เผื่อเลือกกลับ และไม่ถูกส่งไป API */
+export type OrderFormValues = {
+  customerType: "CUSTOMER" | "WALK_IN"
+  customerId: string
+  walkInName: string
+  walkInPhone: string
+  channel: OrderType.Channel | ""
+  allergyNote: string
+  items: OrderFormItem[]
+  instructions: string
+  /** YYYY-MM-DD ตามเวลาไทย */
+  dueDay: string
+  /** HH:mm ตามเวลาไทย */
+  dueTime: string
+  fulfillment: OrderType.Fulfillment | ""
+  address: CustomerType.Address | null
+  deliveryFee: string
+  discount: string
+  discountReason: string
+}
+
+export const ORDER_STEPS = [
+  { id: "customer", title: "ลูกค้าและช่องทาง" },
+  { id: "items", title: "สินค้า" },
+  { id: "fulfillment", title: "วันและวิธีรับ" },
+  { id: "review", title: "ตรวจสอบ" },
+] as const
+
+export type OrderStepId = (typeof ORDER_STEPS)[number]["id"]
+
+export const getInitialValues = (customerId = ""): OrderFormValues => ({
+  customerType: "CUSTOMER",
+  customerId,
+  walkInName: "",
+  walkInPhone: "",
+  channel: "",
+  allergyNote: "",
+  items: [],
+  instructions: "",
+  dueDay: "",
+  dueTime: "",
+  fulfillment: "",
+  address: null,
+  deliveryFee: "",
+  discount: "",
+  discountReason: "",
+})
+
+export const chooseCustomer = (values: OrderFormValues, customerId: string): OrderFormValues => ({
+  ...values,
+  customerId,
+  address: customerId === values.customerId ? values.address : null,
+})
+
+export const chooseCustomerType = (
+  values: OrderFormValues,
+  customerType: OrderFormValues["customerType"],
+): OrderFormValues => ({
+  ...values,
+  customerType,
+  // ลูกค้าหน้าร้านจัดส่งไม่ได้ ให้เลือกใหม่เองดีกว่าเปลี่ยนเป็นรับที่ร้านโดยไม่บอก
+  fulfillment:
+    customerType === "WALK_IN" && values.fulfillment === "DELIVERY" ? "" : values.fulfillment,
+})
+
+/** ที่อยู่ที่เลือกอาจถูกแก้จากหน้าอื่นหลังเลือก จึงใช้ของล่าสุดถ้ายังมีอยู่ */
+export const getCurrentAddress = (
+  addresses: CustomerType.Address[],
+  chosen: CustomerType.Address | null,
+) => addresses.find(({ id }) => id === chosen?.id) ?? chosen
+
+/** รวมที่อยู่ที่เลือกไว้แม้จะถูกลบไปแล้ว ไม่งั้นจะส่งที่อยู่ที่ไม่มีใครเห็นในรายการ */
+export const getAddressOptions = (
+  addresses: CustomerType.Address[],
+  chosen: CustomerType.Address | null,
+) => (chosen && !addresses.some(({ id }) => id === chosen.id) ? [...addresses, chosen] : addresses)

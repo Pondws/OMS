@@ -1,0 +1,181 @@
+import { toNestErrors } from "@hookform/resolvers"
+import type { FieldErrors, Resolver } from "react-hook-form"
+import { z } from "zod"
+
+import { isPhone, stripPhone } from "@/features/customer"
+import { toThaiDay } from "@/lib/day"
+import { isMoney, toSatang } from "@/lib/satang"
+import { multilineTextSchema, requiredTextSchema, textSchema } from "@/lib/text-schema"
+
+import { parseQuantity } from "./order-form.items"
+import { getOrderSummary } from "./order-form.summary"
+import { ORDER_STEPS, type OrderFormValues, type OrderStepId } from "./order-form.values"
+import { MAX_ITEMS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
+
+export type FormIssue = { path: string; message: string }
+
+const LAST_DAY = "2100-12-31"
+
+const tooLong = (max: number) => `ยาวได้ไม่เกิน ${max.toLocaleString()} ตัวอักษร`
+
+const moneySchema = (requiredMessage: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: requiredMessage, abort: true })
+    .refine(isMoney, "กรอกเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง")
+
+const quantitySchema = z.string().refine((text) => {
+  const quantity = parseQuantity(text)
+  return quantity >= 1 && quantity <= MAX_QUANTITY
+}, `จำนวนต้องเป็น 1–${MAX_QUANTITY.toLocaleString()}`)
+
+const optionalPhoneSchema = z
+  .string()
+  .refine((text) => !stripPhone(text) || isPhone(stripPhone(text)), "เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก")
+
+// ความยาวต้องตรงกับ order.schema.ts ของ API
+const nameSchema = textSchema().max(200, tooLong(200))
+const allergyNoteSchema = multilineTextSchema().max(500, tooLong(500))
+const instructionsSchema = multilineTextSchema().max(300, tooLong(300))
+const discountReasonSchema = requiredTextSchema("กรุณากรอกเหตุผลของส่วนลด").max(200, tooLong(200))
+const deliveryFeeSchema = moneySchema("กรุณากรอกค่าส่ง ถ้าส่งฟรีให้ใส่ 0")
+const discountSchema = moneySchema("กรุณากรอกส่วนลด")
+
+export const customCakeSchema = z.object({
+  name: requiredTextSchema("กรุณากรอกชื่อเค้ก").max(200, tooLong(200)),
+  details: multilineTextSchema().max(1000, tooLong(1000)),
+  cakeMessage: multilineTextSchema().max(200, tooLong(200)),
+  unitPrice: moneySchema("กรุณากรอกราคา"),
+  quantity: quantitySchema,
+  images: z.array(z.object({ path: z.string(), url: z.string() })).max(MAX_REFERENCE_IMAGES),
+})
+
+export type CustomCakeValues = z.infer<typeof customCakeSchema>
+
+const check = (path: string, value: unknown, schema: z.ZodType): FormIssue[] => {
+  const message = schema.safeParse(value).error?.issues[0].message
+  return message ? [{ path, message }] : []
+}
+
+const when = (condition: boolean, path: string, message: string): FormIssue[] =>
+  condition ? [{ path, message }] : []
+
+const checkCustomer = (values: OrderFormValues) => [
+  ...(values.customerType === "WALK_IN"
+    ? [
+        ...check("walkInName", values.walkInName, nameSchema),
+        ...check("walkInPhone", values.walkInPhone, optionalPhoneSchema),
+      ]
+    : when(!values.customerId, "customerId", "เลือกลูกค้า หรือเปลี่ยนเป็นลูกค้าหน้าร้าน")),
+  ...when(!values.channel, "channel", "เลือกช่องทางที่สั่ง"),
+  ...check("allergyNote", values.allergyNote, allergyNoteSchema),
+]
+
+const checkItems = (values: OrderFormValues) => {
+  const { items } = values
+  // ยอดที่ฐานข้อมูลเก็บได้มีจำนวนหลักสูงสุดเท่ากับราคาที่กรอกได้
+  const isTooExpensive = !isMoney(getOrderSummary(values).itemsTotal)
+
+  return [
+    ...when(items.length === 0, "items", "เพิ่มสินค้าหรือเค้กสั่งทำอย่างน้อย 1 รายการ"),
+    ...when(items.length > MAX_ITEMS, "items", `ใส่ได้ไม่เกิน ${MAX_ITEMS} รายการ`),
+    ...when(isTooExpensive, "items", "ยอดรวมสูงเกินกว่าที่ระบบรองรับ"),
+    ...items.flatMap((item, index) => [
+      ...check(`items.${index}.quantity`, item.quantity, quantitySchema),
+      ...when(
+        item.type === "SKU" && item.refusal !== null,
+        `items.${index}.refusal`,
+        "ตรวจสอบรายการนี้ก่อน",
+      ),
+    ]),
+    ...check("instructions", values.instructions, instructionsSchema),
+  ]
+}
+
+const checkDueDay = (day: string, now: number) => {
+  if (!day) return when(true, "dueDay", "เลือกวันรับ")
+  if (day < toThaiDay(now)) return when(true, "dueDay", "วันรับต้องไม่ก่อนวันนี้")
+  return when(day > LAST_DAY, "dueDay", "วันรับต้องไม่เกินปี 2100")
+}
+
+const checkFulfillment = (values: OrderFormValues, now: number) => {
+  const isDelivery = values.fulfillment === "DELIVERY"
+  const isWalkIn = values.customerType === "WALK_IN"
+
+  return [
+    ...checkDueDay(values.dueDay, now),
+    ...when(!values.dueTime, "dueTime", "กรอกเวลารับ"),
+    ...when(!values.fulfillment, "fulfillment", "เลือกวิธีรับ"),
+    ...(isDelivery && isWalkIn
+      ? when(true, "fulfillment", "ลูกค้าหน้าร้านเลือกจัดส่งไม่ได้")
+      : isDelivery
+        ? [
+            ...when(!values.address, "address", "เลือกที่อยู่จัดส่ง หรือเพิ่มที่อยู่ใหม่"),
+            ...check("deliveryFee", values.deliveryFee, deliveryFeeSchema),
+          ]
+        : []),
+  ]
+}
+
+const checkReview = (values: OrderFormValues) => {
+  const discount = values.discount.trim()
+  if (!discount) return []
+  return [
+    ...check("discount", discount, discountSchema),
+    ...when(getOrderSummary(values).total === null, "discount", "ส่วนลดต้องไม่เกินราคารวมของรายการ"),
+    ...(toSatang(discount) > 0
+      ? check("discountReason", values.discountReason, discountReasonSchema)
+      : []),
+  ]
+}
+
+export const getStepIssues = (
+  step: OrderStepId,
+  values: OrderFormValues,
+  now: number,
+): FormIssue[] => {
+  switch (step) {
+    case "customer":
+      return checkCustomer(values)
+    case "items":
+      return checkItems(values)
+    case "fulfillment":
+      return checkFulfillment(values, now)
+    case "review":
+      return checkReview(values)
+  }
+}
+
+export const findInvalidStep = (values: OrderFormValues, now: number): OrderStepId | null =>
+  ORDER_STEPS.find(({ id }) => getStepIssues(id, values, now).length > 0)?.id ?? null
+
+/** ขั้นถัดไปหลังขั้นนี้ผ่านแล้ว */
+export const getNextStep = (
+  step: OrderStepId,
+  values: OrderFormValues,
+  now: number,
+  hasReviewed: boolean,
+): OrderStepId => {
+  if (hasReviewed) return findInvalidStep(values, now) ?? "review"
+  const index = ORDER_STEPS.findIndex(({ id }) => id === step)
+  return ORDER_STEPS[index + 1]?.id ?? "review"
+}
+
+/** ช่องที่ต้องตรวจเมื่อออกจากแต่ละขั้น */
+export const STEP_FIELDS = {
+  customer: ["customerId", "walkInName", "walkInPhone", "channel", "allergyNote"],
+  items: ["items", "instructions"],
+  fulfillment: ["dueDay", "dueTime", "fulfillment", "address", "deliveryFee"],
+  review: ["discount", "discountReason"],
+} as const satisfies Record<OrderStepId, readonly (keyof OrderFormValues)[]>
+
+/** ไม่ใช้ zodResolver เพราะ zod ข้ามเงื่อนไขข้ามช่องเมื่อมีช่องอื่นผิด จึงบอกช่องที่ขาดไม่ครบ */
+export const orderFormResolver: Resolver<OrderFormValues> = (values, _context, options) => {
+  const issues = ORDER_STEPS.flatMap(({ id }) => getStepIssues(id, values, Date.now()))
+  if (issues.length === 0) return { values, errors: {} }
+
+  const errors: FieldErrors = {}
+  for (const { path, message } of issues) errors[path] ??= { type: "custom", message }
+  return { values: {}, errors: toNestErrors(errors, options) }
+}

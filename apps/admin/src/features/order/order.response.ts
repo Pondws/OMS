@@ -127,6 +127,25 @@ const detail = z.object({
   activities: z.array(activity),
 })
 
+const sellableSku = z.object({
+  id: z.string(),
+  sku: z.string(),
+  productName: z.string(),
+  variantLabel: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  price: money,
+  stock: z.number(),
+  /** จำนวนในออเดอร์ที่ยังไม่ได้ตัดสต็อก */
+  reserved: z.number(),
+})
+
+/** สินค้าที่ทำให้สร้างออเดอร์ไม่ได้ มากับ 409 */
+const refusedItem = z.object({
+  skuId: z.string(),
+  reason: z.enum(["PRICE_CHANGED", "INACTIVE", "DELETED", "NOT_FOUND"]),
+  currentPrice: money.nullable(),
+})
+
 const counts = z.object({
   all: z.number(),
   pending: z.number(),
@@ -144,7 +163,13 @@ export const orderResponse = {
   counts: z.object({ data: counts }),
   detail: z.object({ data: detail }),
   activity: z.object({ data: activity }),
+  created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
+  sellableSkus: z.object({ data: z.array(sellableSku) }),
+  refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),
+  files: z.object({ data: z.array(z.object({ url: z.string(), path: z.string() })) }),
 }
 
 export type ListItemResponse = z.infer<typeof listItem>
 export type DetailResponse = z.infer<typeof detail>
+export type SellableSkuResponse = z.infer<typeof sellableSku>
+export type RefusedItemResponse = z.infer<typeof refusedItem>

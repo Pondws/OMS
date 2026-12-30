@@ -15,7 +15,7 @@ type RowProps = {
   className?: string
 }
 
-function Row({ label, children, className }: RowProps) {
+export function MoneyRow({ label, children, className }: RowProps) {
   return (
     <div className={cn("flex items-baseline justify-between gap-4", className)}>
       <dt className="min-w-0 wrap-anywhere">{label}</dt>
@@ -34,26 +34,28 @@ export function OrderMoney({
   return (
     <CardBody title="ยอดเงิน" action={<PaymentStatus status={money.paymentStatus} />}>
       <dl className="space-y-2 text-sm">
-        <Row label="รวมรายการ">{formatBaht(money.itemsTotal)}</Row>
+        <MoneyRow label="รวมรายการ">{formatBaht(money.itemsTotal)}</MoneyRow>
         {isPositive(money.discount) && (
-          <Row label={money.discountReason ? `ส่วนลด (${money.discountReason})` : "ส่วนลด"}>
+          <MoneyRow label={money.discountReason ? `ส่วนลด (${money.discountReason})` : "ส่วนลด"}>
             −{formatBaht(money.discount)}
-          </Row>
+          </MoneyRow>
         )}
-        {fulfillment === "DELIVERY" && <Row label="ค่าส่ง">{formatBaht(money.deliveryFee)}</Row>}
-        <Row label="ยอดรวม" className="border-t pt-2 text-lg font-semibold">
+        {fulfillment === "DELIVERY" && (
+          <MoneyRow label="ค่าส่ง">{formatBaht(money.deliveryFee)}</MoneyRow>
+        )}
+        <MoneyRow label="ยอดรวม" className="border-t pt-2 text-lg font-semibold">
           {formatBaht(money.total)}
-        </Row>
+        </MoneyRow>
         {status !== "CANCELLED" && isPositive(money.depositRequired) && (
-          <Row label="มัดจำขั้นต่ำ" className="text-muted-foreground-strong">
+          <MoneyRow label="มัดจำขั้นต่ำ" className="text-muted-foreground-strong">
             {formatBaht(money.depositRequired)}
-          </Row>
+          </MoneyRow>
         )}
-        <Row label="รับแล้ว">{formatBaht(money.netReceived)}</Row>
+        <MoneyRow label="รับแล้ว">{formatBaht(money.netReceived)}</MoneyRow>
         {isPositive(money.outstanding) && (
-          <Row label="ค้างชำระ" className="text-base font-semibold text-warning">
+          <MoneyRow label="ค้างชำระ" className="text-base font-semibold text-warning">
             {formatBaht(money.outstanding)}
-          </Row>
+          </MoneyRow>
         )}
       </dl>
       {isPositive(money.amountToReturn) && (
