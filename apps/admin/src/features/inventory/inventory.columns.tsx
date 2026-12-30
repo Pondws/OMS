@@ -1,8 +1,9 @@
-import Image from "next/image"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { ActiveBadge } from "@/components/shared/status-badge"
+import { Thumbnail } from "@/components/shared/thumbnail"
 
 import { InventoryType } from "./inventory.types"
 import { StockStatusBadge } from "./stock-status-badge"
@@ -13,18 +14,7 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
     header: "สินค้า",
     cell: ({ row: { original: r } }) => (
       <div className="flex items-center gap-3">
-        {r.product.coverUrl ? (
-          <Image
-            src={r.product.coverUrl}
-            alt=""
-            width={36}
-            height={36}
-            // max-width: 100% ของ Tailwind ทำให้ตารางไม่นับความกว้างรูป ชื่อจึงล้นไปทับคอลัมน์ถัดไป
-            className="size-9 max-w-none rounded-md object-cover"
-          />
-        ) : (
-          <div className="size-9 rounded-md bg-muted" />
-        )}
+        <Thumbnail url={r.product.coverUrl} size="sm" />
         <span className="font-medium">{r.product.name}</span>
       </div>
     ),
@@ -42,13 +32,13 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
   },
   {
     accessorKey: "stock",
-    header: () => <div className="text-right">สต็อก</div>,
-    cell: ({ row: { original: r } }) => (
-      <div className="flex items-center justify-end gap-2 font-semibold tabular-nums">
-        {r.stockStatus !== "IN_STOCK" && <StockStatusBadge status={r.stockStatus} />}
-        {r.stock}
-      </div>
-    ),
+    header: "สต็อก",
+    meta: { ...NUMBER_COLUMN, cellClassName: "font-semibold" },
+  },
+  {
+    accessorKey: "stockStatus",
+    header: "สถานะสต็อก",
+    cell: ({ row }) => <StockStatusBadge status={row.original.stockStatus} />,
   },
   {
     accessorKey: "status",

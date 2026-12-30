@@ -30,25 +30,20 @@ export const movementColumns = columnHelper.columns([
   }),
   columnHelper.accessor("product.name", {
     header: "สินค้า",
-    meta: { cellClassName: "min-w-44 whitespace-normal wrap-anywhere" },
-    cell: ({ row: { original: movement } }) => (
-      <>
-        <div className="font-medium">{movement.product.name}</div>
-        {movement.variantLabel && (
-          <div className="text-xs text-muted-foreground">{movement.variantLabel}</div>
-        )}
-      </>
-    ),
+    meta: { cellClassName: "min-w-44 whitespace-normal wrap-anywhere font-medium" },
+  }),
+  columnHelper.accessor("variantLabel", {
+    header: "ตัวเลือก",
+    cell: (info) => info.getValue() || emptyCell,
   }),
   columnHelper.accessor("sku.code", {
     header: "รหัส SKU",
     meta: { cellClassName: "min-w-32 whitespace-normal wrap-anywhere" },
-    cell: ({ row: { original: movement } }) => (
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-mono text-xs">{movement.sku.code}</span>
-        {movement.sku.isDeleted && <DeletedBadge />}
-      </div>
-    ),
+    cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>,
+  }),
+  columnHelper.accessor("sku.isDeleted", {
+    header: "สถานะ SKU",
+    cell: (info) => (info.getValue() ? <DeletedBadge /> : emptyCell),
   }),
   columnHelper.accessor("reason", {
     header: "ประเภท",

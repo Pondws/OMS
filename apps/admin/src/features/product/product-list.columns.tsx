@@ -1,10 +1,10 @@
-import Image from "next/image"
 import { createColumnHelper } from "@tanstack/react-table"
 
 import { DATE_COLUMN, NAME_COLUMN, NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { RowMenu } from "@/components/shared/row-menu"
 import { ActiveBadge } from "@/components/shared/status-badge"
+import { Thumbnail } from "@/components/shared/thumbnail"
 import type { RowActions } from "@/hooks/use-row-actions"
 import { Helper } from "@/lib/helper-function"
 
@@ -21,18 +21,7 @@ export const productListColumns = (actions: RowActions) =>
       meta: { ...NAME_COLUMN, className: "w-full min-w-44" },
       cell: ({ row: { original: product } }) => (
         <div className="flex items-center gap-3">
-          {product.coverUrl ? (
-            <Image
-              src={product.coverUrl}
-              alt=""
-              width={40}
-              height={40}
-              // max-width: 100% ของ Tailwind ทำให้รูปหดตามช่องที่แคบ
-              className="size-10 max-w-none shrink-0 rounded-md object-cover"
-            />
-          ) : (
-            <div className="size-10 shrink-0 rounded-md border border-dashed" />
-          )}
+          <Thumbnail url={product.coverUrl} />
           <span className="truncate" title={product.name}>
             {product.name}
           </span>

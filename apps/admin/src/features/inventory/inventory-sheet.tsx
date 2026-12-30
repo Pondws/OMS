@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import { useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import { PackageX } from "lucide-react"
@@ -10,6 +9,7 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { SideSheet } from "@/components/shared/side-sheet"
 import { ActiveBadge } from "@/components/shared/status-badge"
+import { Thumbnail } from "@/components/shared/thumbnail"
 
 import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryQueries } from "./inventory.queries"
@@ -43,19 +43,7 @@ export function InventorySheet({ skuId, onClose }: Props) {
       modal={false}
       closeOnOutsideClick={false}
       title={title}
-      media={
-        detail?.product.coverUrl ? (
-          <Image
-            src={detail.product.coverUrl}
-            alt=""
-            width={44}
-            height={44}
-            className="size-11 rounded-md object-cover"
-          />
-        ) : (
-          <div className="size-11 rounded-md bg-muted" />
-        )
-      }
+      media={<Thumbnail url={detail?.product.coverUrl} size="lg" />}
       meta={
         detail && (
           <>
