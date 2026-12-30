@@ -55,6 +55,8 @@ const FEATURE_OF_PATH = {
   "/inventory": "inventory",
   "/staff": "staff",
   "/order-files": "order",
+  "/customers": "customer",
+  "/customers/:id/addresses": "customer",
 } as const
 
 const METHODS_OF_LEVEL = {
@@ -63,6 +65,9 @@ const METHODS_OF_LEVEL = {
   edit: ["get", "post", "put", "patch"],
   manage: ["get", "post", "put", "patch", "delete"],
 } as const
+
+// ลบที่อยู่คือการแก้ข้อมูลลูกค้า ไม่ใช่การลบลูกค้า
+const DELETE_AT_EDIT_LEVEL = ["/customers/:id/addresses"]
 
 type Method = (typeof METHODS_OF_LEVEL)["manage"][number]
 
@@ -73,7 +78,7 @@ const registeredRoutes = featureRouters.flatMap(({ path, router }) =>
     return methods.map((method) => ({
       method,
       base: path as keyof typeof FEATURE_OF_PATH,
-      url: `/api/v1${path}${route.path.replace(":id", randomUUID())}`,
+      url: `/api/v1${path}${route.path}`.replace(/:\w+/g, () => randomUUID()),
       name: `${method.toUpperCase()} ${path}${route.path}`,
     }))
   }),
@@ -119,7 +124,9 @@ describe("route ที่ลงทะเบียนไว้", () => {
 describe.each(ROLES)("%s", (role) => {
   it.each(registeredRoutes)("$name", async ({ method, base, url }) => {
     const level = PERMISSIONS[role][FEATURE_OF_PATH[base]]
-    const allowed = (METHODS_OF_LEVEL[level] as readonly Method[]).includes(method)
+    const allowed =
+      (METHODS_OF_LEVEL[level] as readonly Method[]).includes(method) ||
+      (method === "delete" && level === "edit" && DELETE_AT_EDIT_LEVEL.includes(base))
 
     const res = await sessions[role].agent[method](url)
 
