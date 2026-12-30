@@ -48,9 +48,10 @@ export function InventorySheet({ skuId, onClose }: Props) {
   return (
     <SideSheet
       open={!!skuId}
-      onOpenChange={(open) => !open && onClose()}
+      onClose={onClose}
       modal={false}
-      closeOnOutsideClick={false}
+      // กดแถวอื่นแล้วแผงเปลี่ยนเป็นของแถวนั้น
+      switchOn="tbody tr"
       title={title}
       media={<Thumbnail url={detail?.product.coverUrl} size="lg" />}
       meta={

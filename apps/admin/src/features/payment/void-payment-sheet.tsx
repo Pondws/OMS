@@ -10,7 +10,7 @@ import { formatBaht } from "@/lib/format-money"
 import { handleError } from "@/lib/handle-error"
 
 import { PaymentSheet } from "./payment-sheet"
-import { METHOD_TEXT, REASON_HINT } from "./payment.const"
+import { MAX_REASON_LENGTH, METHOD_TEXT, REASON_HINT } from "./payment.const"
 import { paymentMutations } from "./payment.queries"
 import { checkReason } from "./payment.rules"
 import type { PaymentType } from "./payment.types"
@@ -56,6 +56,7 @@ export function VoidPaymentSheet({ open, payment, onClose }: Props) {
       submitText={`ยกเลิกรายการ${kindText} ${formatBaht(payment.amount)}`}
       submitVariant="destructive"
       isSending={isSending}
+      isDirty={!isGone && reason !== ""}
       isSubmitDisabled={isGone}
       error={error ? handleError(error) : undefined}
       onSubmit={submit}
@@ -76,6 +77,7 @@ export function VoidPaymentSheet({ open, payment, onClose }: Props) {
         )}
         <Input
           label="เหตุผลที่ยกเลิกรายการ"
+          maxLength={MAX_REASON_LENGTH}
           autoComplete="off"
           value={reason}
           readOnly={isSending || isGone}

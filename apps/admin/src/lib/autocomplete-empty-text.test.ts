@@ -18,4 +18,10 @@ describe("getAutocompleteEmptyText", () => {
       "กำลังค้นหา...",
     )
   })
+
+  it("พิมพ์ยังไม่ครบ บอกให้พิมพ์ต่อ แม้ผลของคำก่อนหน้ายังโหลดอยู่", () => {
+    expect(getAutocompleteEmptyText({ ...state, isLoading: true, minSearchLength: 2 })).toBe(
+      "พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา",
+    )
+  })
 })

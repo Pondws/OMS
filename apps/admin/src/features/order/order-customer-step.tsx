@@ -3,6 +3,7 @@
 import { ChoiceGroup } from "@/components/shared/choice-group"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { Input } from "@/components/ui/input"
+import { cleanPhone } from "@/lib/clean-input"
 
 import { OrderCustomerPicker } from "./order-customer-picker"
 import { getSavedNameText } from "./order-form.saved"
@@ -53,11 +54,13 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
             {...register("walkInName")}
             label="ชื่อ (ไม่บังคับ)"
             autoComplete="off"
+            maxLength={200}
             error={!!errors.walkInName}
             helperText={errors.walkInName?.message}
           />
           <Input
             {...register("walkInPhone")}
+            clean={cleanPhone}
             label="เบอร์โทร (ไม่บังคับ)"
             type="tel"
             autoComplete="off"
@@ -79,6 +82,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
         {...register("allergyNote")}
         label="แพ้อาหารที่แจ้งในออเดอร์นี้ (ไม่บังคับ)"
         rows={2}
+        maxLength={500}
         placeholder="เช่น คนรับเค้กแพ้ถั่วลิสง"
         error={errors.allergyNote?.message}
       />

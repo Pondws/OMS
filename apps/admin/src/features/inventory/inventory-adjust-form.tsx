@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import { useSheetGuard } from "@/components/shared/side-sheet"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,7 +39,12 @@ const TYPES = [
   quantityLabel: string
 }[]
 
-const noteSchema = multilineTextSchema().max(500, "หมายเหตุยาวได้ไม่เกิน 500 ตัวอักษร")
+// ต้องตรงกับ inventory.schema.ts ของ API
+const MAX_NOTE_LENGTH = 500
+const noteSchema = multilineTextSchema().max(
+  MAX_NOTE_LENGTH,
+  `หมายเหตุยาวได้ไม่เกิน ${MAX_NOTE_LENGTH} ตัวอักษร`,
+)
 
 type FormValues = {
   type: InventoryType.AdjustType
@@ -72,8 +78,10 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<FormValues>({ defaultValues })
+  // เปลี่ยนแค่ประเภทยังไม่มีอะไรให้เสีย
+  useSheetGuard({ isDirty: !!(dirtyFields.quantity || dirtyFields.note), isBusy: isPending })
   const type = useWatch({ control, name: "type" })
   const quantityText = useWatch({ control, name: "quantity" })
 
@@ -138,7 +146,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
           id={noteId}
           label="หมายเหตุ"
           rows={2}
-          maxLength={500}
+          maxLength={MAX_NOTE_LENGTH}
           placeholder="เช่น รับของล็อต 8 ธ.ค. จาก supplier A"
           disabled={isLocked}
           aria-invalid={!!errors.note}

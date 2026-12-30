@@ -3,13 +3,19 @@ import { z } from "zod"
 import { Helper } from "@/lib/helper-function"
 import { requiredTextSchema } from "@/lib/text-schema"
 
-import { ATTRIBUTE_CODE, OPTION_CODE } from "./variant-attribute.code"
+import {
+  ATTRIBUTE_CODE,
+  MAX_ATTRIBUTE_CODE,
+  MAX_OPTION_CODE,
+  OPTION_CODE,
+} from "./variant-attribute.code"
 import { VariantAttributeType } from "./variant-attribute.types"
 
 export const DEFAULT_HEX = "#000000"
 
 // ต้องตรงกับ variant-attribute.schema.ts ของ API
 export const MAX_OPTIONS = 50
+export const MAX_NAME_LENGTH = 100
 
 export const DISPLAY_TYPES = [
   "TEXT",
@@ -29,8 +35,11 @@ const codeEdited = z.boolean()
 
 export const variantAttributeSchema = z
   .object({
-    name: requiredTextSchema("กรุณากรอกชื่อคุณลักษณะ").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
-    code: codeSchema(ATTRIBUTE_CODE, "ใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน 20 ตัว"),
+    name: requiredTextSchema("กรุณากรอกชื่อคุณลักษณะ").max(
+      MAX_NAME_LENGTH,
+      `ชื่อยาวได้ไม่เกิน ${MAX_NAME_LENGTH} ตัวอักษร`,
+    ),
+    code: codeSchema(ATTRIBUTE_CODE, `ใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน ${MAX_ATTRIBUTE_CODE} ตัว`),
     codeEdited,
     status: z.enum(["ACTIVE", "INACTIVE"]),
     type: z.enum(DISPLAY_TYPES),
@@ -40,8 +49,11 @@ export const variantAttributeSchema = z
       .array(
         z.object({
           id: z.string().optional(),
-          name: requiredTextSchema("กรุณากรอกชื่อตัวเลือก").max(100, "ชื่อยาวได้ไม่เกิน 100 ตัวอักษร"),
-          code: codeSchema(OPTION_CODE, "ใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน 10 ตัว"),
+          name: requiredTextSchema("กรุณากรอกชื่อตัวเลือก").max(
+            MAX_NAME_LENGTH,
+            `ชื่อยาวได้ไม่เกิน ${MAX_NAME_LENGTH} ตัวอักษร`,
+          ),
+          code: codeSchema(OPTION_CODE, `ใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน ${MAX_OPTION_CODE} ตัว`),
           codeEdited,
           colorHex: z.string(),
         }),

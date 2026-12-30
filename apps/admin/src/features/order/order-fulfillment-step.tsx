@@ -93,7 +93,7 @@ export function OrderFulfillmentStep({ form, values, customer, saved }: OrderSte
             <Input
               {...register("deliveryFee")}
               label="ค่าส่ง (บาท)"
-              inputMode="decimal"
+              moneyOnly
               autoComplete="off"
               error={!!errors.deliveryFee}
               helperText={errors.deliveryFee?.message ?? "ส่งฟรีใส่ 0"}

@@ -1,11 +1,13 @@
 import { z } from "zod"
 
 // ต้องตรงกับ shared/schemas/slug.ts ของ API
+export const MAX_SLUG_LENGTH = 120
+
 export const slugSchema = z
   .string()
   .trim()
   .min(1, "กรุณากรอก slug")
-  .max(120, "slug ยาวได้ไม่เกิน 120 ตัวอักษร")
+  .max(MAX_SLUG_LENGTH, `slug ยาวได้ไม่เกิน ${MAX_SLUG_LENGTH} ตัวอักษร`)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "ใช้ได้เฉพาะ a-z, 0-9 และ - เท่านั้น")
 
 /** ชื่อที่ไม่มีตัวอักษรอังกฤษได้ค่าว่าง เพราะ "เค้ก 2 ปอนด์" จะเหลือแค่ "2" ซึ่งไม่สื่อความหมาย */

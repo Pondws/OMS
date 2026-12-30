@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
 import { MethodChoice } from "./method-choice"
-import { REASON_HINT } from "./payment.const"
+import { MAX_REASON_LENGTH, REASON_HINT } from "./payment.const"
 import {
   isBelowDeposit,
   type FieldErrors,
@@ -51,7 +51,7 @@ export function ReceiptFields({
       ) : (
         <Input
           label="จำนวนเงินที่รับ (บาท)"
-          inputMode="decimal"
+          moneyOnly
           autoComplete="off"
           value={values.amount}
           readOnly={disabled}
@@ -64,6 +64,7 @@ export function ReceiptFields({
       {limits.canReceiveLess && isBelowDeposit(values.amount, limits) && (
         <Input
           label="เหตุผลที่รับน้อยกว่ามัดจำขั้นต่ำ"
+          maxLength={MAX_REASON_LENGTH}
           autoComplete="off"
           value={values.reason}
           readOnly={disabled}

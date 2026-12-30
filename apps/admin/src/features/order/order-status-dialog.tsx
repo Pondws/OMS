@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { REASON_HINT } from "@/features/payment"
+import { MAX_REASON_LENGTH, REASON_HINT } from "@/features/payment"
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 import { formatBaht } from "@/lib/format-money"
 import { handleError, isResultUnknown } from "@/lib/handle-error"
@@ -171,6 +171,7 @@ export function OrderStatusDialog({ open, order, to, onClose, getReturnFocus }: 
           {step.needs.includes("REASON") && (
             <Input
               label="เหตุผล"
+              maxLength={MAX_REASON_LENGTH}
               autoComplete="off"
               value={values.reason}
               readOnly={isLocked}

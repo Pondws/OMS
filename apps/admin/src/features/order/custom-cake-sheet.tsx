@@ -6,14 +6,14 @@ import { useMutation } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
 
 import { ImageUpload } from "@/components/shared/image-upload"
-import { SideSheet } from "@/components/shared/side-sheet"
+import { SideSheet, useSheetGuard } from "@/components/shared/side-sheet"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { handleError } from "@/lib/handle-error"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
-import { customCakeSchema, type CustomCakeValues } from "./order-form.schema"
+import { CUSTOM_CAKE_LENGTH, customCakeSchema, type CustomCakeValues } from "./order-form.schema"
 import type { CustomItem } from "./order-form.values"
 import { useImageLinks } from "./order-image-links"
 import { orderApi } from "./order.api"
@@ -57,11 +57,12 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
     handleSubmit,
     getValues,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<CustomCakeValues>({
     resolver: zodResolver(customCakeSchema),
     defaultValues: item ? toCakeValues(item) : EMPTY_CAKE,
   })
+  useSheetGuard({ isDirty, isBusy: upload.isPending })
   const images = useWatch({ control, name: "images" })
   const toLink = useImageLinks()
   const uploadProblems = upload.isError ? [...problems, handleError(upload.error)] : problems
@@ -77,7 +78,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
           path,
           url: createPreview(files[index]),
         }))
-        setValue("images", [...getValues("images"), ...added])
+        setValue("images", [...getValues("images"), ...added], { shouldDirty: true })
       },
     })
   }
@@ -91,6 +92,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
       <Input
         {...register("name")}
         label="ชื่อเค้ก"
+        maxLength={CUSTOM_CAKE_LENGTH.name}
         required
         autoComplete="off"
         placeholder="เช่น เค้กวันเกิดลายไดโนเสาร์"
@@ -100,6 +102,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
       <TextareaField
         {...register("details")}
         label="รายละเอียด (ไม่บังคับ)"
+        maxLength={CUSTOM_CAKE_LENGTH.details}
         rows={4}
         placeholder="ขนาด รส สี ของตกแต่ง"
         error={errors.details?.message}
@@ -107,6 +110,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
       <TextareaField
         {...register("cakeMessage")}
         label="ข้อความบนเค้ก (ไม่บังคับ)"
+        maxLength={CUSTOM_CAKE_LENGTH.cakeMessage}
         rows={2}
         placeholder="พิมพ์ตามที่ต้องการให้เขียน"
         error={errors.cakeMessage?.message}
@@ -116,7 +120,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
           {...register("unitPrice")}
           label="ราคาต่อชิ้น (บาท)"
           required
-          inputMode="decimal"
+          moneyOnly
           autoComplete="off"
           error={!!errors.unitPrice}
           helperText={errors.unitPrice?.message}
@@ -151,6 +155,7 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
           setValue(
             "images",
             images.filter((_, i) => i !== index),
+            { shouldDirty: true },
           )
         }
         tileClassName="size-28"
@@ -182,16 +187,7 @@ export function CustomCakeSheet({ open, item, createPreview, onClose, onSave }: 
   }
 
   return (
-    <SideSheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !upload.isPending) close()
-      }}
-      // กดพลาดนอกแผงแล้วสิ่งที่กรอกจะหาย
-      closeOnOutsideClick={false}
-      size="lg"
-      title={item ? "แก้ไขเค้กสั่งทำ" : "เพิ่มเค้กสั่งทำ"}
-    >
+    <SideSheet open={open} onClose={close} size="lg" title={item ? "แก้ไขเค้กสั่งทำ" : "เพิ่มเค้กสั่งทำ"}>
       <CustomCakeForm
         item={item}
         upload={upload}

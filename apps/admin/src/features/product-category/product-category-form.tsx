@@ -11,6 +11,7 @@ import { MasterDataForm } from "@/components/shared/master-data-form"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-me"
 import { handleError } from "@/lib/handle-error"
+import { MAX_SLUG_LENGTH } from "@/lib/slug"
 import { slugFromName } from "@/lib/slug-from-name"
 import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
@@ -23,6 +24,7 @@ import {
   useUploadProductCategoryImage,
 } from "./product-category.queries"
 import {
+  MAX_NAME_LENGTH,
   productCategoryFormSchema,
   type ProductCategoryFormValues,
 } from "./product-category.schema"
@@ -95,6 +97,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
           readOnly={!canEdit}
           required
           label="ชื่อหมวดหมู่สินค้า"
+          maxLength={MAX_NAME_LENGTH}
           placeholder="กรุณากรอกชื่อหมวดหมู่สินค้า"
           helperText={errors.name?.message}
           error={!!errors.name}
@@ -108,6 +111,7 @@ export function ProductCategoryForm({ id }: { id?: string }) {
           readOnly={!canEdit}
           required
           label="Slug"
+          maxLength={MAX_SLUG_LENGTH}
           placeholder="เช่น fruit-cakes"
           helperText={
             errors.slug?.message ??
