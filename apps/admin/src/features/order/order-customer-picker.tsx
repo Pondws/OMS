@@ -133,11 +133,18 @@ export function OrderCustomerPicker({ customerId, customer, error, onSelect }: P
     return (
       <div className="space-y-3">
         {customer.isError ? (
-          <ErrorState
-            title="โหลดข้อมูลลูกค้าไม่สำเร็จ"
-            description="ต้องเห็นข้อมูลการแพ้อาหารก่อนสร้างออเดอร์ กรุณาลองอีกครั้ง"
-            onRetry={customer.refetch}
-          />
+          <>
+            <ErrorState
+              title="โหลดข้อมูลลูกค้าไม่สำเร็จ"
+              description="ต้องเห็นข้อมูลการแพ้อาหารก่อนสร้างออเดอร์ กรุณาลองอีกครั้ง"
+              onRetry={customer.refetch}
+            />
+            <div className="flex justify-center">
+              <Button variant="link" onClick={() => setIsChanging(true)}>
+                เปลี่ยนลูกค้า
+              </Button>
+            </div>
+          </>
         ) : (
           <FormSkeleton />
         )}

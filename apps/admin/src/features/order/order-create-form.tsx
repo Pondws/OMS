@@ -42,12 +42,14 @@ import { UnknownResultNotice } from "./unknown-result-notice"
 import { useObjectUrls } from "./use-object-urls"
 import { useOrderSteps } from "./use-order-steps"
 import { useSubmitOrder } from "./use-submit-order"
+import { useUndoToasts } from "./use-undo-toasts"
 
 /** `customerId` คือลูกค้าที่เลือกให้ก่อน เมื่อมาจากหน้าลูกค้า */
 export function OrderCreateForm({ customerId }: { customerId?: string }) {
   const router = useRouter()
   const canEdit = useCan(ORDER.feature, "edit")
   const createPreview = useObjectUrls()
+  const { showUndo, dismissUndo } = useUndoToasts()
   const [initialValues] = useState(() => getInitialValues(customerId))
   const form = useForm<OrderFormValues>({
     resolver: orderFormResolver,
@@ -70,7 +72,17 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
     ? (chosenCustomer?.name ?? null)
     : values.walkInName.trim() || "ลูกค้าหน้าร้าน"
 
-  const { requestId, send, resend, unlock, isUnknown, isSending, mayExist } = useSubmitOrder({
+  const {
+    requestId,
+    send,
+    resend,
+    unlock,
+    isUnknown,
+    unknownCount,
+    isSending,
+    isCreated,
+    mayExist,
+  } = useSubmitOrder({
     onCreated: ({ id, number }, hasLostEdit) => {
       if (hasLostEdit) {
         toast.warning(
@@ -102,7 +114,8 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
   })
   const isLocked = isSending || isUnknown
 
-  const isDirty = !isEqual(values, initialValues)
+  // สร้างแล้วไม่มีอะไรจะหาย แม้หน้าออเดอร์ยังเปิดไม่เสร็จ
+  const isDirty = !isCreated && !isEqual(values, initialValues)
   const guard = useLeaveGuard(isDirty, ORDER.path.list)
 
   const next = () => {
@@ -119,6 +132,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
     const invalidStep = findInvalidStep(latest, Date.now())
     if (invalidStep) return showIssues(invalidStep)
     const address = getCurrentAddress(chosenCustomer?.addresses ?? [], latest.address)
+    dismissUndo()
     send(buildOrderPayload(latest, { requestId, address }))
   }
 
@@ -158,7 +172,9 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
             }
           >
             {step === "customer" && <OrderCustomerStep {...stepProps} />}
-            {step === "items" && <OrderItemsStep {...stepProps} createPreview={createPreview} />}
+            {step === "items" && (
+              <OrderItemsStep {...stepProps} createPreview={createPreview} showUndo={showUndo} />
+            )}
             {step === "fulfillment" && <OrderFulfillmentStep {...stepProps} />}
             {step === "review" && (
               <OrderReviewStep
@@ -171,7 +187,12 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
           </CardBody>
 
           {isUnknown && (
-            <UnknownResultNotice isSending={isSending} onResend={resend} onEdit={unlock} />
+            <UnknownResultNotice
+              isSending={isSending}
+              attempts={unknownCount}
+              onResend={resend}
+              onEdit={unlock}
+            />
           )}
 
           <div className="flex justify-between gap-3">
@@ -202,7 +223,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       </div>
 
       <LeaveDialog
-        open={guard.isAsking}
+        open={guard.isAsking && !isCreated}
         description={
           mayExist
             ? "ออเดอร์นี้อาจถูกสร้างไปแล้ว ตรวจในรายการออเดอร์ก่อนสร้างใหม่ จะได้ไม่ซ้ำ"

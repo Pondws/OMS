@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { CakeSlice, ShoppingBasket } from "lucide-react"
-import { toast } from "sonner"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { TextareaField } from "@/components/shared/textarea-field"
@@ -20,9 +19,10 @@ import { OrderSkuPicker } from "./order-sku-picker"
 
 type Props = OrderStepProps & {
   createPreview: (file: File) => string
+  showUndo: (message: string, onUndo: () => void) => void
 }
 
-export function OrderItemsStep({ form, values, createPreview }: Props) {
+export function OrderItemsStep({ form, values, createPreview, showUndo }: Props) {
   const { register, setValue, getValues, clearErrors } = form
   const { errors } = form.formState
   const { items } = values
@@ -50,18 +50,14 @@ export function OrderItemsStep({ form, values, createPreview }: Props) {
 
   const removeItem = (removed: OrderFormItem, index: number) => {
     changeItems((current) => current.filter(({ key }) => key !== removed.key))
-    toast(`ลบ "${removed.name}" แล้ว`, {
-      action: {
-        label: "เลิกทำ",
-        onClick: () =>
-          changeItems((current) =>
-            // เพิ่มสินค้าเดิมกลับมาเองแล้วก่อนกดเลิกทำ
-            current.some(({ key }) => key === removed.key)
-              ? current
-              : current.toSpliced(index, 0, removed),
-          ),
-      },
-    })
+    showUndo(`ลบ "${removed.name}" แล้ว`, () =>
+      changeItems((current) =>
+        // เพิ่มสินค้าเดิมกลับมาเองแล้วก่อนกดเลิกทำ
+        current.some(({ key }) => key === removed.key)
+          ? current
+          : current.toSpliced(index, 0, removed),
+      ),
+    )
   }
 
   return (

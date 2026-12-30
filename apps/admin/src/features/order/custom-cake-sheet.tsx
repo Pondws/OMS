@@ -134,7 +134,8 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
         label={`รูปตัวอย่าง (${images.length}/${MAX_REFERENCE_IMAGES})`}
         value={images}
         multiple
-        maxFiles={MAX_REFERENCE_IMAGES - images.length}
+        // pickImages ตัดรูปที่เกินเอง เพื่อบอกเหตุผลและไม่ให้รูปที่ใหญ่เกินแย่งที่ ค่านี้จึงใช้แค่ซ่อนช่องเมื่อเต็ม
+        maxFiles={images.length >= MAX_REFERENCE_IMAGES ? 0 : undefined}
         uploading={upload.isPending}
         hint={`ไม่เกิน ${MAX_IMAGE_MB} MB`}
         error={uploadProblems.length > 0}

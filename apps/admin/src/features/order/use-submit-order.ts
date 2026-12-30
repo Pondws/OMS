@@ -53,6 +53,9 @@ export function useSubmitOrder({ onCreated, onRefused }: Options) {
     unlock: () => setIsUnknown(false),
     isUnknown,
     isSending: isPending || isSuccess,
+    isCreated: isSuccess,
+    /** จำนวนครั้งที่ส่งแล้วไม่รู้ผล */
+    unknownCount: uncertain.length,
     /** ออเดอร์อาจถูกสร้างไปแล้ว */
     mayExist: isPending || uncertain.length > 0,
   }

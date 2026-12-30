@@ -105,7 +105,12 @@ export function OrderReviewStep({ form, values, customer, customerName, isLocked
 
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
         <Input
-          {...register("discount")}
+          {...register("discount", {
+            // ลบส่วนลดแล้วไม่ต้องมีเหตุผล ตรวจเฉพาะเมื่อมีข้อความอยู่ จะได้ไม่เตือนก่อนเริ่มกรอก
+            onChange: () => {
+              if (form.getFieldState("discountReason").error) void form.trigger("discountReason")
+            },
+          })}
           label="ส่วนลด (บาท)"
           inputMode="decimal"
           autoComplete="off"
