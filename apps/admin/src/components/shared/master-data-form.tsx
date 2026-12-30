@@ -21,7 +21,6 @@ import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
 
 type Props<TForm extends FieldValues> = {
-  /** มี id = แก้ไข ไม่มี = สร้าง */
   id?: string
   config: ModuleConfig
   detail: Pick<UseQueryResult<TForm>, "data" | "isFetching" | "refetch">
@@ -31,7 +30,6 @@ type Props<TForm extends FieldValues> = {
   title: string
   /** ช่องที่ API บอกได้ว่าค่าซ้ำ จะแสดงข้อความที่ช่องนั้นแทน toast ต้องเป็นช่องที่ register ไว้ */
   conflictFields?: Path<TForm>[]
-  /** บันทึกไม่ได้จนกว่าจะอัปโหลดเสร็จ */
   isUploading?: boolean
   /** field ของโมดูล ยกเว้นสถานะที่อยู่บนหัวการ์ด แต่ละช่องต้องปิดเองเมื่อไม่มีสิทธิ์แก้ไข */
   children: ReactNode

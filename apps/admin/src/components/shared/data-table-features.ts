@@ -14,7 +14,6 @@ import {
 } from "@tanstack/react-table"
 
 export type DataTableColumnMeta = {
-  /** ใช้ทั้งหัวและช่องของคอลัมน์ */
   className?: string
   /** ต้องคู่กับ class ที่จัดชิดขวา */
   isRightAligned?: boolean

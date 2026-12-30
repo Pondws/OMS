@@ -22,7 +22,6 @@ import { paymentQueries } from "./payment.queries"
 import type { PaymentType } from "./payment.types"
 import { useSlipCheck } from "./use-slip-check"
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function PaymentTable() {
   const router = useRouter()
   const { values, setFilters, response, isPlaceholderData, isOldData, tableProps } = useListQuery({

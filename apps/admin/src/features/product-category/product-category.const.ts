@@ -7,7 +7,6 @@ export const PRODUCT_CATEGORY = defineModule(MODULE_PAGES.category.name, {
   feature: MODULE_PAGES.category.feature,
 })
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const PRODUCT_CATEGORY_SORTS = [
   "name",
   "slug",

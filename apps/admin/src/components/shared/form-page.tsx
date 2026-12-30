@@ -4,7 +4,6 @@ import { Header } from "@/components/layout/header"
 
 type Props = {
   title: string
-  /** ปุ่มของฟอร์ม เช่น กลับ และ บันทึก */
   actions: ReactNode
   children: ReactNode
 }

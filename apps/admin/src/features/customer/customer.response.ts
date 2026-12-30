@@ -31,7 +31,6 @@ const detail = z.object({
   createdAt: z.iso.datetime(),
   /** ส่งกลับไปตอนบันทึก เพื่อตรวจว่ามีคนแก้ไปก่อนหรือไม่ */
   updatedAt: z.iso.datetime(),
-  /** ที่อยู่หลักมาก่อน */
   addresses: z.array(address),
 })
 

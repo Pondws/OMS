@@ -170,7 +170,6 @@ function CustomCakeForm({ item, upload, createPreview, onSave }: FormProps) {
 
 type Props = {
   open: boolean
-  /** มี = แก้ไข ไม่มี = เพิ่ม */
   item?: CustomItem
   /** ลิงก์ที่ได้ต้องใช้ได้จนออกจากฟอร์มออเดอร์ ไม่ใช่แค่จนปิดแผง */
   createPreview: (file: File) => string

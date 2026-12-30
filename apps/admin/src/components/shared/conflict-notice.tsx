@@ -8,9 +8,7 @@ type Props = {
   onReload: () => void
   /** ปิดเมื่อกล่องขึ้นเองระหว่างที่ผู้ใช้กำลังกรอก */
   shouldFocus?: boolean
-  /** ข้อความหรือลิงก์เพิ่มเติม */
   children?: ReactNode
-  /** ใช้เมื่อผู้เรียกต้องย้ายโฟกัสมาที่กล่องนี้เอง */
   ref?: RefObject<HTMLDivElement | null>
 }
 

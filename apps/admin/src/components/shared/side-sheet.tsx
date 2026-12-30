@@ -34,7 +34,6 @@ const SIZES = {
 type SheetGuard = {
   /** มีสิ่งที่กรอกไว้และจะหายเมื่อปิด */
   isDirty: boolean
-  /** กำลังบันทึกหรืออัปโหลด */
   isBusy: boolean
 }
 

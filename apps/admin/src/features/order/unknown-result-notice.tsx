@@ -7,7 +7,6 @@ type Props = {
   /** อธิบายว่าส่งอีกครั้งหรือแก้ต่อแล้วจะเกิดอะไรขึ้น */
   children: ReactNode
   isSending: boolean
-  /** จำนวนครั้งที่ส่งแล้วไม่รู้ผล */
   attempts: number
   onResend: () => void
   onEdit: () => void

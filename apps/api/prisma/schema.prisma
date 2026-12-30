@@ -32,7 +32,7 @@ enum UserRole {
 
 enum StockMovementReason {
   INITIAL // สต็อกเริ่มต้นตอนสร้าง SKU (ระบบบันทึกเอง)
-  RESTOCK // รับเข้า
+  RESTOCK
   SALE // ขาย (ระบบบันทึกเองตอนมี order)
   RETURN // ลูกค้าคืน (ระบบบันทึกเอง)
   DAMAGED // เสียหาย / สูญหาย
@@ -42,18 +42,18 @@ enum StockMovementReason {
 }
 
 enum OrderStatus {
-  PENDING // รอยืนยัน
-  CONFIRMED // ยืนยันแล้ว
-  IN_PRODUCTION // กำลังผลิต
-  READY // พร้อมส่งหรือรับ
-  COMPLETED // สำเร็จ
-  CANCELLED // ยกเลิก
+  PENDING
+  CONFIRMED
+  IN_PRODUCTION
+  READY
+  COMPLETED
+  CANCELLED
 
   @@map("order_status")
 }
 
 enum OrderChannel {
-  STORE // หน้าร้าน
+  STORE
   PHONE
   LINE
   FACEBOOK
@@ -64,8 +64,8 @@ enum OrderChannel {
 }
 
 enum OrderFulfillment {
-  PICKUP // รับที่ร้าน
-  DELIVERY // จัดส่ง
+  PICKUP
+  DELIVERY
 
   @@map("order_fulfillment")
 }
@@ -93,8 +93,8 @@ enum OrderActivityType {
 }
 
 enum PaymentKind {
-  RECEIPT // รับเงิน
-  REFUND // คืนเงิน
+  RECEIPT
+  REFUND
 
   @@map("payment_kind")
 }
@@ -279,9 +279,6 @@ model Product {
   @@map("product")
 }
 
-/**
- * ตัวเลือกที่สินค้าใช้
- */
 model ProductAttribute {
   id        String  @id @default(uuid()) @db.Uuid
   sortOrder Int     @default(0) @map("sort_order")

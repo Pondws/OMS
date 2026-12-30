@@ -19,7 +19,6 @@ import { clearableFilters, defaultOrderFilters, normalizeOrderFilters } from "./
 import { orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function OrderTable() {
   const router = useRouter()
   const containerRef = useRef<HTMLDivElement>(null)

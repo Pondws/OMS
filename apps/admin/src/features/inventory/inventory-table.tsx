@@ -18,7 +18,6 @@ const defaultValues = {
   limit: 10,
 }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function InventoryTable() {
   const [selectedSkuId, setSelectedSkuId] = useState<string | null>(null)
   const { tableProps } = useListQuery({

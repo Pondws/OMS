@@ -52,7 +52,6 @@ export const Helper = {
     }, [])
   },
 
-  /** เป็นรหัสสีรูปแบบ #RRGGBB หรือไม่ */
   isHex: (value?: string | null): value is string => !!value && HEX_REGEX.test(value),
 
   /** ใช้แสดงผล ถ้ารหัสสีผิดรูปแบบจะได้ fallback แทน */

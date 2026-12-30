@@ -62,7 +62,6 @@ type BaseProps<TData> = {
   emptyText?: string
   loading?: boolean
   disabled?: boolean
-  /** Show a clear (x) button when there is a value (single mode) */
   clearable?: boolean
   error?: boolean
   helperText?: string
@@ -73,7 +72,6 @@ type BaseProps<TData> = {
   minSearchLength?: number
   /** ใช้แทนชื่อและคำอธิบายของแต่ละรายการ */
   renderOption?: (option: AutocompleteOption<TData>) => ReactNode
-  /** แสดงปุ่มลองอีกครั้งแทนรายการเมื่อโหลดไม่สำเร็จ */
   showRetry?: boolean
 }
 
@@ -90,7 +88,6 @@ type ClearOnSelectProps<TData> = BaseProps<TData> & {
   clearOnSelect: true
   value?: never
   onChange: (value: AutocompleteOption<TData>) => void
-  /** เรียกทันทีที่ข้อความในช่องเปลี่ยน */
   onSearchChange?: (search: string) => void
 }
 

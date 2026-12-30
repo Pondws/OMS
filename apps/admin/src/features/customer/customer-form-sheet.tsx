@@ -208,7 +208,6 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
 
 type Props = {
   open: boolean
-  /** มี = แก้ไข ไม่มี = เพิ่ม */
   customer?: CustomerType.Detail
   /** เติมให้ก่อนในฟอร์มเพิ่ม ใช้ค่าตอนเปิดแผง */
   initial?: CustomerType.Initial

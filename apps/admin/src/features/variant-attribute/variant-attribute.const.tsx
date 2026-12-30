@@ -8,7 +8,6 @@ export const VARIANT_ATTRIBUTE = defineModule(MODULE_PAGES.attribute.name, {
   feature: MODULE_PAGES.attribute.feature,
 })
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const VARIANT_ATTRIBUTE_SORTS = [
   "name",
   "code",

@@ -63,7 +63,6 @@ function SignedThumb({ image, alt, className, onOpen, onError }: ThumbProps) {
 }
 
 type Props = {
-  /** เช่น "รูปตัวอย่าง" หรือ "สลิป" */
   label: string
   images: SignedImage[]
   thumbClassName?: string

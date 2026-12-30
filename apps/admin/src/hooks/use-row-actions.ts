@@ -28,7 +28,6 @@ type Options = {
   rows: Item[]
   /** ลบได้แม้มีสินค้าใช้อยู่ โดยรายการจะหลุดจากสินค้า */
   canDetach: boolean
-  /** ชื่อของแต่ละสถานะ เช่น สินค้าใช้ "เปิดขาย" */
   statusText?: Record<Status, string>
   setStatus: UseMutationResult<unknown, Error, { id: string; status: Status }>
   remove: UseMutationResult<unknown, Error, { id: string; detach: boolean }>

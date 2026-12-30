@@ -28,9 +28,7 @@ type Props = {
   /** กำลังส่งหรือยังไม่รู้ผล ค่าต้องไม่ต่างจากที่ส่งไปแล้ว */
   isLocked: boolean
   onBack: () => void
-  /** ข้อความเหนือฟอร์ม */
   notice: ReactNode
-  /** ส่วนเงินในขั้นตรวจสอบ */
   payment: ReactNode
   /** แสดงใต้ขั้นปัจจุบัน เมื่อยังไม่รู้ผลของการส่ง */
   unknownNotice: ReactNode
@@ -38,7 +36,6 @@ type Props = {
   onNext: () => void
   /** เงินที่รับไปแล้วของออเดอร์เดิม */
   netReceived?: string
-  /** กล่องถามก่อนออก */
   children: ReactNode
 }
 

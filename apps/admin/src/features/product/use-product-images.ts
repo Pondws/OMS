@@ -15,7 +15,6 @@ type ImagePath = "images" | `imageGroups.${number}.images`
 
 const dirty = { shouldDirty: true, shouldValidate: true }
 
-/** อัปโหลด ลบ และเรียงรูปหลักกับรูปตามตัวเลือก */
 export function useProductImages({ getValues, setValue }: Form) {
   /** หาที่เก็บรูปของกลุ่มจากชุดค่า เช่น [ดำ] → "imageGroups.0.images" ถ้าไม่เจอกลุ่มนั้นคืน null */
   const groupPath = (optionIds: string[]): ImagePath | null => {

@@ -5,7 +5,6 @@ export type AttemptState<TBody> = {
   requestId: string
   body: TBody | null
   isResend: boolean
-  /** เหตุผลที่ API ปฏิเสธครั้งล่าสุด */
   error: unknown
 }
 

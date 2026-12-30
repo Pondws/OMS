@@ -97,7 +97,6 @@ interface DataTableProps<TData extends RowData> {
   onClearFilters?: () => void
   /** ทางออกอื่นเมื่อกรองแล้วไม่พบ เช่น เพิ่มจากคำที่ค้น */
   noMatchAction?: ReactNode
-  /** ข้อความเมื่อยังไม่เคยมีข้อมูล */
   emptyTitle?: string
   emptyDescription?: string
   emptyAction?: ReactNode

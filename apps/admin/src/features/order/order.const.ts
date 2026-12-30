@@ -75,7 +75,6 @@ export const VIEW_TEXT: Record<OrderType.View, string> = {
   completed: "เสร็จแล้ว",
 }
 
-/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
 export const ORDER_SORTS = [
   "number",
   "customerName",

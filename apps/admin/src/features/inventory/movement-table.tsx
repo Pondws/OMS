@@ -14,7 +14,6 @@ import { movementColumns } from "./movement.columns"
 
 const defaultValues = { page: 1, limit: 10, skuId: "", reason: "", startDate: "", endDate: "" }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function MovementTable() {
   const containerRef = useRef<HTMLDivElement>(null)
   const { values, setFilters, response, tableProps } = useListQuery({

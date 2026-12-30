@@ -42,7 +42,6 @@ export const invalidateProductLists = (queryClient: QueryClient) =>
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )
 
-/** มี id = แก้ไข ไม่มี = สร้าง */
 export function useSaveProduct(id?: string) {
   const queryClient = useQueryClient()
 

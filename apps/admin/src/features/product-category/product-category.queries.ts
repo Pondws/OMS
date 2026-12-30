@@ -34,7 +34,6 @@ export const productCategoryQueries = {
     }),
 }
 
-/** มี id = แก้ไข ไม่มี = สร้าง */
 export function useSaveProductCategory(id?: string) {
   const queryClient = useQueryClient()
 

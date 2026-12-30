@@ -18,7 +18,6 @@ import type { OrderType } from "./order.types"
 /** id ของเหตุผลที่ปุ่มหลักยังกดไม่ได้ ซึ่งแสดงแยกจากปุ่ม */
 const BLOCKED_ID = "order-next-step-blocked"
 
-/** เหตุผลที่ยังไปขั้นถัดไปไม่ได้ */
 export function NextStepNotice({ steps }: { steps: OrderType.StatusStep[] }) {
   const { primary } = splitSteps(steps)
   if (!primary || primary.isAllowed) return null

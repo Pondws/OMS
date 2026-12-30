@@ -7,7 +7,6 @@ type Props<TView extends string> = {
   onChange: (view: TView) => void
 }
 
-/** แท็บเลือกมุมมองของตารางหรือของหน้ารายละเอียด */
 export function ViewTabs<TView extends string>({ views, value, onChange }: Props<TView>) {
   return (
     <div role="group" aria-label="มุมมอง" className="flex flex-wrap gap-1 border-b">

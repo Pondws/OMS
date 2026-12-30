@@ -23,7 +23,6 @@ export type SavedOrder = {
   skuItems: SkuItem[]
 }
 
-/** วันรับที่ไม่ได้แก้ */
 export const isDueSame = (
   values: Pick<OrderFormValues, "dueDay" | "dueTime">,
   saved: Pick<SavedOrder, "dueDay" | "dueTime">,

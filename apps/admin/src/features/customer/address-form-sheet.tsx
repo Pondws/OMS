@@ -126,7 +126,6 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
 type Props = {
   open: boolean
   customer: CustomerType.Detail
-  /** มี = แก้ไข ไม่มี = เพิ่ม */
   address?: CustomerType.Address
   onClose: () => void
   /** ได้ที่อยู่ที่เพิ่งบันทึก เรียกหลัง onClose */

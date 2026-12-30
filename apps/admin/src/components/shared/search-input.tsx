@@ -10,7 +10,6 @@ type Props = {
   value: string
   /** เรียกหลังหยุดพิมพ์ ด้วยข้อความที่ตัดช่องว่างหัวท้ายแล้ว */
   onChange: (value: string) => void
-  /** ใช้เป็น placeholder และชื่อของช่อง */
   label: string
   maxLength?: number
   className?: string

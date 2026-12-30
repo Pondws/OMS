@@ -56,9 +56,7 @@ export function useResendable<TBody, TResult>({
     isUnknown,
     isSending: isPending || isSuccess,
     isDone: isSuccess,
-    /** จำนวนครั้งที่ส่งแล้วไม่รู้ผล */
     unknownCount: uncertain.length,
-    /** ข้อมูลอาจถูกบันทึกไปแล้ว */
     mayExist: isPending || uncertain.length > 0,
   }
 }

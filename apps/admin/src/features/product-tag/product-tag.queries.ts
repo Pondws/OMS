@@ -21,7 +21,6 @@ export const productTagQueries = {
     }),
 }
 
-/** มี id = แก้ไข ไม่มี = สร้าง */
 export function useSaveProductTag(id?: string) {
   const queryClient = useQueryClient()
 

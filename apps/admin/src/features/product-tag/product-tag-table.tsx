@@ -20,7 +20,6 @@ import {
 
 const defaultValues = { page: 1, limit: 10 }
 
-// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function ProductTagTable() {
   const router = useRouter()
   const { tableProps } = useListQuery({
