@@ -107,6 +107,7 @@ export const orderDetail = (override: Partial<OrderType.Detail> = {}): OrderType
     actions: [],
   },
   editing: { isAllowed: true, blocker: null },
+  personalData: null,
   statusSteps: [],
   items: [
     {

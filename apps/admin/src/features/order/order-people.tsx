@@ -1,9 +1,13 @@
+"use client"
+
 import Link from "next/link"
+import { useRef } from "react"
 
 import { CardBody } from "@/components/shared/card-body"
 import { CUSTOMER, formatPhone, isPhone } from "@/features/customer"
 
 import { DueTime } from "./due-time"
+import { EraseOrder } from "./erase-order-dialog"
 import { FulfillmentLabel } from "./fulfillment-label"
 import type { OrderType } from "./order.types"
 
@@ -65,6 +69,7 @@ export function OrderDelivery({ order }: { order: OrderType.Detail }) {
 
 export function OrderCustomer({ order }: { order: OrderType.Detail }) {
   const { customer, customerName, customerPhone } = order
+  const cardRef = useRef<HTMLDivElement>(null)
 
   if (customer?.isDeleted) {
     return (
@@ -75,24 +80,27 @@ export function OrderCustomer({ order }: { order: OrderType.Detail }) {
   }
 
   return (
-    <CardBody title="ลูกค้า">
-      <div className="space-y-1 text-sm wrap-anywhere">
-        <p className="text-base font-semibold">
-          {customer ? (
-            <Link href={CUSTOMER.path.edit(customer.id)} className={linkClass}>
-              {customerName ?? "ดูข้อมูลลูกค้า"}
-            </Link>
-          ) : (
-            (customerName ?? "ไม่ระบุชื่อ")
-          )}
-        </p>
-        {!customer && <p className="text-muted-foreground-strong">ลูกค้าหน้าร้าน</p>}
-        {customerPhone && (
-          <p>
-            <PhoneNumber phone={customerPhone} />
+    <div ref={cardRef} tabIndex={-1} role="group" aria-label="ลูกค้า" className="outline-none">
+      <CardBody title="ลูกค้า">
+        <div className="space-y-1 text-sm wrap-anywhere">
+          <p className="text-base font-semibold">
+            {customer ? (
+              <Link href={CUSTOMER.path.edit(customer.id)} className={linkClass}>
+                {customerName ?? "ดูข้อมูลลูกค้า"}
+              </Link>
+            ) : (
+              (customerName ?? "ไม่ระบุชื่อ")
+            )}
           </p>
-        )}
-      </div>
-    </CardBody>
+          {!customer && <p className="text-muted-foreground-strong">ลูกค้าหน้าร้าน</p>}
+          {customerPhone && (
+            <p>
+              <PhoneNumber phone={customerPhone} />
+            </p>
+          )}
+        </div>
+        {!customer && <EraseOrder key={order.id} order={order} getCard={() => cardRef.current} />}
+      </CardBody>
+    </div>
   )
 }

@@ -184,6 +184,12 @@ export const orderSchema = {
     note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
   }),
   changeStatus: changeStatusSchema,
+  erase: z
+    .strictObject({
+      /** คนล้างเห็นแล้วว่าออเดอร์นี้ยังมีเงินค้าง */
+      isOpenMoneyShown: z.boolean().default(false),
+    })
+    .prefault({}),
 }
 
 export type GetOrders = z.infer<typeof orderSchema.get>
@@ -191,4 +197,5 @@ export type CreateOrder = z.infer<typeof orderSchema.create>
 export type UpdateOrder = z.infer<typeof orderSchema.update>
 export type CreateOrderNote = z.infer<typeof orderSchema.note>
 export type ChangeOrderStatus = z.infer<typeof orderSchema.changeStatus>
+export type EraseOrder = z.infer<typeof orderSchema.erase>
 export type OrderItemInput = CreateOrder["items"][number]

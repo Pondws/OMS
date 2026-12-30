@@ -1,4 +1,4 @@
-import { MutationObserver, QueryClient } from "@tanstack/react-query"
+import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query"
 import { expect, it, vi } from "vitest"
 
 import { customerQueries } from "@/features/customer"
@@ -13,6 +13,7 @@ import {
   addOrderNoteMutation,
   changeOrderStatusMutation,
   createOrderMutation,
+  eraseOrderMutation,
   getImageRefetchInterval,
   orderQueries,
   prependActivity,
@@ -152,4 +153,49 @@ it.each([
   await update.mutate({} as OrderType.UpdateBody).catch(() => undefined)
 
   expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
+})
+
+const eraseWith = async (respond: () => Promise<unknown>) => {
+  vi.spyOn(apiClient, "delete").mockImplementationOnce(respond)
+  const client = new QueryClient()
+  const open = orderQueries.detail("a").queryKey
+  const closed = [
+    orderQueries.list({}).queryKey,
+    orderQueries.detail("b").queryKey,
+    paymentQueries.list({}).queryKey,
+  ]
+  for (const key of [open, ...closed]) {
+    client.setQueryData<unknown>(key, { customerName: "สมใจ" })
+  }
+  const load = vi.fn().mockResolvedValue({ customerName: null })
+  const stop = new QueryObserver(client, {
+    queryKey: open,
+    queryFn: load,
+    staleTime: Infinity,
+  }).subscribe(() => undefined)
+
+  const erase = new MutationObserver(client, eraseOrderMutation(client, "a"))
+  const result = await erase.mutate({ isOpenMoneyShown: false }).then(
+    () => "สำเร็จ",
+    () => "ไม่สำเร็จ",
+  )
+  const names = [open, ...closed].map((key) => client.getQueryData<unknown>(key))
+  return { client, closed, load, names, result, stop }
+}
+
+it("ล้างข้อมูลแล้วไม่เหลือชื่อใน cache ที่ปิดอยู่ และออเดอร์ที่เปิดอยู่โหลดใหม่เสร็จแล้ว", async () => {
+  const { names, result, stop } = await eraseWith(() => Promise.resolve({ data: "" }))
+  stop()
+  expect(result).toBe("สำเร็จ")
+  expect(names).toEqual([{ customerName: null }, undefined, undefined, undefined])
+})
+
+it("ล้างไม่สำเร็จหรือไม่รู้ผล ออเดอร์ รายการออเดอร์ และรายการเงินต้องโหลดใหม่", async () => {
+  const { client, closed, load, result, stop } = await eraseWith(() =>
+    Promise.reject(new Error("หมดเวลา")),
+  )
+  stop()
+  expect(result).toBe("ไม่สำเร็จ")
+  expect(load).toHaveBeenCalledOnce()
+  expect(closed.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })

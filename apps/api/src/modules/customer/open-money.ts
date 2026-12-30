@@ -2,11 +2,22 @@ import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { hasPermission } from "../../permissions"
-import { moneySummary } from "../order/order.money"
-import { pendingAmountOf } from "../payment/payment.rules"
+import { moneySummary, type MoneyFields } from "../order/order.money"
+import { pendingAmountOf, type PaymentFacts } from "../payment/payment.rules"
 import { CUSTOMER_NOT_FOUND } from "./lock-customer"
 
-/** ออเดอร์ที่ยังต้องติดต่อลูกค้าเรื่องเงิน คือค้างชำระ ต้องคืน หรือมีสลิปรอตรวจ */
+type Decimal = Prisma.Decimal
+
+/** ยอดที่ยังต้องติดต่อลูกค้า คือค้างชำระ ต้องคืน หรือมีสลิปรอตรวจ ไม่มีเลยได้ null */
+export const openMoneyOf = (
+  order: MoneyFields & { payments: PaymentFacts[] },
+): { outstanding: Decimal; amountToReturn: Decimal; pendingAmount: Decimal } | null => {
+  const { outstanding, amountToReturn } = moneySummary(order)
+  const pendingAmount = pendingAmountOf(order.payments)
+  const isOpen = [outstanding, amountToReturn, pendingAmount].some((amount) => amount.gt(0))
+  return isOpen ? { outstanding, amountToReturn, pendingAmount } : null
+}
+
 export const findOpenMoneyOrders = async (client: Prisma.TransactionClient, customerId: string) => {
   // กรองในโค้ด เพราะเขียนเงื่อนไขซ้ำเป็น SQL แล้วอาจไม่ตรงกับยอดในหน้าออเดอร์
   const orders = await client.order.findMany({
@@ -26,16 +37,15 @@ export const findOpenMoneyOrders = async (client: Prisma.TransactionClient, cust
     orderBy: { number: "asc" },
   })
 
-  return orders.flatMap(({ id, number, payments, ...money }) => {
-    const { outstanding, amountToReturn } = moneySummary(money)
-    const pendingAmount = pendingAmountOf(payments)
-    if (![outstanding, amountToReturn, pendingAmount].some((amount) => amount.gt(0))) return []
+  return orders.flatMap((order) => {
+    const open = openMoneyOf(order)
+    if (!open) return []
     return {
-      id,
-      number,
-      outstanding: outstanding.toFixed(2),
-      amountToReturn: amountToReturn.toFixed(2),
-      pendingAmount: pendingAmount.toFixed(2),
+      id: order.id,
+      number: order.number,
+      outstanding: open.outstanding.toFixed(2),
+      amountToReturn: open.amountToReturn.toFixed(2),
+      pendingAmount: open.pendingAmount.toFixed(2),
     }
   })
 }

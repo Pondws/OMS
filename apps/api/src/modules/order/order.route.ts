@@ -33,3 +33,8 @@ orderRouter.post(
   validate({ params: idParamsSchema, body: orderSchema.changeStatus }),
   orderController.changeStatus,
 )
+orderRouter.delete(
+  "/:id/personal-data",
+  validate({ params: idParamsSchema, body: orderSchema.erase }),
+  orderController.erasePersonalData,
+)

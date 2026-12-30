@@ -137,26 +137,26 @@ expect(valuesOf(getStatusOptions("toReturn"))).toHaveLength(7)
 
 ### งาน 2.1: แยกส่วนล้างออเดอร์ออกมาใช้ร่วมกัน
 
-- [ ] ย้าย `personalFields` การ `updateMany` ทั้งสองแบบ และการล้างบันทึก `NOTE` ไปเป็นฟังก์ชันนี้ พร้อมค่าคงที่ `ERASED` และ comment เดิม
+- [x] ย้าย `personalFields` การ `updateMany` ทั้งสองแบบ และการล้างบันทึก `NOTE` ไปเป็นฟังก์ชันนี้ พร้อมค่าคงที่ `ERASED` และ comment เดิม
 
 ```ts
 /** ผู้เรียกต้องล็อกออเดอร์แล้ว */
 export const eraseOrderFields = (tx: Prisma.TransactionClient, where: Prisma.OrderWhereInput): Promise<void>
 ```
 
-- [ ] `eraseCustomer` เรียก `eraseOrderFields(tx, { customerId: id })`
-- [ ] แยกการคิดเงินค้างใน `open-money.ts` เป็นฟังก์ชันที่ `findOpenMoneyOrders` เรียกใช้ คืน `null` เมื่อไม่มียอดค้าง
+- [x] `eraseCustomer` เรียก `eraseOrderFields(tx, { customerId: id })`
+- [x] แยกการคิดเงินค้างใน `open-money.ts` เป็นฟังก์ชันที่ `findOpenMoneyOrders` เรียกใช้ คืน `null` เมื่อไม่มียอดค้าง
 
 ```ts
 export const openMoneyOf = (order: MoneyFields & { payments: PaymentFacts[] }):
   { outstanding: Decimal; amountToReturn: Decimal; pendingAmount: Decimal } | null
 ```
 
-- [ ] รัน `npm --prefix apps/api run test -- customer.test.ts` ต้องผ่านโดยไม่แก้เทสต์ แล้ว commit แยก
+- [x] รัน `npm --prefix apps/api run test -- customer.test.ts` ต้องผ่านโดยไม่แก้เทสต์ แล้ว commit แยก
 
 ### งาน 2.2: API ล้างทีละออเดอร์
 
-- [ ] เขียนเทสต์ใน `erase-walk-in-order.test.ts` ให้ไม่ผ่านก่อน
+- [x] เขียนเทสต์ใน `erase-walk-in-order.test.ts` ให้ไม่ผ่านก่อน
 
 | เทสต์ | ต้องได้ |
 |---|---|
@@ -171,7 +171,7 @@ export const openMoneyOf = (order: MoneyFields & { payments: PaymentFacts[] }):
 | ล้างพร้อมกับเพิ่มบันทึก | ถ้าข้อความยังเหลือ `personalData` ต้องไม่เป็น `null` |
 | `personalData` ใน `GET /orders/:id` | ผู้จัดการ `{ canErase: true }`, พนักงาน `{ canErase: false }`, ยังไม่จบหรือมีลูกค้าหรือไม่มีข้อมูลได้ `null` |
 
-- [ ] สร้างใน `erase-walk-in-order.ts`
+- [x] สร้างใน `erase-walk-in-order.ts`
 
 ```ts
 /** ออเดอร์ที่จบแล้วของลูกค้าหน้าร้าน และยังมีข้อมูลส่วนตัวเหลือ */
@@ -186,27 +186,27 @@ export const eraseWalkInOrder = (
 `ErasableOrder` มี `status`, `customerId`, ช่องใน W4 และ `activities` (`type`, `note`) ช่องที่มีค่า "ลบแล้ว" ไม่นับว่ามีข้อมูล
 ทำใน transaction เดียว: `lockOrder` ก่อน แล้วค่อยอ่านและตรวจตามลำดับในตาราง 404/409 ถ้า `hasErasableData` เป็นเท็จให้จบโดยไม่เขียน
 
-- [ ] เพิ่ม `orderSchema.erase`, route, controller และ `personalData` ใน `getById` โดย `canErase` มาจาก `hasPermission(role, "order", "manage")`
-- [ ] รัน `npm --prefix apps/api run test` ต้องผ่านทั้งหมด
+- [x] เพิ่ม `orderSchema.erase`, route, controller และ `personalData` ใน `getById` โดย `canErase` มาจาก `hasPermission(role, "order", "manage")`
+- [x] รัน `npm --prefix apps/api run test` ต้องผ่านทั้งหมด
 
 ### งาน 2.3: หน้าเว็บ
 
-- [ ] เขียนเทสต์ให้ไม่ผ่านก่อน: `detail` ที่ไม่มี `personalData` parse ไม่ผ่าน, `orderApi.erasePersonalData(id, { isOpenMoneyShown })` ส่ง `DELETE` ไป path และ body ที่ถูกต้อง, mutation สำเร็จแล้วไม่เหลือข้อมูลออเดอร์เดิมใน cache ที่ไม่ได้เปิดอยู่
-- [ ] `eraseOrderMutation(queryClient, orderId)` สำเร็จแล้วลบ cache ของออเดอร์ที่ไม่ได้ใช้งาน (`type: "inactive"`) และรอโหลดที่เปิดอยู่ใหม่ โหลดรายการเงินใหม่ด้วย ส่วนตอนไม่สำเร็จให้โหลดออเดอร์ใหม่ เพราะยอดค้างอาจเพิ่งเปลี่ยนหรือ API อาจล้างไปแล้ว
-- [ ] `describeOpenMoney` รับเฉพาะ 3 ช่องยอดเงิน และ export จาก `features/customer` เพื่อใช้กับ `order.money`
-- [ ] การ์ด "ลูกค้า" มีปุ่ม "ล้างข้อมูลส่วนตัว" เมื่อ `personalData` ไม่เป็น `null` ถ้า `canErase` เป็นเท็จ ปุ่มถูกปิดพร้อมข้อความ "ต้องให้ผู้จัดการหรือแอดมินล้างข้อมูล"
-- [ ] `EraseOrderDialog` ใช้ `DeleteDialog` เดิม
+- [x] เขียนเทสต์ให้ไม่ผ่านก่อน: `detail` ที่ไม่มี `personalData` parse ไม่ผ่าน, `orderApi.erasePersonalData(id, { isOpenMoneyShown })` ส่ง `DELETE` ไป path และ body ที่ถูกต้อง, mutation สำเร็จแล้วไม่เหลือข้อมูลออเดอร์เดิมใน cache ที่ไม่ได้เปิดอยู่
+- [x] `eraseOrderMutation(queryClient, orderId)` สำเร็จแล้วลบ cache ของออเดอร์ที่ไม่ได้ใช้งาน (`type: "inactive"`) และรอโหลดที่เปิดอยู่ใหม่ โหลดรายการเงินใหม่ด้วย ส่วนตอนไม่สำเร็จให้โหลดออเดอร์ใหม่ เพราะยอดค้างอาจเพิ่งเปลี่ยนหรือ API อาจล้างไปแล้ว
+- [x] `describeOpenMoney` รับเฉพาะ 3 ช่องยอดเงิน และ export จาก `features/customer` เพื่อใช้กับ `order.money`
+- [x] การ์ด "ลูกค้า" มีปุ่ม "ล้างข้อมูลส่วนตัว" เมื่อ `personalData` ไม่เป็น `null` ถ้า `canErase` เป็นเท็จ ปุ่มถูกปิดพร้อมข้อความ "ต้องให้ผู้จัดการหรือแอดมินล้างข้อมูล"
+- [x] `EraseOrderDialog` ใช้ `DeleteDialog` เดิม
   - หัวข้อ: `ล้างข้อมูลส่วนตัวในออเดอร์ #1042 หรือไม่`
   - คำอธิบาย: "ชื่อ เบอร์ ที่อยู่ การแพ้อาหาร คำขอพิเศษ และบันทึกภายในจะถูกล้าง กู้คืนไม่ได้ ส่วนยอดเงิน สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
   - มีเงินค้าง: แสดงยอดจาก `describeOpenMoney(order.money)` และ "ล้างแล้วจะติดต่อลูกค้าเรื่องเงินไม่ได้อีก" แล้วส่ง `isOpenMoneyShown: true`
   - สำเร็จ: ปิดกล่อง แสดง "ล้างข้อมูลส่วนตัวแล้ว" และย้ายโฟกัสไปที่การ์ด เพราะปุ่มหายไป
-- [ ] รัน `npm --prefix apps/admin run test` ต้องผ่าน
+- [x] รัน `npm --prefix apps/admin run test` ต้องผ่าน
 
 ### งาน 2.4: ตรวจและปิด PR
 
 - [ ] เปิดกับ API จริงที่ 1280 และ 1440px ด้วยบัญชีผู้จัดการและพนักงาน: ล้างออเดอร์ที่ไม่มีเงินค้าง, ล้างออเดอร์ที่ต้องคืนเงิน และเปิดออเดอร์จากรายการอีกครั้งแล้วไม่เห็นชื่อเดิม
-- [ ] ลบหัวข้อนี้จาก `docs/known-issues.md` และแก้แถว "ออเดอร์" ในตารางสถานะของ `README.md` ใน commit เดียวกัน
-- [ ] รันคำสั่งใน `CLAUDE.md` ครบ
+- [x] ลบหัวข้อนี้จาก `docs/known-issues.md` และแก้แถว "ออเดอร์" ในตารางสถานะของ `README.md` ใน commit เดียวกัน
+- [x] รันคำสั่งใน `CLAUDE.md` ครบ
 
 ## จุดที่ต้องดูตอนรีวิว
 

@@ -2,12 +2,14 @@ import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { prisma } from "../../lib/prisma"
+import { hasPermission } from "../../permissions"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortFirst } from "../../utils/sorting"
 import { moneyActions, pendingAmountOf, receiptLimits } from "../payment/payment.rules"
 import { addOrderNote } from "./add-order-note"
 import { changeOrderStatus } from "./change-order-status"
 import { createOrder } from "./create-order"
+import { eraseWalkInOrder, hasErasableData } from "./erase-walk-in-order"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
 import { editAccess } from "./order.edit"
@@ -127,6 +129,10 @@ export const orderService = {
       },
       // null = แก้ไม่ได้อีกแล้ว เหมือน statusSteps ที่ว่าง
       editing: isFinal ? null : { isAllowed, blocker },
+      // null = ไม่มีอะไรให้ล้าง ส่วนลูกค้าในระบบลบจากหน้าลูกค้า
+      personalData: hasErasableData({ ...order, customerId: customer?.id ?? null })
+        ? { canErase: hasPermission(role, "order", "manage") }
+        : null,
       statusSteps: statusSteps({
         ...order,
         role,
@@ -151,5 +157,6 @@ export const orderService = {
   update: updateOrder,
   addNote: addOrderNote,
   changeStatus: changeOrderStatus,
+  erasePersonalData: eraseWalkInOrder,
   getSellableSkus,
 }

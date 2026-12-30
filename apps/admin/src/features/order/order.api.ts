@@ -46,4 +46,8 @@ export const orderApi = {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)
     return response.activity.parse(res.data).data
   },
+  /** ส่งซ้ำได้ ถ้าครั้งก่อนสำเร็จแล้วก็ยังตอบว่าสำเร็จ */
+  erasePersonalData: async (id: string, body: OrderType.EraseBody) => {
+    await apiClient.delete(`${PREFIX_ORDER}/${id}/personal-data`, { data: body })
+  },
 }

@@ -1,11 +1,10 @@
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
+import { ERASED, eraseOrderFields } from "../order/erase-order-fields"
 import { lockCustomerOrders } from "../order/lock-order"
 import type { DeleteCustomer } from "./customer.schema"
 import { lockCustomer } from "./lock-customer"
 import { findOpenMoneyOrders } from "./open-money"
-
-const ERASED = "ลบแล้ว"
 
 /** ล้างข้อมูลส่วนตัวแต่เก็บแถวไว้ เพราะยอดออเดอร์เก่ายังต้องใช้ */
 export const eraseCustomer = (id: string, { shownOrderIds }: DeleteCustomer) =>
@@ -32,28 +31,7 @@ export const eraseCustomer = (id: string, { shownOrderIds }: DeleteCustomer) =>
       )
     }
 
-    const personalFields = {
-      customerName: null,
-      customerPhone: null,
-      postalCode: null,
-      allergyNote: null,
-      instructions: null,
-    }
-    await tx.order.updateMany({
-      where: { customerId: id, fulfillment: "PICKUP" },
-      data: { ...personalFields, recipientName: null, recipientPhone: null, address: null },
-    })
-    // order_delivery_check บังคับให้สามช่องนี้มีค่าเมื่อเป็นการจัดส่ง
-    await tx.order.updateMany({
-      where: { customerId: id, fulfillment: "DELIVERY" },
-      data: { ...personalFields, recipientName: ERASED, recipientPhone: ERASED, address: ERASED },
-    })
-    // เหตุผลของการเปลี่ยนสถานะและการเงินเก็บไว้เป็นหลักฐาน จึงล้างเฉพาะบันทึกภายใน
-    await tx.orderActivity.updateMany({
-      where: { type: "NOTE", order: { customerId: id } },
-      data: { note: null },
-    })
-
+    await eraseOrderFields(tx, { customerId: id })
     await tx.customerAddress.deleteMany({ where: { customerId: id } })
     await tx.customer.update({
       where: { id },

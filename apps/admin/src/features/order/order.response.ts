@@ -154,6 +154,8 @@ const detail = z.object({
   }),
   /** null = แก้ไม่ได้อีกแล้ว */
   editing: z.object({ isAllowed: z.boolean(), blocker: z.string().nullable() }).nullable(),
+  /** null = ไม่มีอะไรให้ล้าง ส่วน canErase เป็น false เมื่อสิทธิ์ไม่ถึง */
+  personalData: z.object({ canErase: z.boolean() }).nullable(),
   statusSteps: z.array(statusStep),
   items: z.array(item),
   /** ใหม่สุดก่อน */

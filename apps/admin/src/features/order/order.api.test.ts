@@ -98,6 +98,7 @@ const detail = {
   ],
   activities: [activity],
   editing: { isAllowed: false, blocker: "เริ่มผลิตแล้ว" },
+  personalData: null,
   statusSteps: [
     {
       to: "CANCELLED",
@@ -197,6 +198,22 @@ describe("orderApi", () => {
     await expect(orderApi.getById("a")).resolves.toMatchObject({ editing: null })
     respond({ data: { ...detail, editing: undefined } })
     await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("ไม่บอกว่ามีข้อมูลให้ล้างหรือไม่เป็น error", async () => {
+    const erasable = { ...detail, customer: null, personalData: { canErase: false } }
+    respond({ data: erasable })
+    await expect(orderApi.getById("a")).resolves.toStrictEqual(erasable)
+    respond({ data: { ...detail, personalData: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("ล้างข้อมูลส่วนตัวบอก API ว่าเห็นยอดเงินค้างแล้วหรือไม่", async () => {
+    const remove = vi.spyOn(apiClient, "delete").mockResolvedValue({ data: "" })
+    await orderApi.erasePersonalData("a", { isOpenMoneyShown: true })
+    expect(remove).toHaveBeenCalledWith("/orders/a/personal-data", {
+      data: { isOpenMoneyShown: true },
+    })
   })
 
   it("แก้ออเดอร์ส่งเนื้อหาทั้งหมด และคืนเวอร์ชันใหม่", async () => {

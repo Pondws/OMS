@@ -168,6 +168,7 @@ describe("POST /orders", () => {
         actions: ["RECEIVE"],
       },
       editing: { isAllowed: true, blocker: null },
+      personalData: null,
       statusSteps: [
         {
           to: "CONFIRMED",
