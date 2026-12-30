@@ -67,14 +67,6 @@ export const isCustomerReplaced = (
   { customer }: SavedOrder,
 ) => !!customer && (customerType === "WALK_IN" || customerId !== customer.id)
 
-export const willClearNotes = (
-  values: Pick<OrderFormValues, "customerType" | "customerId">,
-  saved: SavedOrder,
-  activities: Pick<OrderType.Activity, "type" | "note">[],
-) =>
-  isCustomerReplaced(values, saved) &&
-  activities.some(({ type, note }) => type === "NOTE" && note !== null)
-
 /** ออเดอร์เก็บชื่อตอนสั่งไว้ตราบใดที่ไม่เปลี่ยนลูกค้า แม้ลูกค้าเปลี่ยนชื่อไปแล้ว */
 export const getSavedNameText = (
   saved: SavedOrder | undefined,

@@ -8,7 +8,7 @@ import {
   getMoneyAfterEdit,
   getSavedNameText,
   getSavedOrder,
-  willClearNotes,
+  isCustomerReplaced,
 } from "./order-form.saved"
 import { findInvalidStep, getStepIssues } from "./order-form.schema"
 import { getAddressOptions, type OrderFormValues, type OrderStepId } from "./order-form.values"
@@ -150,27 +150,23 @@ describe("ลบสินค้าเดิมออกแล้วเพิ่�
 })
 
 describe("เปลี่ยนลูกค้าของออเดอร์เดิม", () => {
-  const note = (text: string | null) => ({ type: "NOTE", note: text }) as OrderType.Activity
-  const willClear = (
+  const isReplaced = (
     change: Partial<OrderFormValues>,
-    activities = [note("โทรแล้ว")],
     override: Partial<OrderType.Detail> = {},
   ) => {
     const { values, saved } = open(override)
-    return willClearNotes({ ...values, ...change }, saved, activities)
+    return isCustomerReplaced({ ...values, ...change }, saved)
   }
 
-  it("เตือนว่าบันทึกจะถูกล้างเมื่อเปลี่ยนคนหรือเป็นลูกค้าหน้าร้าน และมีบันทึกที่มีข้อความ", () => {
-    expect(willClear({ customerId: "customer-2" })).toBe(true)
-    expect(willClear({ customerType: "WALK_IN" })).toBe(true)
-    expect(willClear({})).toBe(false)
-    expect(willClear({ customerId: "customer-2" }, [note(null)])).toBe(false)
-    expect(willClear({ customerId: "customer-2" }, [{ ...note("x"), type: "EDITED" }])).toBe(false)
+  it("เตือนเมื่อเปลี่ยนคนหรือเป็นลูกค้าหน้าร้าน", () => {
+    expect(isReplaced({ customerId: "customer-2" })).toBe(true)
+    expect(isReplaced({ customerType: "WALK_IN" })).toBe(true)
+    expect(isReplaced({})).toBe(false)
   })
 
-  it("เดิมเป็นลูกค้าหน้าร้าน บันทึกไม่ถูกล้าง", () => {
+  it("เดิมเป็นลูกค้าหน้าร้าน บันทึกไม่ถูกล้าง จึงไม่เตือน", () => {
     const change = { customerType: "CUSTOMER", customerId: "customer-2" } as const
-    expect(willClear(change, undefined, { customer: null, fulfillment: "PICKUP" })).toBe(false)
+    expect(isReplaced(change, { customer: null, fulfillment: "PICKUP" })).toBe(false)
   })
 
   it("บอกชื่อตอนสั่งเฉพาะเมื่อเป็นลูกค้าคนเดิมที่เปลี่ยนชื่อแล้ว", () => {

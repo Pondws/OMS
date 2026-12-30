@@ -21,12 +21,7 @@ import { getFieldError, handleError, isNotFoundError } from "@/lib/handle-error"
 
 import { OrderFormLayout } from "./order-form-layout"
 import { buildUpdatePayload } from "./order-form.payload"
-import {
-  getEditValues,
-  getSavedOrder,
-  isCustomerReplaced,
-  willClearNotes,
-} from "./order-form.saved"
+import { getEditValues, getSavedOrder, isCustomerReplaced } from "./order-form.saved"
 import { OrderImageLinks } from "./order-image-links"
 import { OrderNotFound } from "./order-not-found"
 import { formatOrderNumber, ORDER } from "./order.const"
@@ -182,9 +177,7 @@ function EditForm({ order, latest, isReloading, onReload }: Props) {
               className="mb-4 rounded-md border border-warning bg-warning-soft p-4 text-sm"
             >
               <p className="font-semibold text-warning">เปลี่ยนลูกค้าของออเดอร์นี้แล้ว</p>
-              {willClearNotes(state.values, saved, latest.activities) && (
-                <p>เมื่อบันทึก บันทึกภายในทั้งหมดของออเดอร์นี้จะถูกล้าง และเรียกคืนไม่ได้</p>
-              )}
+              <p>เมื่อบันทึก บันทึกภายในของออเดอร์นี้ (ถ้ามี) จะถูกล้างทั้งหมด และเรียกคืนไม่ได้</p>
               <p>ตรวจข้อมูลแพ้อาหารและคำขอพิเศษอีกครั้ง เพราะยังเป็นข้อความเดิม</p>
             </div>
           )}
