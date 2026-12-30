@@ -8,6 +8,8 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "user:create": "tsx scripts/create-user.ts",
+    "user:set-role": "tsx scripts/set-user-role.ts",
+    "user:reset-password": "tsx scripts/reset-user-password.ts",
     "test:db": "tsx scripts/setup-test-db.ts"
   },
   "keywords": [],
