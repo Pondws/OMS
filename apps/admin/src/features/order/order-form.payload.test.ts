@@ -55,6 +55,17 @@ describe("buildOrderPayload", () => {
     expect(body).not.toHaveProperty("customerId")
   })
 
+  it("เงินที่รับส่งไปพร้อมออเดอร์ และยังไม่ชำระต้องไม่ส่งเงินที่เคยกรอก", () => {
+    const paymentSlip = { path: "slips/a.webp", url: "blob:a" }
+    const filled = { paymentMethod: "TRANSFER", paymentSlip } as const
+    expect(build({ ...filled, paymentChoice: "DEPOSIT" }).payment).toEqual({
+      method: "TRANSFER",
+      amount: "1080.25",
+      slipPath: "slips/a.webp",
+    })
+    expect(build({ ...filled, paymentChoice: "NONE" })).not.toHaveProperty("payment")
+  })
+
   it("เหตุผลส่งเมื่อมีส่วนลดเท่านั้น", () => {
     expect(build({ discount: " 50 ", discountReason: "แถม" })).toMatchObject({
       discount: "50",

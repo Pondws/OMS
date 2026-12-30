@@ -1,7 +1,9 @@
 import { AxiosError, type AxiosResponse } from "axios"
 import { describe, expect, it } from "vitest"
 
-import { getRefusedItems, getServerIssues, isEditLost, isResultUnknown } from "./order-form.errors"
+import { isResultUnknown } from "@/lib/handle-error"
+
+import { getRefusedItems, getServerIssues, isEditLost } from "./order-form.errors"
 import { validValues } from "./order-form.fixtures"
 import { buildOrderPayload } from "./order-form.payload"
 
@@ -46,6 +48,9 @@ describe("getServerIssues", () => {
     ["dueAt", "fulfillment", "dueDay"],
     ["recipientName", "fulfillment", "address"],
     ["discount", "review", "discount"],
+    ["payment.amount", "review", "depositAmount"],
+    ["payment.slipPath", "review", "paymentSlip"],
+    ["payment.reason", "review", "paymentReason"],
   ])("%s ไปขั้น %s ช่อง %s", (field, step, path) => {
     expect(issuesOf(field)).toEqual([{ step, path, message: "ผิด" }])
   })
@@ -67,6 +72,13 @@ describe("isEditLost", () => {
 
   it("ออเดอร์ถูกสร้างจากครั้งก่อน แล้วเนื้อหาถูกแก้หลังจากนั้น", () => {
     expect(isEditLost(false, edited, [body])).toBe(true)
+  })
+
+  it("เปลี่ยนยอดที่รับหลังไม่รู้ผล ต้องบอกว่าไม่ถูกบันทึก", () => {
+    const paid = { ...body, payment: { method: "CASH", amount: "1000" } } as const
+    expect(isEditLost(false, { ...paid, payment: { method: "CASH", amount: "500" } }, [paid])).toBe(
+      true,
+    )
   })
 
   it("ส่งซ้ำเนื้อหาเดิม หรือสร้างใหม่จากเนื้อหาล่าสุด ไม่มีอะไรหาย", () => {

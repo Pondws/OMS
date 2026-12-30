@@ -8,10 +8,6 @@ import type { OrderStepId } from "./order-form.values"
 import { orderResponse } from "./order.response"
 import type { OrderType } from "./order.types"
 
-/** ไม่รู้ว่า API สร้างออเดอร์ไปแล้วหรือยัง ต่างจาก 4xx ที่ปฏิเสธแน่นอน */
-export const isResultUnknown = (error: unknown) =>
-  !axios.isAxiosError(error) || !error.response || error.response.status >= 500
-
 export const getRefusedItems = (error: unknown): OrderType.RefusedItem[] =>
   axios.isAxiosError(error)
     ? (orderResponse.refused.safeParse(error.response?.data).data?.data.items ?? [])
@@ -38,6 +34,11 @@ const FIELDS: Record<string, Omit<ServerIssue, "message">> = {
   deliveryFee: { step: "fulfillment", path: "deliveryFee" },
   discount: { step: "review", path: "discount" },
   discountReason: { step: "review", path: "discountReason" },
+  payment: { step: "review", path: "paymentChoice" },
+  "payment.method": { step: "review", path: "paymentMethod" },
+  "payment.amount": { step: "review", path: "depositAmount" },
+  "payment.slipPath": { step: "review", path: "paymentSlip" },
+  "payment.reason": { step: "review", path: "paymentReason" },
 }
 
 /** ช่องที่ API บอกว่าผิด ช่องที่ไม่มีในฟอร์มถูกข้าม ผู้เรียกต้องแสดงข้อความรวมเมื่อได้ผลว่าง */
@@ -49,7 +50,7 @@ export const getServerIssues = (error: unknown): ServerIssue[] => {
   }
   return (error.response?.data?.errors ?? []).flatMap(({ field, message }) => {
     if (/^items\.\d+\.quantity$/.test(field)) return [{ step: "items", path: field, message }]
-    const target = FIELDS[field.split(".")[0]]
+    const target = FIELDS[field] ?? FIELDS[field.split(".")[0]]
     return target ? [{ ...target, message }] : []
   })
 }

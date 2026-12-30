@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import type { PaymentType } from "@/features/payment"
+
 import { findCancellation, getActivityTitle, getOrderSteps, isOverdue } from "./order.display"
 import type { OrderType } from "./order.types"
 
@@ -11,6 +13,7 @@ const activity = (override: Partial<OrderType.Activity>): OrderType.Activity => 
   note: null,
   createdAt: "2026-12-18T09:00:00.000Z",
   createdBy: null,
+  payment: null,
   ...override,
 })
 
@@ -74,6 +77,28 @@ describe("getOrderSteps", () => {
       "IN_PRODUCTION",
       "done",
     ])
+  })
+})
+
+describe("ประวัติของเงิน", () => {
+  const title = (type: OrderType.Activity["type"], payment: Partial<PaymentType.Summary> = {}) =>
+    getActivityTitle(
+      activity({
+        type,
+        payment: { id: "p", kind: "RECEIPT", method: "TRANSFER", amount: "700.50", ...payment },
+      }),
+    )
+
+  it("เงินโอนที่ยังไม่ตรวจไม่บอกยอด เพราะยอดในรายการอาจถูกแก้ตอนตรวจ", () => {
+    expect(title("PAYMENT_RECEIVED")).not.toContain("700.50")
+    expect(title("PAYMENT_RECEIVED", { method: "CASH" })).toBe("รับเงินสด ฿700.50")
+    expect(title("PAYMENT_CONFIRMED")).toContain("฿700.50")
+  })
+
+  it("ยกเลิกรายการบอกว่าเป็นการรับหรือการคืน", () => {
+    expect(title("PAYMENT_VOIDED")).toBe("ยกเลิกรายการรับเงิน ฿700.50")
+    expect(title("PAYMENT_VOIDED", { kind: "REFUND" })).toBe("ยกเลิกรายการคืนเงิน ฿700.50")
+    expect(title("PAYMENT_REFUNDED", { kind: "REFUND", method: "CASH" })).toBe("คืนเงินสด ฿700.50")
   })
 })
 

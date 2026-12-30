@@ -64,5 +64,6 @@ export const validValues = (override: Partial<OrderFormValues> = {}): OrderFormV
   fulfillment: "DELIVERY",
   address,
   deliveryFee: "60",
+  paymentChoice: "NONE",
   ...override,
 })

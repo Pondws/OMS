@@ -1,15 +1,15 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import type { UseFormReturn } from "react-hook-form"
 
 import { getNextStep, getStepIssues, STEP_FIELDS, type FormIssue } from "./order-form.schema"
+import type { OrderStepProps } from "./order-form.types"
 import type { OrderFormValues, OrderStepId } from "./order-form.values"
 
 const INVALID_FIELD = '[aria-invalid="true"], [data-invalid="true"]'
 
 /** ขั้นปัจจุบันของฟอร์ม และการพาโฟกัสไปช่องแรกที่ผิดหรือหัวข้อของขั้นใหม่ */
-export function useOrderSteps(form: UseFormReturn<OrderFormValues>) {
+export function useOrderSteps(form: OrderStepProps["form"], canReceiveLess: boolean) {
   const [step, setStep] = useState<OrderStepId>("customer")
   const [hasReviewed, setHasReviewed] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -42,7 +42,7 @@ export function useOrderSteps(form: UseFormReturn<OrderFormValues>) {
   const goNext = () => {
     const values = form.getValues()
     const now = Date.now()
-    if (getStepIssues(step, values, now).length > 0) return showIssues(step)
+    if (getStepIssues(step, values, now, canReceiveLess).length > 0) return showIssues(step)
 
     const next = getNextStep(step, values, now, hasReviewed)
     // กลับมาแก้แล้วขั้นอื่นใช้ไม่ได้ ต้องบอกด้วยว่าช่องไหน

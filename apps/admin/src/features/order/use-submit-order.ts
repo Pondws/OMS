@@ -3,7 +3,9 @@
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { isEditLost, isResultUnknown } from "./order-form.errors"
+import { isResultUnknown } from "@/lib/handle-error"
+
+import { isEditLost } from "./order-form.errors"
 import { createOrderMutation } from "./order.queries"
 import type { OrderType } from "./order.types"
 

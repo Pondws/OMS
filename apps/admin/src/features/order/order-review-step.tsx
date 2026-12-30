@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatPhone } from "@/features/customer"
+import type { SlipUpload } from "@/features/payment"
 import { formatThaiDateTime, toThaiDateTime } from "@/lib/day"
 import { formatBaht } from "@/lib/format-money"
 
@@ -12,6 +13,7 @@ import { FulfillmentLabel } from "./fulfillment-label"
 import { CustomCakeDetails } from "./order-form-item"
 import type { OrderStepProps } from "./order-form.types"
 import { getCurrentAddress, type OrderStepId } from "./order-form.values"
+import { OrderPaymentFields } from "./order-payment-fields"
 import { CHANNEL_TEXT } from "./order.const"
 import { StockWarning } from "./stock-warning"
 
@@ -46,10 +48,21 @@ type Props = OrderStepProps & {
   customerName: string | null
   /** กำลังส่งหรือยังไม่รู้ผล ค่าต้องไม่ต่างจากที่ส่งไปแล้ว */
   isLocked: boolean
+  slipUpload: SlipUpload
+  canReceiveLess: boolean
   onEdit: (step: OrderStepId) => void
 }
 
-export function OrderReviewStep({ form, values, customer, customerName, isLocked, onEdit }: Props) {
+export function OrderReviewStep({
+  form,
+  values,
+  customer,
+  customerName,
+  isLocked,
+  slipUpload,
+  canReceiveLess,
+  onEdit,
+}: Props) {
   const { register } = form
   const { errors } = form.formState
   const address = getCurrentAddress(customer.data?.addresses ?? [], values.address)
@@ -127,6 +140,14 @@ export function OrderReviewStep({ form, values, customer, customerName, isLocked
           helperText={errors.discountReason?.message}
         />
       </div>
+
+      <OrderPaymentFields
+        form={form}
+        values={values}
+        slipUpload={slipUpload}
+        canReceiveLess={canReceiveLess}
+        isLocked={isLocked}
+      />
     </div>
   )
 }

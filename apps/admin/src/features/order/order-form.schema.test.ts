@@ -21,7 +21,7 @@ it("ฟอร์มว่างบอกช่องที่ขาดครบ�
   expect(missing("customer")).toEqual(["customerId", "channel"])
   expect(missing("items")).toEqual(["items"])
   expect(missing("fulfillment")).toEqual(["dueDay", "dueTime", "fulfillment"])
-  expect(missing("review")).toEqual([])
+  expect(missing("review")).toEqual(["paymentChoice"])
 })
 
 it("กรอกครบแล้วผ่านทุกขั้น", () => {
@@ -100,6 +100,37 @@ describe("ขั้นตรวจสอบ", () => {
     expect(paths("review", { discount: "2100.50", ...reason })).toEqual([])
     expect(paths("review", { discount: "2100.51", ...reason })).toEqual(["discount"])
     expect(paths("review", { discount: "ฟรี", ...reason })).toEqual(["discount"])
+  })
+})
+
+describe("รับเงินพร้อมสร้างออเดอร์", () => {
+  // ยอดรวม 2,160.50 มัดจำขั้นต่ำ 1,080.25
+  const issues = (override: Partial<OrderFormValues>, canReceiveLess = false) =>
+    getStepIssues("review", validValues(override), NOW, canReceiveLess).map(({ path }) => path)
+
+  it("ต้องเลือกเอง และเลือกยังไม่ชำระได้โดยค่าที่เคยกรอกไม่ขวาง", () => {
+    expect(issues({ paymentChoice: "" })).toEqual(["paymentChoice"])
+    expect(issues({ paymentChoice: "NONE", depositAmount: "x" })).toEqual([])
+  })
+
+  it("เต็มจำนวนต้องมีวิธีชำระ และเงินโอนต้องมีสลิป", () => {
+    expect(issues({ paymentChoice: "FULL" })).toEqual(["paymentMethod"])
+    expect(issues({ paymentChoice: "FULL", paymentMethod: "TRANSFER" })).toEqual(["paymentSlip"])
+    expect(issues({ paymentChoice: "FULL", paymentMethod: "CASH" })).toEqual([])
+  })
+
+  it("มัดจำต่ำกว่าขั้นต่ำต้องเป็นผู้จัดการและมีเหตุผล", () => {
+    const deposit = { paymentChoice: "DEPOSIT", paymentMethod: "CASH" } as const
+    expect(issues(deposit)).toEqual([])
+    expect(issues({ ...deposit, depositAmount: "1080.24" })).toEqual(["depositAmount"])
+    expect(issues({ ...deposit, depositAmount: "1080.24" }, true)).toEqual(["paymentReason"])
+    expect(issues({ ...deposit, depositAmount: "2160.51" }, true)).toEqual(["depositAmount"])
+  })
+
+  it("ส่วนลดผิดอยู่ ยังไม่ตรวจยอดเงิน และยอดรวม 0 รับเงินไม่ได้", () => {
+    const full = { paymentChoice: "FULL", paymentMethod: "CASH", discountReason: "แถม" } as const
+    expect(issues({ ...full, discount: "9999" })).toEqual(["discount"])
+    expect(issues({ ...full, discount: "2100.50", deliveryFee: "0" })).toEqual(["paymentChoice"])
   })
 })
 

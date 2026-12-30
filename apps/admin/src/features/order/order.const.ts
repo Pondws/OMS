@@ -59,8 +59,8 @@ export const ACTIVITY_TEXT: Record<OrderType.Activity["type"], string> = {
   EDITED: "แก้ไขออเดอร์",
   STOCK_SKIPPED: "ไม่ได้ตัดหรือคืนสต็อก เพราะสินค้าถูกลบไปแล้ว",
   PAYMENT_RECEIVED: "บันทึกรับเงิน",
-  PAYMENT_CONFIRMED: "ยืนยันการรับเงิน",
-  PAYMENT_REJECTED: "ไม่ผ่านการตรวจสลิป",
+  PAYMENT_CONFIRMED: "ยืนยันเงินโอน",
+  PAYMENT_REJECTED: "สลิปไม่ผ่าน",
   PAYMENT_REFUNDED: "คืนเงิน",
   PAYMENT_VOIDED: "ยกเลิกรายการเงิน",
 }

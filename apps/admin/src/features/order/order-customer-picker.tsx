@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react
 import { UserPlus } from "lucide-react"
 
 import { ErrorState } from "@/components/shared/error-state"
+import { FieldMessage } from "@/components/shared/field-message"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { SearchInput } from "@/components/shared/search-input"
 import { Button } from "@/components/ui/button"
@@ -20,8 +21,6 @@ import {
 } from "@/features/customer"
 import { useCan } from "@/hooks/use-me"
 import { isNotFoundError } from "@/lib/handle-error"
-
-import { FieldMessage } from "./field-message"
 
 const MIN_SEARCH_LENGTH = 2
 const RESULT_LIMIT = 8

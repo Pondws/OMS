@@ -1,3 +1,5 @@
+import type { PaymentType } from "@/features/payment"
+
 import type {
   DetailResponse,
   ListItemResponse,
@@ -20,7 +22,6 @@ export namespace OrderType {
   export type ListItem = ListItemResponse
   export type Detail = DetailResponse
   export type Item = Detail["items"][number]
-  export type Image = Item["images"][number]
   export type Activity = Detail["activities"][number]
   export type Money = Detail["money"]
 
@@ -50,6 +51,8 @@ export namespace OrderType {
     discountReason?: string
     allergyNote: string
     instructions: string
+    /** ไม่ส่ง = ยังไม่ชำระ */
+    payment?: PaymentType.ReceiptBody
   }
 
   /** API ไม่รับช่องที่ไม่ใช่ของวิธีรับหรือประเภทลูกค้านั้น */

@@ -1,9 +1,9 @@
 "use client"
 
+import { ChoiceGroup } from "@/components/shared/choice-group"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { Input } from "@/components/ui/input"
 
-import { ChoiceGroup } from "./choice-group"
 import { OrderCustomerPicker } from "./order-customer-picker"
 import type { OrderStepProps } from "./order-form.types"
 import { chooseCustomer, chooseCustomerType, type OrderFormValues } from "./order-form.values"

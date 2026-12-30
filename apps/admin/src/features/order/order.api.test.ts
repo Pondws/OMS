@@ -26,6 +26,21 @@ const activity = {
   note: "ลูกค้าโทรมา",
   createdAt: "2026-12-18T09:00:00.000Z",
   createdBy: { id: "u", name: "สมศรี" },
+  payment: null,
+}
+const payment = {
+  id: "p",
+  kind: "RECEIPT",
+  method: "TRANSFER",
+  status: "PENDING",
+  amount: "715.00",
+  reason: null,
+  createdAt: "2026-12-18T09:00:00.000Z",
+  createdBy: null,
+  checkedAt: null,
+  checkedBy: null,
+  slip: { url: null, smallUrl: null },
+  actions: ["CONFIRM", "REJECT"],
 }
 const detail = {
   id: "a",
@@ -56,7 +71,12 @@ const detail = {
     depositRequired: "715.00",
     outstanding: "715.00",
     amountToReturn: "0.00",
+    pendingAmount: "715.00",
+    receivable: "0.00",
+    depositShortfall: "0.00",
+    actions: ["REFUND"],
   },
+  payments: [payment],
   items: [
     {
       id: "i",
@@ -130,6 +150,14 @@ describe("orderApi", () => {
     await expect(orderApi.getById("a")).rejects.toThrow()
 
     respond({ data: { ...detail, allergyNote: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("รายการเงินหรือสิ่งที่ทำได้หายไปเป็น error ไม่ใช่แสดงว่าไม่มีเงิน", async () => {
+    respond({ data: { ...detail, payments: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+
+    respond({ data: { ...detail, money: { ...detail.money, actions: undefined } } })
     await expect(orderApi.getById("a")).rejects.toThrow()
   })
 

@@ -1,4 +1,5 @@
 import type { CustomerType } from "@/features/customer"
+import type { PaymentType, SlipFile } from "@/features/payment"
 
 import type { OrderType } from "./order.types"
 
@@ -56,13 +57,20 @@ export type OrderFormValues = {
   deliveryFee: string
   discount: string
   discountReason: string
+  /** ค่าว่าง = ยังไม่เลือก */
+  paymentChoice: "DEPOSIT" | "FULL" | "NONE" | ""
+  paymentMethod: PaymentType.Method | ""
+  /** null = ใช้มัดจำขั้นต่ำ ซึ่งเปลี่ยนตามยอดรวมจนกว่าจะพิมพ์เอง */
+  depositAmount: string | null
+  paymentSlip: SlipFile | null
+  paymentReason: string
 }
 
 export const ORDER_STEPS = [
   { id: "customer", title: "ลูกค้าและช่องทาง" },
   { id: "items", title: "สินค้า" },
   { id: "fulfillment", title: "วันและวิธีรับ" },
-  { id: "review", title: "ตรวจสอบ" },
+  { id: "review", title: "ชำระเงินและตรวจสอบ" },
 ] as const
 
 export type OrderStepId = (typeof ORDER_STEPS)[number]["id"]
@@ -83,6 +91,11 @@ export const getInitialValues = (customerId = ""): OrderFormValues => ({
   deliveryFee: "",
   discount: "",
   discountReason: "",
+  paymentChoice: "",
+  paymentMethod: "",
+  depositAmount: null,
+  paymentSlip: null,
+  paymentReason: "",
 })
 
 export const chooseCustomer = (values: OrderFormValues, customerId: string): OrderFormValues => ({

@@ -1,12 +1,12 @@
 import { Pencil, Trash2 } from "lucide-react"
 
+import { SignedImages } from "@/components/shared/signed-images"
 import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
 
 import { canAcceptPrice } from "./order-form.items"
 import type { OrderFormItem, SkuItem } from "./order-form.values"
 import { QuantityField } from "./quantity-field"
-import { ReferenceImages } from "./reference-images"
 import { StockWarning } from "./stock-warning"
 
 const REFUSAL_TEXT = {
@@ -117,7 +117,10 @@ export function CustomCakeDetails({ item }: { item: Extract<OrderFormItem, { typ
         </p>
       )}
       {item.images.length > 0 && (
-        <ReferenceImages images={item.images.map((image) => ({ ...image, smallUrl: null }))} />
+        <SignedImages
+          label="รูปตัวอย่าง"
+          images={item.images.map((image) => ({ ...image, smallUrl: null }))}
+        />
       )}
     </>
   )
