@@ -93,7 +93,7 @@ describe("POST /order-files", () => {
     },
   )
 
-  it("ไม่ให้เบราว์เซอร์เก็บรูปไว้นานกว่าอายุลิงก์", async () => {
+  it("ให้เบราว์เซอร์เก็บรูปไว้ไม่เกิน 10 นาที", async () => {
     await send([await picture()], "slips").expect(200)
     for (const [, , options] of upload.mock.calls) {
       expect(options).toEqual({ contentType: "image/webp", cacheControl: "600" })
@@ -223,6 +223,7 @@ describe("ไฟล์ที่ไม่มีใครใช้", () => {
   it("ตรวจกับรูปตัวอย่างและสลิปในฐานข้อมูล โดยไม่ลบ", async () => {
     await resetShop()
     const [slipUsed, slipUnused] = [orderFilePath("slips"), orderFilePath("slips")]
+    const slipVoided = orderFilePath("slips")
     const [refUsed, refUnused] = [orderFilePath("references"), orderFilePath("references")]
     const recent = orderFilePath("references")
     const createdById = randomUUID()
@@ -258,6 +259,15 @@ describe("ไฟล์ที่ไม่มีใครใช้", () => {
             {
               requestId: randomUUID(),
               kind: "RECEIPT",
+              method: "TRANSFER",
+              status: "VOIDED",
+              amount: "50.00",
+              slipPath: slipVoided,
+              createdById,
+            },
+            {
+              requestId: randomUUID(),
+              kind: "RECEIPT",
               method: "CASH",
               status: "CONFIRMED",
               amount: "50.00",
@@ -268,7 +278,9 @@ describe("ไฟล์ที่ไม่มีใครใช้", () => {
       },
     })
     const files = {
-      slips: [slipUsed, small(slipUsed), slipUnused, small(slipUnused)].map((p) => file(p)),
+      slips: [slipUsed, small(slipUsed), slipVoided, slipUnused, small(slipUnused)].map((p) =>
+        file(p),
+      ),
       references: [
         ...[refUsed, small(refUsed), refUnused, small(refUnused)].map((p) => file(p)),
         file(recent, "2026-01-02T12:00:00Z"),

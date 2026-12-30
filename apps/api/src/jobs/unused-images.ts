@@ -2,11 +2,10 @@ import cron from "node-cron"
 
 import { storageBucket, type BucketName } from "../lib/image-storage"
 import { prisma } from "../lib/prisma"
-import type { OrderFileFolder } from "../modules/order-files/order-files.schema"
+import { ORDER_FILE_FOLDERS } from "../modules/order-files/order-files.schema"
 import type { UploadFolder } from "../modules/upload-image/upload-image.schema"
 
 const IMAGE_FOLDERS = ["products", "product-categories"] satisfies UploadFolder[]
-const ORDER_FILE_FOLDERS = ["slips", "references"] satisfies OrderFileFolder[]
 const PAGE_SIZE = 1000
 const MIN_AGE_MS = 24 * 60 * 60 * 1000
 
@@ -31,7 +30,7 @@ const listOldPaths = async (bucket: BucketName, folder: string, now: Date) => {
   }
 }
 
-const listOldFiles = async (bucket: BucketName, folders: string[], now: Date) => {
+const listOldFiles = async (bucket: BucketName, folders: readonly string[], now: Date) => {
   const oldPaths: string[] = []
   for (const folder of folders) oldPaths.push(...(await listOldPaths(bucket, folder, now)))
   return oldPaths
