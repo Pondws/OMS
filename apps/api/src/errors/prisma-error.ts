@@ -1,24 +1,29 @@
 import { Prisma } from "../../generated/prisma/client"
 import { AppError } from "./app-error"
 
-// ท้ายชื่อ unique index → ข้อความ
+// ท้ายชื่อ unique index → ข้อความ ใช้คำแรกที่ตรง _item_image_path_key จึงต้องมาก่อน _path_key
 const DUPLICATE_MESSAGES = {
   _name_key: "ชื่อนี้ถูกใช้แล้ว",
   _slug_key: "slug นี้ถูกใช้แล้ว",
   _sku_key: "รหัส SKU นี้ถูกใช้แล้ว",
   _code_key: "รหัสนี้ถูกใช้แล้ว",
+  _item_image_path_key: "มีรูปที่ถูกใช้ในออเดอร์อื่นแล้ว กรุณาอัปโหลดใหม่",
   _path_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _url_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _sort_order_key: "ลำดับรูปซ้ำกัน",
+  _phone_key: "เบอร์โทรนี้ถูกใช้แล้ว",
+  _address_default_key: "มีที่อยู่หลักอยู่แล้ว",
+  _request_id_key: "รายการนี้ถูกบันทึกไปแล้ว",
 }
 
-// ท้ายชื่อ CHECK → ข้อความ ใช้คำแรกที่ตรง _compare_at_price_check จึงต้องมาก่อน _price_check
+// ท้ายชื่อ CHECK → ข้อความ ใช้คำแรกที่ตรง _compare_at_price_check และ _unit_price_check จึงต้องมาก่อน _price_check
 const CHECK_MESSAGES = {
   _name_check: "ชื่อต้องไม่ว่าง",
   _sku_check: "รหัส SKU ต้องไม่ว่าง",
   _sku_prefix_check: "รหัสนำหน้า SKU ใช้ได้เฉพาะ A–Z 0–9 และ - คั่นกลาง ไม่เกิน 20 ตัว",
   _stock_check: "สต็อกต้องไม่ติดลบ",
   _compare_at_price_check: "ราคาก่อนลดต้องมากกว่าราคาขาย",
+  _unit_price_check: "ราคาต้องไม่ติดลบ",
   _price_check: "ราคาต้องมากกว่า 0",
   _color_hex_check: "รหัสสีไม่ถูกต้อง",
   _slug_check: "slug ไม่ถูกต้อง",
@@ -28,6 +33,14 @@ const CHECK_MESSAGES = {
   _description_check: "คำอธิบายต้องไม่เกิน 120 ตัวอักษร",
   _attribute_code_check: "รหัสคุณลักษณะใช้ได้เฉพาะ A–Z 0–9 และ _ ไม่เกิน 20 ตัว",
   _option_code_check: "รหัสตัวเลือกใช้ได้เฉพาะ A–Z และ 0–9 ไม่เกิน 10 ตัว",
+  _phone_check: "เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก",
+  _phone_required_check: "ต้องมีเบอร์โทร",
+  _delivery_check: "จัดส่งต้องมีชื่อผู้รับ เบอร์โทร และที่อยู่",
+  _discount_check: "ส่วนลดต้องไม่ติดลบ และไม่เกินราคารวมของรายการ",
+  _delivery_fee_check: "ค่าส่งต้องไม่ติดลบ",
+  _refunded_amount_check: "ยอดคืนต้องไม่ติดลบ และไม่เกินยอดที่รับแล้ว",
+  _quantity_check: "จำนวนต้องมากกว่า 0",
+  payment_amount_check: "จำนวนเงินต้องมากกว่า 0",
 }
 
 type DriverError = {
@@ -56,6 +69,7 @@ const duplicateMessage = (meta: Record<string, unknown> | undefined) => {
 const DUPLICATE_FIELDS: Record<string, string | undefined> = {
   variant_attribute_code_key: "code",
   product_category_slug_key: "slug",
+  customer_phone_key: "phone",
 }
 
 const duplicateField = (meta: Record<string, unknown> | undefined) =>

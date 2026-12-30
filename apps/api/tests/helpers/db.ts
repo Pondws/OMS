@@ -4,6 +4,7 @@ import request from "supertest"
 
 import { UserRole } from "../../generated/prisma/client"
 import app from "../../src/app"
+import { toAppError } from "../../src/errors/prisma-error"
 import { auth } from "../../src/lib/auth"
 import { prisma } from "../../src/lib/prisma"
 
@@ -11,8 +12,19 @@ export { prisma }
 
 export const resetShop = () =>
   prisma.$executeRaw`
-    TRUNCATE product, product_category, product_tag, variant_attribute CASCADE
+    TRUNCATE product, product_category, product_tag, variant_attribute, customer, "order"
+    RESTART IDENTITY CASCADE
   `
+
+/** error ที่ผู้ใช้จะเห็นเมื่อฐานข้อมูลปฏิเสธการบันทึก */
+export const errorOf = async (write: Promise<unknown>) => {
+  const error = await write.then(
+    () => undefined,
+    (e: unknown) => e,
+  )
+  const appError = toAppError(error)
+  return appError && { status: appError.statusCode, message: appError.message }
+}
 
 /** สร้างผู้ใช้แล้วล็อกอินผ่าน API จริง */
 export const login = async (role: UserRole = "ADMIN") => {
