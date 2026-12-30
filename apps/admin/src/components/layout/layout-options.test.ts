@@ -9,6 +9,7 @@ describe("เมนูหลัก", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
+      ["พนักงาน", ["พนักงาน"]],
     ])
   })
 
@@ -21,6 +22,7 @@ describe("เมนูหลัก", () => {
     ["/products/attributes", "/products/attributes"],
     ["/inventory", "/inventory"],
     ["/inventory/movements", "/inventory/movements"],
+    ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
   })
@@ -35,6 +37,10 @@ describe("getVisibleMenus", () => {
       "สินค้า",
       "คลังสินค้า",
     ])
+  })
+
+  it("แสดงเมนูพนักงานเมื่อดูได้", () => {
+    expect(titles({ product: "none", inventory: "none", staff: "view" })).toEqual(["พนักงาน"])
   })
 
   it("ซ่อนทั้งกลุ่มเมื่อไม่เหลือเมนู", () => {

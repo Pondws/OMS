@@ -1,4 +1,15 @@
-import { Box, Boxes, History, Layers, Package, Puzzle, Tag, Warehouse } from "lucide-react"
+import {
+  Box,
+  Boxes,
+  History,
+  Layers,
+  Package,
+  Puzzle,
+  Tag,
+  UserCog,
+  Users,
+  Warehouse,
+} from "lucide-react"
 
 import { MODULE_PAGES } from "@/lib/module-pages"
 import { hasPermission, type Feature, type Permissions } from "@/lib/permissions"
@@ -29,6 +40,12 @@ export const SIDEBAR_MENUS = [
       { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
       { ...toItem(MODULE_PAGES.movement), icon: History },
     ],
+  },
+  {
+    id: "staff-group",
+    title: "พนักงาน",
+    icon: Users,
+    items: [{ ...toItem(MODULE_PAGES.staff), icon: UserCog }],
   },
 ]
 

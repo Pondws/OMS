@@ -25,6 +25,7 @@ const FEATURE_OF_PATH = {
   "/variant-attributes": "product",
   "/products": "product",
   "/inventory": "inventory",
+  "/staff": "staff",
 } as const
 
 const METHODS_OF_LEVEL = {

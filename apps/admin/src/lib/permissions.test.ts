@@ -38,6 +38,7 @@ describe("getPageAccess", () => {
     ["/products/attributes/abc", "product", "view"],
     ["/inventory", "inventory", "view"],
     ["/inventory/movements", "inventory", "view"],
+    ["/staff", "staff", "view"],
   ])("%s ต้องมีสิทธิ์ %s ระดับ %s", (pathname, feature, level) => {
     expect(getPageAccess(pathname)).toMatchObject({ feature, level })
   })
