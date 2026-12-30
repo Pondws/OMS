@@ -74,12 +74,8 @@ export function DeleteCategoryDialog({ item, dialogProps, remove }: Props) {
   }
 
   const handleEscape = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Escape") return
-    setIsTyping(false)
-    if (fieldRef.current?.querySelector('[aria-expanded="true"]')) return
-    // ปล่อยไว้ Autocomplete จะล้างข้อความแต่ไม่ล้างค่า ช่องดูว่างทั้งที่ปุ่มยังย้ายไปหมวดเดิมได้
-    event.stopPropagation()
-    if (!dialogProps.isPending) dialogProps.onClose()
+    // Autocomplete คืนข้อความเป็นหมวดที่เลือกไว้
+    if (event.key === "Escape") setIsTyping(false)
   }
 
   const chosen = isTyping ? null : target

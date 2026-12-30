@@ -1,4 +1,5 @@
 import { defineModule } from "@/lib/define-module"
+import { oneOf } from "@/lib/list-filters"
 import { MODULE_PAGES } from "@/lib/module-pages"
 import type { Status } from "@/types/status-type"
 
@@ -27,6 +28,12 @@ export const SALE_STATUS_FILTER = [
   { label: SALE_STATUS_TEXT.ACTIVE, value: "ACTIVE" },
   { label: SALE_STATUS_TEXT.INACTIVE, value: "INACTIVE" },
 ]
+
+/** URL แก้เองได้ ถ้าส่งค่าที่ไม่รู้จัก API จะตอบ 400 และเปิดหน้าไม่ได้ */
+export const ignoreUnknownStatus = <T extends { status: string }>(values: T): T => ({
+  ...values,
+  status: oneOf(SALE_STATUS_FILTER, values.status),
+})
 
 export const DEFAULT_VALUES: ProductFormValues = {
   name: "",
