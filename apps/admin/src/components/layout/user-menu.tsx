@@ -21,6 +21,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useAskBeforeLeave } from "@/hooks/use-leave-guard"
 import { useMe } from "@/hooks/use-me"
 import { authApi } from "@/lib/auth-api"
 import { getInitial } from "@/lib/get-initial"
@@ -30,6 +31,7 @@ export function UserMenu() {
   const router = useRouter()
   const { isMobile } = useSidebar()
   const queryClient = useQueryClient()
+  const askBeforeLeave = useAskBeforeLeave()
   const { data } = useMe()
   const name = data?.name ?? ""
   const email = data?.email ?? ""
@@ -87,7 +89,10 @@ export function UserMenu() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate()}>
+              <DropdownMenuItem
+                disabled={logout.isPending}
+                onClick={() => askBeforeLeave(() => logout.mutate())}
+              >
                 <LogOut />
                 {logout.isPending ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
               </DropdownMenuItem>

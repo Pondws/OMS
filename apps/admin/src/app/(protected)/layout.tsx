@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { LeaveGuardProvider } from "@/components/layout/leave-guard-provider"
 import { Topbar } from "@/components/layout/topbar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { AuthGuard, PermissionGuard } from "@/features/auth"
@@ -13,13 +14,15 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
         >
           ข้ามไปเนื้อหาหลัก
         </a>
-        <AppSidebar />
-        <SidebarInset>
-          <Topbar />
-          <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 -outline-offset-2">
-            <PermissionGuard>{children}</PermissionGuard>
-          </main>
-        </SidebarInset>
+        <LeaveGuardProvider>
+          <AppSidebar />
+          <SidebarInset>
+            <Topbar />
+            <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 -outline-offset-2">
+              <PermissionGuard>{children}</PermissionGuard>
+            </main>
+          </SidebarInset>
+        </LeaveGuardProvider>
       </SidebarProvider>
     </AuthGuard>
   )
