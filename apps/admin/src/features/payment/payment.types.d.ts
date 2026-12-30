@@ -3,8 +3,11 @@ import type {
   PAYMENT_KINDS,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
+  PAYMENT_VIEWS,
+  PaymentListItemResponse,
   PaymentResponse,
   PaymentSummaryResponse,
+  SlipCheckResponse,
 } from "./payment.response"
 
 export namespace PaymentType {
@@ -12,9 +15,27 @@ export namespace PaymentType {
   export type Method = (typeof PAYMENT_METHODS)[number]
   export type Status = (typeof PAYMENT_STATUSES)[number]
 
+  export type View = (typeof PAYMENT_VIEWS)[number]
+
   export type Summary = PaymentSummaryResponse
   export type Payment = PaymentResponse
   export type OrderMoney = OrderMoneyResponse
+  export type ListItem = PaymentListItemResponse
+  export type SlipCheck = SlipCheckResponse
+
+  /** ค่าว่าง = ไม่กรอง */
+  export type Filters = {
+    view: View
+    kind: string
+    method: string
+    startDate: string
+    endDate: string
+  }
+
+  export interface ListParams extends Partial<Filters> {
+    page?: number
+    limit?: number
+  }
 
   /** เงินที่รับ ใช้ทั้งในออเดอร์เดิมและพร้อมการสร้างออเดอร์ */
   export type ReceiptBody =

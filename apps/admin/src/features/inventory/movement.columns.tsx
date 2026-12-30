@@ -7,6 +7,7 @@ import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { formatThaiDateTime } from "@/lib/day"
 import { MODULE_PAGES } from "@/lib/module-pages"
+import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
 
 import { MOVEMENT_REASON_TEXT } from "./inventory.const"
 import { InventoryType } from "./inventory.types"
@@ -68,10 +69,10 @@ export const movementColumns = columnHelper.columns([
       // หมายเหตุที่ระบบเขียนมีแค่เลขออเดอร์ จึงแสดงเป็นลิงก์แทน
       original.order ? (
         <Link
-          href={`${MODULE_PAGES.order.path}/${original.order.id}`}
+          href={getOrderPath(original.order.id)}
           className="rounded-sm text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {MODULE_PAGES.order.name} #{original.order.number}
+          {MODULE_PAGES.order.name} {formatOrderNumber(original.order.number)}
         </Link>
       ) : (
         getValue() || emptyCell

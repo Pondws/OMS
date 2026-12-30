@@ -9,6 +9,7 @@ import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
 import { useListQuery } from "@/hooks/use-list-query"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
+import { getOrderPath } from "@/lib/order-ref"
 
 import { OrderFilters } from "./order-filters"
 import { OrderViews } from "./order-views"
@@ -71,7 +72,7 @@ export function OrderTable() {
         isFiltered={isFiltered}
         onClearFilters={clearFilters}
         getRowId={(row) => row.id}
-        onRowClick={({ id }) => router.push(ORDER.path.edit(id))}
+        onRowClick={({ id }) => router.push(getOrderPath(id))}
         emptyTitle={
           values.view === "all"
             ? `ยังไม่มี${ORDER.name}`

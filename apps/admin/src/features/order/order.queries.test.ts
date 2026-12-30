@@ -1,8 +1,9 @@
-import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query"
+import { MutationObserver, QueryClient } from "@tanstack/react-query"
 import { expect, it, vi } from "vitest"
 
 import { customerQueries } from "@/features/customer"
 import { INVENTORY } from "@/features/inventory"
+import { paymentQueries } from "@/features/payment/payment.queries"
 import { PRODUCT } from "@/features/product/product.const"
 import { apiClient } from "@/lib/api-client"
 import { ORDER_KEY } from "@/lib/order-query-key"
@@ -13,8 +14,6 @@ import {
   changeOrderStatusMutation,
   createOrderMutation,
   getImageRefetchInterval,
-  isImageLinkOld,
-  isShowingOldData,
   orderQueries,
   prependActivity,
   updateOrderMutation,
@@ -55,34 +54,10 @@ it("โหลดใหม่ก่อนลิงก์รูปหมดอา�
   expect(getImageRefetchInterval(undefined)).toBe(false)
 })
 
-it("รูปเสียทั้งที่ลิงก์ยังใหม่ ไม่ถือว่าหมดอายุ จึงไม่โหลดวน", () => {
-  const loadedAt = 1_000_000
-  expect(isImageLinkOld(loadedAt, loadedAt + 1_000)).toBe(false)
-  // คำตอบใช้เวลาเดินทางได้ถึง 15 วินาที ลิงก์จึงหมดอายุก่อนครบ 10 นาทีนับจากที่ได้รับ
-  expect(isImageLinkOld(loadedAt, loadedAt + LINK_LIFETIME - 15_000)).toBe(true)
-})
-
 it("บันทึกใหม่ขึ้นก่อน และไม่ซ้ำเมื่อโหลดประวัติใหม่มาแล้ว", () => {
   const added = prependActivity(order([]), note)
   expect(added.activities.map(({ id }) => id)).toEqual(["n", "c"])
   expect(prependActivity(added, note)).toBe(added)
-})
-
-it("โหลดใหม่ไม่สำเร็จแต่ยังมีข้อมูลเดิม ต้องบอกว่าข้อมูลอาจเก่า จนกว่าจะโหลดได้", async () => {
-  const queryFn = vi.fn().mockResolvedValue("ใหม่").mockRejectedValueOnce(new Error("ล่ม"))
-  const client = new QueryClient()
-  client.setQueryData(["x"], "เดิม")
-  const observer = new QueryObserver(client, { queryKey: ["x"], queryFn, retry: false })
-  expect(isShowingOldData(observer.getCurrentResult())).toBe(false)
-
-  const failed = await observer.refetch()
-  expect(failed.data).toBe("เดิม")
-  expect(isShowingOldData(failed)).toBe(true)
-  expect(isShowingOldData(await observer.refetch())).toBe(false)
-})
-
-it("ออฟไลน์อยู่จึงยังโหลดใหม่ไม่ได้ ถือว่าข้อมูลอาจเก่า", () => {
-  expect(isShowingOldData({ isRefetchError: false, isPaused: true })).toBe(true)
 })
 
 it("เพิ่มบันทึกไม่ได้ก็โหลดออเดอร์ใหม่ ฟอร์มจะได้หายไปเมื่อลูกค้าเพิ่งถูกลบ", async () => {
@@ -105,16 +80,21 @@ it("ทุก key อยู่ใต้ ORDER_KEY การลบลูกค้
 it.each([
   ["สร้างสำเร็จ", () => Promise.resolve({ status: 201, data: { data: { id: "a", number: 1 } } })],
   ["ไม่รู้ผล ออเดอร์อาจถูกสร้างไปแล้ว", () => Promise.reject(new Error("หมดเวลา"))],
-])("%s รายการออเดอร์และยอดของลูกค้าต้องโหลดใหม่", async (_label, respond) => {
+])("%s รายการออเดอร์ รายการเงิน และยอดของลูกค้าต้องโหลดใหม่", async (_label, respond) => {
   vi.spyOn(apiClient, "post").mockImplementationOnce(respond)
   const client = new QueryClient()
-  const keys = [orderQueries.list({}).queryKey, customerQueries.list({}).queryKey]
+  const keys = [
+    orderQueries.list({}).queryKey,
+    customerQueries.list({}).queryKey,
+    paymentQueries.list({}).queryKey,
+    paymentQueries.counts().queryKey,
+  ]
   for (const key of keys) client.setQueryData<unknown>(key, {})
 
   const create = new MutationObserver(client, createOrderMutation(client))
   await create.mutate({} as OrderType.CreateBody).catch(() => undefined)
 
-  expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })
 
 it.each([

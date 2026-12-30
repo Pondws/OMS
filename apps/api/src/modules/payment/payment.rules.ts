@@ -12,6 +12,12 @@ export type PaymentFacts = { kind: PaymentKind; status: PaymentStatus; amount: D
 export type PaymentAction = "CONFIRM" | "REJECT" | "VOID"
 export type MoneyAction = "RECEIVE" | "RECEIVE_BELOW_DEPOSIT" | "REFUND"
 
+/**
+ * สถานะเดียวที่นับเข้ายอดรับและยอดคืนของออเดอร์
+ * ยอดรวมในรายการเงินใช้ค่าเดียวกัน จึงตรงกับผลรวมของออเดอร์เสมอ
+ */
+export const COUNTED_STATUS = PaymentStatus.CONFIRMED
+
 /** ยอดรับที่ยังไม่มีใครตรวจ */
 export const pendingAmountOf = (payments: PaymentFacts[]) =>
   payments
@@ -35,17 +41,17 @@ export const receiptLimits = (order: MoneyFields, pendingAmount: Decimal) => {
 export const canUndo = ({ kind, status, amount }: PaymentFacts, netReceived: Decimal) =>
   kind === "REFUND" || status === "PENDING" || netReceived.gte(amount)
 
+export const canCheck = (role: UserRole, status: PaymentStatus) =>
+  status === "PENDING" && hasPermission(role, "payment", "edit")
+
 export const paymentActions = (
   role: UserRole,
   payment: PaymentFacts,
   netReceived: Decimal,
 ): PaymentAction[] => {
-  const isWaiting = payment.status === "PENDING"
-  const isOpen = isWaiting || payment.status === "CONFIRMED"
+  const isOpen = payment.status === "PENDING" || payment.status === COUNTED_STATUS
   return [
-    ...(isWaiting && hasPermission(role, "payment", "edit")
-      ? (["CONFIRM", "REJECT"] as const)
-      : []),
+    ...(canCheck(role, payment.status) ? (["CONFIRM", "REJECT"] as const) : []),
     ...(isOpen && canUndo(payment, netReceived) && hasPermission(role, "payment", "manage")
       ? (["VOID"] as const)
       : []),

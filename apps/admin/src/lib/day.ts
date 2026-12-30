@@ -27,6 +27,21 @@ export const parseDay = (value?: string) => {
   return isValid(date) ? date : undefined
 }
 
+// ต้องตรงกับ thai-day.ts ของ API
+const isDay = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  value >= "2000-01-01" &&
+  value <= "2100-12-31" &&
+  !!parseDay(value)
+
+type DayRange = { startDate: string; endDate: string }
+
+/** ช่วงวันจาก URL ที่ API ไม่รับได้ช่วงว่าง */
+export const validDayRange = ({ startDate, endDate }: DayRange): DayRange =>
+  isDay(startDate) && isDay(endDate) && startDate <= endDate
+    ? { startDate, endDate }
+    : { startDate: "", endDate: "" }
+
 export const formatThaiDateTime = (value: string) =>
   thaiDateTime.format(new Date(value)).replace(",", "")
 

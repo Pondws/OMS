@@ -1,7 +1,6 @@
 import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
-import { signOrderFiles, smallImagePath } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { moneyActions, pendingAmountOf, receiptLimits } from "../payment/payment.rules"
@@ -18,18 +17,8 @@ import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
 import { movesStockNext, statusSteps } from "./order.status"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
+import { signImages } from "./sign-images"
 import { updateOrder } from "./update-order"
-
-const signImages = async (orderId: string, paths: string[]) => {
-  try {
-    return await signOrderFiles(paths.flatMap((path) => [path, smallImagePath(path)]))
-  } catch (error) {
-    // ดูออเดอร์ต้องทำได้แม้ storage ล่ม และ log เฉพาะข้อความ เพราะตัว error อาจมีลิงก์ติดมา
-    const message = error instanceof Error ? error.message : "ไม่ทราบสาเหตุ"
-    console.error("[order] สร้างลิงก์รูปไม่ได้", orderId, message)
-    return new Map<string, string>()
-  }
-}
 
 export const orderService = {
   getAll: async (query: GetOrders) => {

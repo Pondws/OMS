@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button"
 import { PAYMENT_FEATURE, useSlipUpload } from "@/features/payment"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
+import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
 
 import { OrderFormLayout } from "./order-form-layout"
 import { buildOrderPayload } from "./order-form.payload"
 import { getInitialValues } from "./order-form.values"
 import { OrderPaymentFields } from "./order-payment-fields"
-import { formatOrderNumber, ORDER } from "./order.const"
+import { ORDER } from "./order.const"
 import { UnknownResultNotice } from "./unknown-result-notice"
 import { useOrderForm } from "./use-order-form"
 import { useSubmitOrder } from "./use-submit-order"
@@ -56,7 +57,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       } else {
         toast.success(`สร้างออเดอร์ ${formatOrderNumber(number)} แล้ว`)
       }
-      router.replace(ORDER.path.edit(id))
+      router.replace(getOrderPath(id))
     },
     onRefused: state.showRefusal,
   })

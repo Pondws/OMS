@@ -1,8 +1,29 @@
-import { mutationOptions, type QueryClient } from "@tanstack/react-query"
+import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query"
 
 import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { paymentApi } from "./payment.api"
+import { PAYMENT } from "./payment.const"
+import type { PaymentType } from "./payment.types"
+
+export const paymentQueries = {
+  list: (params: PaymentType.ListParams) =>
+    queryOptions({
+      queryKey: PAYMENT.queryKey.list(params),
+      queryFn: () => paymentApi.getAll(params),
+    }),
+  /** อยู่ใต้ key ของรายการ เพราะทุกอย่างที่ทำให้รายการเปลี่ยนทำให้จำนวนเปลี่ยนด้วย */
+  counts: () =>
+    queryOptions({
+      queryKey: [...PAYMENT.queryKey.lists, "counts"] as const,
+      queryFn: paymentApi.getCounts,
+    }),
+  slipCheck: (id: string) =>
+    queryOptions({
+      queryKey: PAYMENT.queryKey.slipCheck(id),
+      queryFn: () => paymentApi.getSlipCheck(id),
+    }),
+}
 
 export const paymentMutations = (queryClient: QueryClient) => {
   const shared = {

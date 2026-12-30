@@ -42,6 +42,8 @@ type Props = {
   modal?: boolean
   /** false = กดนอกแผงแล้วไม่ปิด (ใช้คู่กับ modal={false} เวลากดแถวอื่นในตารางแล้วอยากให้แผงเปลี่ยนตาม) */
   closeOnOutsideClick?: boolean
+  /** ไม่ใส่ = กลับไปที่ปุ่มที่เปิดแผง */
+  getReturnFocus?: () => HTMLElement | null
   className?: string
 }
 
@@ -58,6 +60,7 @@ export function SideSheet({
   size = "md",
   modal = true,
   closeOnOutsideClick = true,
+  getReturnFocus,
   className,
 }: Props) {
   // บนมือถือแผงคลุมทั้งจอ โฟกัสต้องไม่หลุดไปหน้าที่มองไม่เห็น
@@ -72,6 +75,7 @@ export function SideSheet({
     >
       <SheetContent
         side={side}
+        finalFocus={getReturnFocus}
         className={cn(
           "flex w-full flex-col gap-0 p-0 max-md:w-full! max-md:max-w-none! max-md:border-0!",
           SIZES[size],

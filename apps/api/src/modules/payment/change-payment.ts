@@ -11,11 +11,13 @@ import {
   type Actor,
   type OrderLedger,
 } from "./order-ledger"
-import { canUndo } from "./payment.rules"
+import { canUndo, COUNTED_STATUS } from "./payment.rules"
 import type { ConfirmPayment, PaymentReason } from "./payment.schema"
 
 type Tx = Prisma.TransactionClient
 type PaymentRow = Prisma.PaymentGetPayload<{ select: typeof paymentSelect }>
+
+export const PAYMENT_NOT_FOUND = "ไม่พบรายการเงินนี้"
 
 const DONE_MESSAGES: Partial<Record<PaymentStatus, string>> = {
   CONFIRMED: "รายการนี้ถูกยืนยันไปแล้ว",
@@ -30,7 +32,7 @@ const changePayment = (
 ) =>
   prisma.$transaction(async (tx) => {
     const found = await tx.payment.findUnique({ where: { id }, select: { orderId: true } })
-    if (!found) throw new AppError(404, "ไม่พบรายการเงินนี้")
+    if (!found) throw new AppError(404, PAYMENT_NOT_FOUND)
 
     const order = await lockLedger(tx, found.orderId)
     // อ่านหลังล็อก เพราะคนอื่นอาจเพิ่งตรวจหรือยกเลิกรายการนี้ไป
@@ -49,7 +51,7 @@ export const confirmPayment = (actor: Actor, id: string, body: ConfirmPayment) =
     const amount = new Prisma.Decimal(body.amount)
     const saved = await tx.payment.update({
       where: { id },
-      data: { status: "CONFIRMED", amount, ...checkedBy(actor) },
+      data: { status: COUNTED_STATUS, amount, ...checkedBy(actor) },
       select: paymentSelect,
     })
     await addToLedger(tx, order, { received: amount })
@@ -82,7 +84,7 @@ export const voidPayment = (actor: Actor, id: string, { reason }: PaymentReason)
       select: paymentSelect,
     })
     // รายการที่รอตรวจยังไม่เคยถูกนับเข้ายอดของออเดอร์
-    if (payment.status === "CONFIRMED") {
+    if (payment.status === COUNTED_STATUS) {
       const amount = payment.amount.negated()
       await addToLedger(
         tx,

@@ -20,6 +20,7 @@ type Props = {
   notice?: ReactNode
   onSubmit: () => void
   onClose: () => void
+  getReturnFocus?: () => HTMLElement | null
   children: ReactNode
 }
 
@@ -36,6 +37,7 @@ export function PaymentSheet({
   notice,
   onSubmit,
   onClose,
+  getReturnFocus,
   children,
 }: Props) {
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -52,6 +54,7 @@ export function PaymentSheet({
       // กดพลาดนอกกล่องแล้วสิ่งที่กรอกจะหาย
       closeOnOutsideClick={false}
       size="lg"
+      getReturnFocus={getReturnFocus}
       title={title}
       description={description}
     >

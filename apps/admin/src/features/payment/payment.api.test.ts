@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client"
 import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { paymentApi } from "./payment.api"
-import { paymentMutations } from "./payment.queries"
+import { paymentMutations, paymentQueries } from "./payment.queries"
 
 const saved = {
   id: "p",
@@ -56,17 +56,20 @@ describe("paymentApi", () => {
 it.each([
   ["สำเร็จ", () => Promise.resolve({ data: { data: saved } })],
   ["ไม่รู้ผล", () => Promise.reject(new Error("หมดเวลา"))],
-])("%s ต้องโหลดออเดอร์ใหม่ทั้งรายการและรายละเอียด", async (_label, answer) => {
+])("%s ต้องโหลดออเดอร์และรายการเงินใหม่ทั้งหมด", async (_label, answer) => {
   vi.spyOn(apiClient, "post").mockImplementationOnce(answer)
   const client = new QueryClient()
   const keys = [
     [ORDER_KEY, "list"],
     [ORDER_KEY, "detail", "o"],
+    paymentQueries.list({}).queryKey,
+    paymentQueries.counts().queryKey,
+    paymentQueries.slipCheck("p").queryKey,
   ]
   for (const key of keys) client.setQueryData(key, {})
 
   const confirm = new MutationObserver(client, paymentMutations(client).confirm)
   await confirm.mutate({ id: "p", amount: "715" }).catch(() => undefined)
 
-  expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })

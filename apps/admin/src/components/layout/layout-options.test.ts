@@ -10,7 +10,7 @@ describe("เมนูหลัก", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
-      ["ออเดอร์", ["ออเดอร์"]],
+      ["ออเดอร์", ["ออเดอร์", "รายการเงิน"]],
       ["ลูกค้า", ["ลูกค้า"]],
       ["พนักงาน", ["พนักงาน"]],
     ])
@@ -26,6 +26,7 @@ describe("เมนูหลัก", () => {
     ["/inventory", "/inventory"],
     ["/inventory/movements", "/inventory/movements"],
     ["/orders/abc", "/orders"],
+    ["/payments", "/payments"],
     ["/customers/abc", "/customers"],
     ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
@@ -59,6 +60,13 @@ describe("getVisibleMenus", () => {
     expect(titles(kitchen)).not.toContain("ออเดอร์")
     expect(titles({ ...kitchen, customer: "edit" })).toContain("ลูกค้า")
     expect(titles({ ...kitchen, order: "edit" })).toContain("ออเดอร์")
+  })
+
+  it("รายการเงินขึ้นกับสิทธิ์การเงิน ไม่ใช่สิทธิ์ออเดอร์", () => {
+    const items = (permissions: Permissions) =>
+      getVisibleMenus(permissions).flatMap((menu) => menu.items.map(({ title }) => title))
+    expect(items({ ...NONE, order: "view" })).toEqual(["ออเดอร์"])
+    expect(items({ ...NONE, order: "view", payment: "view" })).toEqual(["ออเดอร์", "รายการเงิน"])
   })
 
   it("ซ่อนทั้งกลุ่มเมื่อไม่เหลือเมนู", () => {

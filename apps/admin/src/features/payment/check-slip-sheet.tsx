@@ -20,12 +20,14 @@ import type { PaymentType } from "./payment.types"
 
 type Props = {
   open: boolean
-  payment: PaymentType.Payment
+  payment: Pick<PaymentType.Payment, "id" | "amount" | "slip" | "actions">
   orderName: string
   outstanding: string
   /** ลิงก์สลิปหมดอายุ */
   onImageError?: () => void
   onClose: () => void
+  /** ใส่เมื่อปุ่มที่เปิดกล่องอาจหายไปหลังตรวจ */
+  getReturnFocus?: () => HTMLElement | null
 }
 
 export function CheckSlipSheet({
@@ -35,6 +37,7 @@ export function CheckSlipSheet({
   outstanding,
   onImageError,
   onClose,
+  getReturnFocus,
 }: Props) {
   const [result, setResult] = useState<"CONFIRM" | "REJECT">("CONFIRM")
   const [amount, setAmount] = useState(payment.amount)
@@ -95,6 +98,7 @@ export function CheckSlipSheet({
       error={failure ? handleError(failure) : undefined}
       onSubmit={submit}
       onClose={onClose}
+      getReturnFocus={getReturnFocus}
     >
       <div ref={ref} className="space-y-4">
         {isGone && (
