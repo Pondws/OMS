@@ -4,18 +4,21 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { SideSheet } from "@/components/shared/side-sheet"
+import { SideSheet, useSheetGuard } from "@/components/shared/side-sheet"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-me"
+import { cleanDigits, cleanPhone } from "@/lib/clean-input"
 import { handleError } from "@/lib/handle-error"
 
 import { CUSTOMER } from "./customer.const"
 import { useSaveAddress } from "./customer.queries"
-import { addressFormSchema, type AddressFormValues } from "./customer.schema"
+import { ADDRESS_LENGTH, addressFormSchema, type AddressFormValues } from "./customer.schema"
 import type { CustomerType } from "./customer.types"
+
+const cleanPostalCode = cleanDigits(ADDRESS_LENGTH.postalCode)
 
 type FormProps = {
   customer: CustomerType.Detail
@@ -42,6 +45,8 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
     },
   })
 
+  useSheetGuard({ isDirty, isBusy: save.isPending })
+
   const onSubmit = handleSubmit((values) => {
     if (!canEdit || save.isPending) return
     save.mutate(
@@ -63,6 +68,7 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
       <Input
         {...register("label")}
         label="ชื่อที่อยู่ (ไม่บังคับ)"
+        maxLength={ADDRESS_LENGTH.label}
         readOnly={!canEdit}
         placeholder="เช่น บ้าน ที่ทำงาน"
         error={!!errors.label}
@@ -71,6 +77,7 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
       <Input
         {...register("recipientName")}
         label="ชื่อผู้รับ"
+        maxLength={ADDRESS_LENGTH.recipientName}
         required
         readOnly={!canEdit}
         autoComplete="off"
@@ -81,6 +88,7 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
         {...register("recipientPhone")}
         label="เบอร์โทรผู้รับ"
         type="tel"
+        clean={cleanPhone}
         required
         readOnly={!canEdit}
         autoComplete="off"
@@ -90,6 +98,7 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
       <TextareaField
         {...register("address")}
         label="ที่อยู่"
+        maxLength={ADDRESS_LENGTH.address}
         rows={3}
         required
         readOnly={!canEdit}
@@ -100,6 +109,7 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
         {...register("postalCode")}
         label="รหัสไปรษณีย์ (ไม่บังคับ)"
         inputMode="numeric"
+        clean={cleanPostalCode}
         readOnly={!canEdit}
         autoComplete="off"
         error={!!errors.postalCode}
@@ -127,15 +137,7 @@ export function AddressFormSheet({ open, customer, address, onClose, onSaved }: 
   const save = useSaveAddress(customer.id)
 
   return (
-    <SideSheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !save.isPending) onClose()
-      }}
-      // กดพลาดนอกแผงแล้วสิ่งที่กรอกจะหาย
-      closeOnOutsideClick={false}
-      title={address ? "แก้ไขที่อยู่" : "เพิ่มที่อยู่"}
-    >
+    <SideSheet open={open} onClose={onClose} title={address ? "แก้ไขที่อยู่" : "เพิ่มที่อยู่"}>
       <AddressForm
         customer={customer}
         address={address}

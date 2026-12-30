@@ -35,9 +35,10 @@ export function ReceivePaymentSheet({ attempt, orderId, orderName, money }: Prop
     depositShortfall: money.depositShortfall,
     canReceiveLess: money.actions.includes("RECEIVE_BELOW_DEPOSIT"),
   }
+  const [initialAmount] = useState(() => suggestReceiptAmount(limits))
   const [values, setValues] = useState<ReceiptValues>(() => ({
     method: "",
-    amount: suggestReceiptAmount(limits),
+    amount: initialAmount,
     slip: null,
     reason: "",
   }))
@@ -63,7 +64,11 @@ export function ReceivePaymentSheet({ attempt, orderId, orderName, money }: Prop
       title={`รับเงิน${orderName}`}
       submitText={isMoney(values.amount) ? `บันทึกรับเงิน ${formatBaht(values.amount)}` : "บันทึกรับเงิน"}
       isSending={isSending}
-      isSubmitDisabled={slipUpload.isPending}
+      isUploading={slipUpload.isPending}
+      isDirty={
+        !isUnknown &&
+        (values.amount !== initialAmount || values.slip !== null || values.reason !== "")
+      }
       error={isUnknown ? undefined : error}
       notice={
         isUnknown && (

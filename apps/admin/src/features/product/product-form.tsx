@@ -29,16 +29,17 @@ import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
 import { useCan } from "@/hooks/use-me"
 import { handleError, isConflictError } from "@/lib/handle-error"
+import { MAX_SLUG_LENGTH } from "@/lib/slug"
 import { slugFromName } from "@/lib/slug-from-name"
 import { cn } from "@/lib/utils"
 
 import { getRemovedSkus } from "./product-sku"
 import { skuCodesFromPrefix } from "./product-sku-code"
 import { skuColumns } from "./product.columns"
-import { DEFAULT_VALUES, MAX_IMAGES, PRODUCT } from "./product.const"
+import { DEFAULT_VALUES, MAX_IMAGES, MAX_SKU_PREFIX_LENGTH, PRODUCT } from "./product.const"
 import { toFormValues, toPayload } from "./product.mapper"
 import { productQueries, useSaveProduct } from "./product.queries"
-import { productSchema, type ProductFormValues } from "./product.schema"
+import { PRODUCT_LENGTH, productSchema, type ProductFormValues } from "./product.schema"
 import type { ProductType } from "./product.types"
 import { RemoveSkusDialog } from "./remove-skus-dialog"
 import { useProductAttributes } from "./use-product-attributes"
@@ -248,6 +249,7 @@ export function ProductForm({ id }: { id?: string }) {
                 readOnly={!canEdit}
                 required
                 label="ชื่อสินค้า"
+                maxLength={PRODUCT_LENGTH.name}
                 placeholder="กรุณากรอกชื่อสินค้า"
                 helperText={errors.name?.message}
                 error={!!errors.name}
@@ -262,6 +264,7 @@ export function ProductForm({ id }: { id?: string }) {
                 readOnly={!canEdit}
                 required
                 label="Slug"
+                maxLength={MAX_SLUG_LENGTH}
                 placeholder="เช่น basic-cotton-tee"
                 helperText={
                   errors.slug?.message ??
@@ -276,6 +279,7 @@ export function ProductForm({ id }: { id?: string }) {
                 </label>
                 <Textarea
                   id={descId}
+                  maxLength={PRODUCT_LENGTH.description}
                   rows={5}
                   placeholder="กรอกรายละเอียดสินค้า"
                   {...register("description")}
@@ -541,6 +545,7 @@ export function ProductForm({ id }: { id?: string }) {
                     onChange: (e) => onPrefixChange(e.target.value, savedSkus, isSubmitted),
                   })}
                   label="รหัสนำหน้า SKU"
+                  maxLength={MAX_SKU_PREFIX_LENGTH}
                   aria-describedby={prefixHintId}
                   placeholder="เช่น CK-STR (ไม่บังคับ)"
                   autoCapitalize="characters"

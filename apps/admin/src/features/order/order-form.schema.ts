@@ -50,17 +50,43 @@ const optionalPhoneSchema = z
   .refine((text) => !stripPhone(text) || isPhone(stripPhone(text)), "เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก")
 
 // ความยาวต้องตรงกับ order.schema.ts ของ API
-const nameSchema = textSchema().max(200, tooLong(200))
-const allergyNoteSchema = multilineTextSchema().max(500, tooLong(500))
-const instructionsSchema = multilineTextSchema().max(300, tooLong(300))
-const discountReasonSchema = requiredTextSchema("กรุณากรอกเหตุผลของส่วนลด").max(200, tooLong(200))
+export const ORDER_LENGTH = {
+  walkInName: 200,
+  allergyNote: 500,
+  instructions: 300,
+  discountReason: 200,
+}
+export const CUSTOM_CAKE_LENGTH = { name: 200, details: 1000, cakeMessage: 200 }
+
+const nameSchema = textSchema().max(ORDER_LENGTH.walkInName, tooLong(ORDER_LENGTH.walkInName))
+const allergyNoteSchema = multilineTextSchema().max(
+  ORDER_LENGTH.allergyNote,
+  tooLong(ORDER_LENGTH.allergyNote),
+)
+const instructionsSchema = multilineTextSchema().max(
+  ORDER_LENGTH.instructions,
+  tooLong(ORDER_LENGTH.instructions),
+)
+const discountReasonSchema = requiredTextSchema("กรุณากรอกเหตุผลของส่วนลด").max(
+  ORDER_LENGTH.discountReason,
+  tooLong(ORDER_LENGTH.discountReason),
+)
 const deliveryFeeSchema = moneySchema("กรุณากรอกค่าส่ง ถ้าส่งฟรีให้ใส่ 0")
 const discountSchema = moneySchema("กรุณากรอกส่วนลด")
 
 export const customCakeSchema = z.object({
-  name: requiredTextSchema("กรุณากรอกชื่อเค้ก").max(200, tooLong(200)),
-  details: multilineTextSchema().max(1000, tooLong(1000)),
-  cakeMessage: multilineTextSchema().max(200, tooLong(200)),
+  name: requiredTextSchema("กรุณากรอกชื่อเค้ก").max(
+    CUSTOM_CAKE_LENGTH.name,
+    tooLong(CUSTOM_CAKE_LENGTH.name),
+  ),
+  details: multilineTextSchema().max(
+    CUSTOM_CAKE_LENGTH.details,
+    tooLong(CUSTOM_CAKE_LENGTH.details),
+  ),
+  cakeMessage: multilineTextSchema().max(
+    CUSTOM_CAKE_LENGTH.cakeMessage,
+    tooLong(CUSTOM_CAKE_LENGTH.cakeMessage),
+  ),
   unitPrice: moneySchema("กรุณากรอกราคา"),
   quantity: quantitySchema,
   images: z

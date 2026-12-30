@@ -6,6 +6,10 @@ import { isPhone, stripPhone } from "./customer.phone"
 
 const tooLong = (max: number) => `ยาวได้ไม่เกิน ${max.toLocaleString()} ตัวอักษร`
 
+// ความยาวต้องตรงกับ customer.schema.ts ของ API
+export const CUSTOMER_LENGTH = { name: 200, email: 254, allergies: 500, note: 2000 }
+export const ADDRESS_LENGTH = { label: 100, recipientName: 200, address: 500, postalCode: 5 }
+
 const phoneSchema = z
   .string()
   .transform(stripPhone)
@@ -20,20 +24,28 @@ const phoneSchema = z
   )
 
 export const customerFormSchema = z.object({
-  name: requiredTextSchema("กรุณากรอกชื่อ").max(200, tooLong(200)),
+  name: requiredTextSchema("กรุณากรอกชื่อ").max(CUSTOMER_LENGTH.name, tooLong(CUSTOMER_LENGTH.name)),
   phone: phoneSchema,
   email: textSchema()
-    .max(254, tooLong(254))
+    .max(CUSTOMER_LENGTH.email, tooLong(CUSTOMER_LENGTH.email))
     .refine((value) => !value || z.email().safeParse(value).success, "รูปแบบอีเมลไม่ถูกต้อง"),
-  allergies: multilineTextSchema().max(500, tooLong(500)),
-  note: multilineTextSchema().max(2000, tooLong(2000)),
+  allergies: multilineTextSchema().max(
+    CUSTOMER_LENGTH.allergies,
+    tooLong(CUSTOMER_LENGTH.allergies),
+  ),
+  note: multilineTextSchema().max(CUSTOMER_LENGTH.note, tooLong(CUSTOMER_LENGTH.note)),
 })
 
 export const addressFormSchema = z.object({
-  label: textSchema().max(100, tooLong(100)),
-  recipientName: requiredTextSchema("กรุณากรอกชื่อผู้รับ").max(200, tooLong(200)),
+  label: textSchema().max(ADDRESS_LENGTH.label, tooLong(ADDRESS_LENGTH.label)),
+  recipientName: requiredTextSchema("กรุณากรอกชื่อผู้รับ").max(
+    ADDRESS_LENGTH.recipientName,
+    tooLong(ADDRESS_LENGTH.recipientName),
+  ),
   recipientPhone: phoneSchema,
-  address: multilineTextSchema().min(1, "กรุณากรอกที่อยู่").max(500, tooLong(500)),
+  address: multilineTextSchema()
+    .min(1, "กรุณากรอกที่อยู่")
+    .max(ADDRESS_LENGTH.address, tooLong(ADDRESS_LENGTH.address)),
   postalCode: textSchema().regex(/^(?:[0-9]{5})?$/, "รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก"),
 })
 

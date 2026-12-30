@@ -9,7 +9,7 @@ import { useCan } from "@/hooks/use-me"
 import { handleError } from "@/lib/handle-error"
 import { VIEW_ONLY_TEXT } from "@/lib/permissions"
 
-import { ORDER } from "./order.const"
+import { MAX_NOTE_LENGTH, ORDER } from "./order.const"
 import { useAddOrderNote } from "./order.queries"
 import { orderNoteSchema, type OrderNoteValues } from "./order.schema"
 
@@ -36,6 +36,7 @@ export function OrderNoteForm({ orderId }: { orderId: string }) {
       <TextareaField
         {...register("note")}
         label="บันทึกภายใน"
+        maxLength={MAX_NOTE_LENGTH}
         rows={2}
         placeholder="เห็นเฉพาะพนักงาน ลูกค้าไม่เห็น"
         // บันทึกสำเร็จแล้วช่องจะถูกล้าง ข้อความที่พิมพ์ต่อระหว่างรอจึงต้องไม่มี

@@ -31,7 +31,13 @@ import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
 
-import { getCodeLock, suggestAttributeCode, suggestOptionCode } from "./variant-attribute.code"
+import {
+  getCodeLock,
+  MAX_ATTRIBUTE_CODE,
+  MAX_OPTION_CODE,
+  suggestAttributeCode,
+  suggestOptionCode,
+} from "./variant-attribute.code"
 import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import { useSaveVariantAttribute, variantAttributeQueries } from "./variant-attribute.queries"
 import {
@@ -39,6 +45,7 @@ import {
   DEFAULT_VALUES,
   DISPLAY_TYPE_LABEL,
   EMPTY_OPTION,
+  MAX_NAME_LENGTH,
   MAX_OPTIONS,
   shouldLoadData,
   toFormValues,
@@ -216,6 +223,7 @@ function OptionRow({
         <div className="min-w-0 flex-1 basis-40">
           <Input
             {...register(`options.${index}.name`, { onChange: (e) => fillCode(e.target.value) })}
+            maxLength={MAX_NAME_LENGTH}
             readOnly={!canEdit}
             aria-label={`ชื่อตัวเลือกที่ ${no}`}
             placeholder={isCircle ? "เช่น แดง" : "เช่น S, M, L"}
@@ -235,6 +243,7 @@ function OptionRow({
               onChange: () => setValue(`options.${index}.codeEdited`, true),
             })}
             aria-label={`รหัสตัวเลือกที่ ${no}`}
+            maxLength={MAX_OPTION_CODE}
             aria-describedby={codeLock ? codeLockId : undefined}
             placeholder="รหัส เช่น 2LB"
             autoCapitalize="characters"
@@ -436,6 +445,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
               <div className="flex flex-col gap-6">
                 <Input
                   {...register("name", { onChange: (e) => fillCode(e.target.value) })}
+                  maxLength={MAX_NAME_LENGTH}
                   readOnly={!canEdit}
                   label="ชื่อคุณลักษณะ"
                   required
@@ -446,6 +456,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
                 <div>
                   <Input
                     {...register("code", { onChange: () => setValue("codeEdited", true) })}
+                    maxLength={MAX_ATTRIBUTE_CODE}
                     label="รหัสคุณลักษณะ"
                     required
                     aria-describedby={codeHintId}

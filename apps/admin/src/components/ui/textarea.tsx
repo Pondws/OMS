@@ -1,13 +1,14 @@
 import * as React from "react"
 
 import { Label } from "@/components/ui/label"
+import { pasteTrimmed } from "@/lib/paste-trimmed"
 import { cn } from "@/lib/utils"
 
 type TextareaProps = React.ComponentProps<"textarea"> & {
   label?: React.ReactNode
 }
 
-function Textarea({ className, label, id, ...props }: TextareaProps) {
+function Textarea({ className, label, id, onPaste, ...props }: TextareaProps) {
   const generatedId = React.useId()
   const textareaId = id ?? generatedId
 
@@ -22,6 +23,10 @@ function Textarea({ className, label, id, ...props }: TextareaProps) {
           className,
         )}
         {...props}
+        onPaste={(event) => {
+          onPaste?.(event)
+          pasteTrimmed(event, props.maxLength)
+        }}
       />
     </>
   )

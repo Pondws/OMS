@@ -7,20 +7,21 @@ import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { ConflictNotice } from "@/components/shared/conflict-notice"
-import { SideSheet } from "@/components/shared/side-sheet"
+import { SideSheet, useSheetGuard } from "@/components/shared/side-sheet"
 import { TextareaField } from "@/components/shared/textarea-field"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useCan } from "@/hooks/use-me"
+import { cleanPhone } from "@/lib/clean-input"
 import { getFieldError, handleError } from "@/lib/handle-error"
 
 import { getPhoneOwner, isStaleError } from "./customer.conflict"
 import { ADD_CUSTOMER_TEXT, CUSTOMER } from "./customer.const"
 import { isPhone, stripPhone } from "./customer.phone"
 import { customerQueries, useSaveCustomer } from "./customer.queries"
-import { customerFormSchema, type CustomerFormValues } from "./customer.schema"
+import { CUSTOMER_LENGTH, customerFormSchema, type CustomerFormValues } from "./customer.schema"
 import type { CustomerType } from "./customer.types"
 
 const toFormValues = (customer: CustomerType.Detail): CustomerFormValues => ({
@@ -56,6 +57,8 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
       ? toFormValues(loaded)
       : { name: "", phone: "", email: "", allergies: "", note: "", ...initial },
   })
+
+  useSheetGuard({ isDirty, isBusy: save.isPending })
 
   const phone = stripPhone(useWatch({ control, name: "phone" }))
   const searchedPhone = useDebounce(phone)
@@ -122,6 +125,7 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
       <Input
         {...register("name")}
         label="ชื่อ"
+        maxLength={CUSTOMER_LENGTH.name}
         required
         readOnly={!canEdit}
         autoComplete="off"
@@ -138,6 +142,7 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
           })}
           label="เบอร์โทร"
           type="tel"
+          clean={cleanPhone}
           required
           readOnly={!canEdit}
           autoComplete="off"
@@ -168,6 +173,7 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
         {...register("email")}
         label="อีเมล (ไม่บังคับ)"
         type="email"
+        maxLength={CUSTOMER_LENGTH.email}
         readOnly={!canEdit}
         autoComplete="off"
         error={!!errors.email}
@@ -177,6 +183,7 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
       <TextareaField
         {...register("allergies")}
         label="แพ้อาหาร (ไม่บังคับ)"
+        maxLength={CUSTOMER_LENGTH.allergies}
         rows={2}
         readOnly={!canEdit}
         placeholder="เช่น ถั่วลิสง นมวัว"
@@ -185,6 +192,7 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
       <TextareaField
         {...register("note")}
         label="โน้ตภายใน (ไม่บังคับ)"
+        maxLength={CUSTOMER_LENGTH.note}
         rows={3}
         readOnly={!canEdit}
         placeholder="ลูกค้าไม่เห็นข้อความนี้"
@@ -220,11 +228,7 @@ export function CustomerFormSheet({ open, customer, initial, onClose, onSelect }
   return (
     <SideSheet
       open={open}
-      onOpenChange={(next) => {
-        if (!next && !save.isPending) close()
-      }}
-      // กดพลาดนอกแผงแล้วสิ่งที่กรอกจะหาย
-      closeOnOutsideClick={false}
+      onClose={close}
       title={customer ? CUSTOMER.text("update") : ADD_CUSTOMER_TEXT}
     >
       <CustomerForm

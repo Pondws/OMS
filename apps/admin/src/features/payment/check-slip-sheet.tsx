@@ -13,7 +13,7 @@ import { handleError } from "@/lib/handle-error"
 import { isMoney } from "@/lib/satang"
 
 import { PaymentSheet } from "./payment-sheet"
-import { REASON_HINT } from "./payment.const"
+import { MAX_REASON_LENGTH, REASON_HINT } from "./payment.const"
 import { paymentMutations } from "./payment.queries"
 import { checkAmount, checkReason, compareWithSlip } from "./payment.rules"
 import type { PaymentType } from "./payment.types"
@@ -94,6 +94,7 @@ export function CheckSlipSheet({
       submitText={isConfirming ? confirmText : "บันทึกว่าไม่ผ่าน"}
       submitVariant={isConfirming ? "default" : "destructive"}
       isSending={isSending}
+      isDirty={!isGone && (amount !== payment.amount || reason !== "")}
       isSubmitDisabled={isGone}
       error={failure ? handleError(failure) : undefined}
       onSubmit={submit}
@@ -141,7 +142,7 @@ export function CheckSlipSheet({
           <div className="space-y-2">
             <Input
               label="ยอดที่ได้รับจริง (บาท)"
-              inputMode="decimal"
+              moneyOnly
               autoComplete="off"
               value={amount}
               readOnly={isSending || isGone}
@@ -157,6 +158,7 @@ export function CheckSlipSheet({
         ) : (
           <Input
             label="เหตุผลที่ไม่ผ่าน"
+            maxLength={MAX_REASON_LENGTH}
             autoComplete="off"
             value={reason}
             readOnly={isSending || isGone}

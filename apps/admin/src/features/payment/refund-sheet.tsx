@@ -10,7 +10,7 @@ import { isMoney } from "@/lib/satang"
 
 import { MethodChoice } from "./method-choice"
 import { PaymentSheet } from "./payment-sheet"
-import { REASON_HINT } from "./payment.const"
+import { MAX_REASON_LENGTH, REASON_HINT } from "./payment.const"
 import { checkRefund, suggestRefundAmount, type RefundValues } from "./payment.rules"
 import type { PaymentType } from "./payment.types"
 import { UnknownPaymentNotice } from "./unknown-payment-notice"
@@ -25,9 +25,10 @@ type Props = {
 
 /** ใช้ requestId เป็น `key` เงินก้อนใหม่จึงได้ฟอร์มเปล่า ส่วนก้อนที่ยังไม่รู้ผลได้ค่าเดิม */
 export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
+  const [initialAmount] = useState(() => suggestRefundAmount(money))
   const [values, setValues] = useState<RefundValues>(() => ({
     method: "",
-    amount: suggestRefundAmount(money),
+    amount: initialAmount,
     reason: "",
   }))
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -52,6 +53,7 @@ export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
       title={`คืนเงิน${orderName}`}
       submitText={isMoney(values.amount) ? `บันทึกคืนเงิน ${formatBaht(values.amount)}` : "บันทึกคืนเงิน"}
       isSending={isSending}
+      isDirty={!isUnknown && (values.amount !== initialAmount || values.reason !== "")}
       error={isUnknown ? undefined : error}
       notice={
         isUnknown && (
@@ -81,7 +83,7 @@ export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
         />
         <Input
           label="จำนวนเงินที่คืน (บาท)"
-          inputMode="decimal"
+          moneyOnly
           autoComplete="off"
           value={values.amount}
           readOnly={isLocked}
@@ -91,6 +93,7 @@ export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
         />
         <Input
           label="เหตุผลที่คืนเงิน"
+          maxLength={MAX_REASON_LENGTH}
           autoComplete="off"
           value={values.reason}
           readOnly={isLocked}
