@@ -1,5 +1,7 @@
+import type { SortParams } from "@/lib/list-sort"
 import { Status } from "@/types/status-type"
 
+import type { PRODUCT_SORTS } from "./product.const"
 import type { ListItemResponse, ProductDetailResponse } from "./product.response"
 
 export interface ImageInput {
@@ -11,7 +13,7 @@ export interface ImageInput {
 export namespace ProductType {
   export type ListItem = ListItemResponse
 
-  export interface ListParams {
+  export interface ListParams extends SortParams<(typeof PRODUCT_SORTS)[number]> {
     page?: number
     limit?: number
     search?: string

@@ -1,15 +1,23 @@
+import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
-import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { getPaginationMeta } from "../../utils/pagination"
+import { findPage } from "../../utils/sorting"
 import {
   CreateProductTag,
   DeleteProductTag,
   GetProductTag,
   UpdateProductTag,
 } from "./product-tag.schema"
+import { productTagSort } from "./product-tag.sort"
+
+const DEFAULT_ORDER = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Prisma.ProductTagOrderByWithRelationInput[]
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (name: string, exceptId?: string) => {
@@ -28,14 +36,19 @@ export const productTagService = {
   },
   getAll: async (query: GetProductTag) => {
     const { page, limit } = query
-    const { skip, take } = getPagination(page, limit)
 
     const [data, total] = await Promise.all([
-      prisma.productTag.findMany({
-        skip,
-        take,
-        orderBy: { createdAt: "desc" },
-        include: { _count: { select: { products: { where: { deletedAt: null } } } } },
+      findPage({
+        query,
+        columns: productTagSort,
+        joins: Prisma.sql`JOIN product_tag ON product_tag.id = matched.id`,
+        findIds: () => prisma.productTag.findMany({ select: { id: true }, orderBy: DEFAULT_ORDER }),
+        findRows: (args) =>
+          prisma.productTag.findMany({
+            ...args,
+            include: { _count: { select: { products: { where: { deletedAt: null } } } } },
+            orderBy: DEFAULT_ORDER,
+          }),
       }),
 
       prisma.productTag.count(),

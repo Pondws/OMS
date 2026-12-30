@@ -6,3 +6,6 @@ export const PRODUCT_TAG = defineModule(MODULE_PAGES.tag.name, {
   path: MODULE_PAGES.tag.path,
   feature: MODULE_PAGES.tag.feature,
 })
+
+/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
+export const PRODUCT_TAG_SORTS = ["name", "productCount", "status", "createdAt"] as const

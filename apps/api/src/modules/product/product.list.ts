@@ -36,6 +36,7 @@ export const buildProductWhere = ({ search, categoryId, status }: GetProducts) =
     }),
   }) satisfies Prisma.ProductWhereInput
 
+/** product.sort.ts เรียงราคาและสต็อกด้วยกฎเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
 export const toProductListItem = ({ skus, images, ...product }: ProductRow) => {
   const active = skus.filter((s) => s.status === "ACTIVE")
   const counted = active.length ? active : skus

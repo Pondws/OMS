@@ -4,9 +4,11 @@ import { toAppError } from "../../errors/prisma-error"
 import { prisma } from "../../lib/prisma"
 import { containsInsensitive } from "../../utils/contains-insensitive"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
-import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { getPaginationMeta } from "../../utils/pagination"
+import { findPage } from "../../utils/sorting"
 import { CreateCustomer, GetCustomers, stripPhone, UpdateCustomer } from "./customer.schema"
 import { customerDetailSelect, customerListSelect } from "./customer.select"
+import { customerSort } from "./customer.sort"
 import { eraseCustomer } from "./erase-customer"
 import { CUSTOMER_NOT_FOUND } from "./lock-customer"
 import { getOpenMoney } from "./open-money"
@@ -25,6 +27,7 @@ const buildCustomerWhere = ({ search }: GetCustomers): Prisma.CustomerWhereInput
   }
 }
 
+/** customer.sort.ts นับออเดอร์ชุดเดียวกัน แก้แล้วต้องแก้ทั้งสองที่ */
 const getOrderTotals = async (customerIds: string[]) => {
   const totals = await prisma.order.groupBy({
     by: ["customerId"],
@@ -63,18 +66,29 @@ const findCustomer = async (client: Prisma.TransactionClient, id: string) => {
   return customer
 }
 
+const DEFAULT_ORDER = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Prisma.CustomerOrderByWithRelationInput[]
+
 export const customerService = {
   getAll: async (query: GetCustomers) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildCustomerWhere(query)
 
     const [customers, total] = await Promise.all([
-      prisma.customer.findMany({
-        where,
-        select: customerListSelect,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip,
-        take,
+      findPage({
+        query,
+        columns: customerSort,
+        joins: Prisma.sql`JOIN customer ON customer.id = matched.id`,
+        findIds: () =>
+          prisma.customer.findMany({ where, select: { id: true }, orderBy: DEFAULT_ORDER }),
+        findRows: (page) =>
+          prisma.customer.findMany({
+            ...page,
+            where: { AND: [where, page.where] },
+            select: customerListSelect,
+            orderBy: DEFAULT_ORDER,
+          }),
       }),
       prisma.customer.count({ where }),
     ])

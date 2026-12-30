@@ -32,6 +32,7 @@ export const movementColumns = columnHelper.columns([
     cell: (info) => formatThaiDateTime(info.getValue()),
   }),
   columnHelper.accessor("product.name", {
+    id: "product",
     header: "สินค้า",
     meta: { cellClassName: "min-w-36 whitespace-normal wrap-anywhere font-medium" },
   }),
@@ -40,11 +41,13 @@ export const movementColumns = columnHelper.columns([
     cell: (info) => info.getValue() || emptyCell,
   }),
   columnHelper.accessor("sku.code", {
+    id: "sku",
     header: "รหัส SKU",
     meta: { cellClassName: "min-w-28 whitespace-normal wrap-anywhere" },
     cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>,
   }),
   columnHelper.accessor("sku.isDeleted", {
+    id: "skuStatus",
     header: "สถานะ SKU",
     cell: (info) => (info.getValue() ? <DeletedBadge /> : emptyCell),
   }),

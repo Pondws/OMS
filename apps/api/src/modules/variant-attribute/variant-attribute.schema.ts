@@ -1,7 +1,9 @@
 import { z } from "zod"
 
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { requiredTextSchema, textSchema } from "../../shared/schemas/text"
+import { variantAttributeSort } from "./variant-attribute.sort"
 
 const MAX_OPTIONS = 50
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/
@@ -77,6 +79,7 @@ export const variantAttributeSchema = {
     .extend({
       name: textSchema().optional(),
       status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+      ...sortQuery(variantAttributeSort),
     })
     .superRefine(checkDateRange),
   getOptions: z.object({

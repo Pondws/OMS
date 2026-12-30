@@ -8,7 +8,7 @@ import type { GetOrders, OrderView } from "./order.schema"
 const NET_RECEIVED = Prisma.sql`(received_amount - refunded_amount)`
 
 /** สูตรเดียวกับ paymentStatusOf ใน order.money.ts */
-const PAYMENT_STATUS = Prisma.sql`
+export const PAYMENT_STATUS = Prisma.sql`
   CASE
     WHEN refunded_amount > 0 AND ${NET_RECEIVED} = 0 THEN 'REFUNDED'
     WHEN ${NET_RECEIVED} >= total THEN 'PAID'

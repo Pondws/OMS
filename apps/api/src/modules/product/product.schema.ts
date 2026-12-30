@@ -2,9 +2,11 @@ import { z } from "zod"
 
 import { listQuerySchema } from "../../shared/schemas/list-query"
 import { slugSchema } from "../../shared/schemas/slug"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
 import { imagePathSchema } from "../upload-image/upload-image.schema"
+import { productSort } from "./product.sort"
 
 const statusSchema = z.enum(["ACTIVE", "INACTIVE"])
 const moneySchema = z
@@ -216,6 +218,7 @@ export const getProductsQuerySchema = listQuerySchema.pick({ page: true, limit: 
   search: textSchema().max(200).optional(),
   categoryId: z.uuid().optional(),
   status: statusSchema.optional(),
+  ...sortQuery(productSort),
 })
 
 export type GetProducts = z.infer<typeof getProductsQuerySchema>

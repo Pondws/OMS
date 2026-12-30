@@ -7,6 +7,7 @@ import { DataTable } from "@/components/shared/data-table"
 import { useListQuery } from "@/hooks/use-list-query"
 import { MODULE_PAGES } from "@/lib/module-pages"
 
+import { MOVEMENT_SORTS } from "./inventory.const"
 import { inventoryQueries } from "./inventory.queries"
 import { MovementFilters } from "./movement-filters"
 import { movementColumns } from "./movement.columns"
@@ -19,6 +20,7 @@ export function MovementTable() {
   const { values, setFilters, response, tableProps } = useListQuery({
     defaultValues,
     query: inventoryQueries.movements,
+    sortKeys: MOVEMENT_SORTS,
     keepPrevious: true,
   })
 

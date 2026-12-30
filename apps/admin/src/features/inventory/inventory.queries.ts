@@ -8,14 +8,13 @@ import {
 
 // ไม่ผ่าน index ของ product เพราะโมดูลนั้น import โมดูลนี้อยู่ จะวนกัน
 import { PRODUCT } from "@/features/product/product.const"
-import type { PaginationType } from "@/types/pagination-type"
 
 import { inventoryApi } from "./inventory.api"
 import { INVENTORY } from "./inventory.const"
 import type { InventoryType } from "./inventory.types"
 
 export const inventoryQueries = {
-  list: (params: PaginationType) =>
+  list: (params: InventoryType.ListParams) =>
     queryOptions({
       queryKey: INVENTORY.queryKey.list(params),
       queryFn: () => inventoryApi.getAll(params),

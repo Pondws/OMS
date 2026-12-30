@@ -14,7 +14,7 @@ import { getOrderPath } from "@/lib/order-ref"
 import { OrderFilters } from "./order-filters"
 import { OrderViews } from "./order-views"
 import { orderColumns } from "./order.columns"
-import { ORDER, VIEW_TEXT } from "./order.const"
+import { ORDER, ORDER_SORTS, VIEW_TEXT } from "./order.const"
 import { clearableFilters, defaultOrderFilters, normalizeOrderFilters } from "./order.filters"
 import { orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
@@ -26,6 +26,7 @@ export function OrderTable() {
   const { values, setFilters, tableProps } = useListQuery({
     defaultValues: defaultOrderFilters,
     query: orderQueries.list,
+    sortKeys: ORDER_SORTS,
     normalize: normalizeOrderFilters,
     keepPrevious: true,
   })

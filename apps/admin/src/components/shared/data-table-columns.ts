@@ -6,6 +6,9 @@ export const NAME_COLUMN: DataTableColumnMeta = {
   cellClassName: "max-w-0 truncate font-medium",
 }
 
-export const NUMBER_COLUMN: DataTableColumnMeta = { className: "text-right tabular-nums" }
+export const NUMBER_COLUMN: DataTableColumnMeta = {
+  className: "text-right tabular-nums",
+  isRightAligned: true,
+}
 
 export const DATE_COLUMN: DataTableColumnMeta = { className: "max-lg:hidden" }

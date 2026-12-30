@@ -1,5 +1,8 @@
+import type { SortParams } from "@/lib/list-sort"
+import type { PaginationType } from "@/types/pagination-type"
 import { Status } from "@/types/status-type"
 
+import type { VARIANT_ATTRIBUTE_SORTS } from "./variant-attribute.const"
 import type {
   DisplayTypeResponse,
   ListItemResponse,
@@ -9,6 +12,7 @@ import type {
 } from "./variant-attribute.response"
 
 export namespace VariantAttributeType {
+  export type ListParams = PaginationType & SortParams<(typeof VARIANT_ATTRIBUTE_SORTS)[number]>
   /** รูปแบบการแสดงในหน้าร้าน */
   export type DisplayType = DisplayTypeResponse
 

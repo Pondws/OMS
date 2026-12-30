@@ -21,10 +21,12 @@ export const paymentColumns = (onOpenSlip: OpenSlip) =>
       cell: (info) => formatThaiDateTime(info.getValue()),
     }),
     columnHelper.accessor("order.number", {
+      id: "orderNumber",
       header: "ออเดอร์",
       cell: ({ row }) => <OrderNumberLink order={row.original.order} />,
     }),
     columnHelper.accessor("order.customerName", {
+      id: "customerName",
       header: "ลูกค้า",
       meta: { ...NAME_COLUMN, className: "w-full min-w-28" },
       cell: ({ row }) => <OrderCustomerName name={row.original.order.customerName} />,

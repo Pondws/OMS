@@ -12,7 +12,7 @@ import { useRowActions } from "@/hooks/use-row-actions"
 
 import { ProductFilters } from "./product-filters"
 import { productListColumns } from "./product-list.columns"
-import { PRODUCT, SALE_STATUS_TEXT } from "./product.const"
+import { PRODUCT, PRODUCT_SORTS, SALE_STATUS_TEXT } from "./product.const"
 import { productQueries, useDeleteProduct, useSetProductStatus } from "./product.queries"
 
 const defaultValues = { page: 1, limit: 10, search: "", categoryId: "", status: "" }
@@ -23,6 +23,7 @@ export function ProductTable() {
   const { values, setFilters, tableProps } = useListQuery({
     defaultValues,
     query: productQueries.list,
+    sortKeys: PRODUCT_SORTS,
     keepPrevious: true,
   })
 

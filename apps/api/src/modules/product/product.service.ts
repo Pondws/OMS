@@ -6,14 +6,21 @@ import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
-import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { getPaginationMeta } from "../../utils/pagination"
+import { findPage } from "../../utils/sorting"
 import { productInclude, toProductResponse } from "./product.detail"
 import { buildProductWhere, productListSelect, toProductListItem } from "./product.list"
 import { assertReferences, lockReferences } from "./product.references"
 import { GetProducts, ProductBody, UpdateProductBody } from "./product.schema"
 import { createSkus, lockSkus, saveSkus } from "./product.skus"
+import { productSort } from "./product.sort"
 
 const PRODUCT_NOT_FOUND = "ไม่พบสินค้านี้"
+
+const DEFAULT_ORDER = [
+  { updatedAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ProductOrderByWithRelationInput[]
 
 const assertSlugAvailable = async (
   tx: Prisma.TransactionClient,
@@ -102,16 +109,25 @@ const lockProduct = async (tx: Prisma.TransactionClient, id: string) => {
 
 export const productService = {
   getAll: async (query: GetProducts) => {
-    const { skip, take } = getPagination(query.page, query.limit)
     const where = buildProductWhere(query)
 
     const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        select: productListSelect,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        skip,
-        take,
+      findPage({
+        query,
+        columns: productSort,
+        joins: Prisma.sql`
+          JOIN product ON product.id = matched.id
+          JOIN product_category ON product_category.id = product.category_id
+        `,
+        findIds: () =>
+          prisma.product.findMany({ where, select: { id: true }, orderBy: DEFAULT_ORDER }),
+        findRows: (page) =>
+          prisma.product.findMany({
+            ...page,
+            where: { AND: [where, page.where] },
+            select: productListSelect,
+            orderBy: DEFAULT_ORDER,
+          }),
       }),
       prisma.product.count({ where }),
     ])

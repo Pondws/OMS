@@ -10,6 +10,9 @@ export const STAFF = defineModule(MODULE_PAGES.staff.name, {
   feature: MODULE_PAGES.staff.feature,
 })
 
+/** ต้องตรงกับ sortBy ของ API และ id ของคอลัมน์ */
+export const STAFF_SORTS = ["name", "role", "status", "createdAt"] as const
+
 // ต้องตรงกับ staff.schema.ts ของ API
 export const MAX_SEARCH_LENGTH = 200
 

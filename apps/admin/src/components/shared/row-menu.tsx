@@ -27,7 +27,13 @@ type Props = {
   /** id ของปุ่มเมนู ใช้คืนโฟกัสหลังแถวย้ายที่ */
   triggerId?: string
   /** ไม่ส่ง = ตารางนี้จัดลำดับเองไม่ได้ */
-  move?: { isFirst: boolean; isLast: boolean; onMove: (direction: MoveDirection) => void }
+  move?: {
+    isFirst: boolean
+    isLast: boolean
+    /** มี = ตอนนี้ย้ายไม่ได้ แสดงเหตุผลในเมนู */
+    disabledReason?: string
+    onMove: (direction: MoveDirection) => void
+  }
   onEdit: () => void
   onToggleStatus: () => void
   /** `trigger` คือปุ่มที่ควรได้โฟกัสคืนเมื่อปิดกล่องยืนยัน */
@@ -48,7 +54,12 @@ export function RowMenu({
 }: Props) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const reasonId = useId()
+  const moveReasonId = useId()
   const editProps = canEdit ? {} : { disabled: true, "aria-describedby": reasonId }
+  const moveProps =
+    canEdit && move?.disabledReason
+      ? { disabled: true, "aria-describedby": moveReasonId }
+      : editProps
   const deleteProps = canDelete ? {} : { disabled: true, "aria-describedby": reasonId }
 
   return (
@@ -77,9 +88,17 @@ export function RowMenu({
           </DropdownMenuItem>
           {move && (
             <>
+              {canEdit && move.disabledReason && (
+                <p
+                  id={moveReasonId}
+                  className="max-w-56 px-1.5 py-1 text-xs text-muted-foreground max-md:px-3"
+                >
+                  {move.disabledReason}
+                </p>
+              )}
               <DropdownMenuItem
                 disabled={move.isFirst}
-                {...editProps}
+                {...moveProps}
                 onClick={() => move.onMove("UP")}
               >
                 <ArrowUp />
@@ -87,7 +106,7 @@ export function RowMenu({
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={move.isLast}
-                {...editProps}
+                {...moveProps}
                 onClick={() => move.onMove("DOWN")}
               >
                 <ArrowDown />

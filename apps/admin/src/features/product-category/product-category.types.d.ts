@@ -1,6 +1,11 @@
+import type { SortParams } from "@/lib/list-sort"
+import type { PaginationType } from "@/types/pagination-type"
 import { Status } from "@/types/status-type"
 
+import type { PRODUCT_CATEGORY_SORTS } from "./product-category.const"
+
 export namespace ProductCategoryType {
+  export type ListParams = PaginationType & SortParams<(typeof PRODUCT_CATEGORY_SORTS)[number]>
   export interface Image {
     path: string
     url: string

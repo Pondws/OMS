@@ -1,5 +1,4 @@
 import { apiClient } from "@/lib/api-client"
-import type { PaginationType } from "@/types/pagination-type"
 
 import { inventoryResponse as response } from "./inventory.response"
 import { InventoryType } from "./inventory.types"
@@ -7,7 +6,7 @@ import { InventoryType } from "./inventory.types"
 const PREFIX_INVENTORY = "/inventory"
 
 export const inventoryApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (params?: InventoryType.ListParams) => {
     const res = await apiClient.get(PREFIX_INVENTORY, { params })
     return response.list.parse(res.data)
   },

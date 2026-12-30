@@ -1,5 +1,4 @@
 import { apiClient } from "@/lib/api-client"
-import { PaginationType } from "@/types/pagination-type"
 import { GetSearchOptions } from "@/types/search-options-type"
 import type { Status } from "@/types/status-type"
 
@@ -9,7 +8,7 @@ import { VariantAttributeType } from "./variant-attribute.types"
 const PREFIX_VARIANT_ATTRIBUTE = "/variant-attributes"
 
 export const variantAttributeApi = {
-  getAll: async (params?: PaginationType) => {
+  getAll: async (params?: VariantAttributeType.ListParams) => {
     const res = await apiClient.get(PREFIX_VARIANT_ATTRIBUTE, {
       params,
     })

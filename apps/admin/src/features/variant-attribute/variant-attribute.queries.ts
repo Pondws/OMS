@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-query"
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
-import type { PaginationType } from "@/types/pagination-type"
 import type { Status } from "@/types/status-type"
 
 import { variantAttributeApi } from "./variant-attribute.api"
@@ -16,7 +15,7 @@ import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
 import type { VariantAttributeType } from "./variant-attribute.types"
 
 export const variantAttributeQueries = {
-  list: (params: PaginationType) =>
+  list: (params: VariantAttributeType.ListParams) =>
     queryOptions({
       queryKey: VARIANT_ATTRIBUTE.queryKey.list(params),
       queryFn: () => variantAttributeApi.getAll(params),

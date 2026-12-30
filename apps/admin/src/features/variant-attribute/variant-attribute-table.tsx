@@ -11,7 +11,7 @@ import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
 
 import { variantAttributeColumns } from "./variant-attribute.columns"
-import { VARIANT_ATTRIBUTE } from "./variant-attribute.const"
+import { VARIANT_ATTRIBUTE, VARIANT_ATTRIBUTE_SORTS } from "./variant-attribute.const"
 import {
   useDeleteVariantAttribute,
   useSetVariantAttributeStatus,
@@ -26,6 +26,7 @@ export function VariantAttributeTable() {
   const { tableProps } = useListQuery({
     defaultValues,
     query: variantAttributeQueries.list,
+    sortKeys: VARIANT_ATTRIBUTE_SORTS,
     keepPrevious: true,
   })
 
@@ -52,6 +53,7 @@ export function VariantAttributeTable() {
       <DataTable
         columns={columns}
         {...tableProps}
+        getRowId={(row) => row.id}
         emptyTitle={`ยังไม่มี${VARIANT_ATTRIBUTE.name}`}
         emptyAction={<CreateButton config={VARIANT_ATTRIBUTE} inEmptyState />}
         onRowClick={(row) => router.push(VARIANT_ATTRIBUTE.path.edit(row.id))}

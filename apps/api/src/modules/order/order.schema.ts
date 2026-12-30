@@ -3,12 +3,14 @@ import { z } from "zod"
 import { OrderChannel, OrderFulfillment, OrderStatus } from "../../../generated/prisma/client"
 import { checkDateRange, listQuerySchema } from "../../shared/schemas/list-query"
 import { moneySchema } from "../../shared/schemas/money"
+import { sortQuery } from "../../shared/schemas/sort-query"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "../../shared/schemas/text"
 import { thaiDaySchema } from "../../shared/schemas/thai-day"
 import { customerSchema, optional, optionalPhoneSchema } from "../customer/customer.schema"
 import { orderFilePathSchema } from "../order-files/order-files.schema"
 import { reasonSchema, receiptSchema } from "../payment/payment.schema"
 import { ORDER_PAYMENT_STATUSES } from "./order.money"
+import { orderSort } from "./order.sort"
 
 /** ใช้เป็นทั้งค่าของ `view` ในรายการและชื่อช่องใน counts */
 export const ORDER_VIEWS = [
@@ -20,8 +22,6 @@ export const ORDER_VIEWS = [
   "completed",
 ] as const
 export type OrderView = (typeof ORDER_VIEWS)[number]
-
-export const ORDER_SORTS = ["dueAt", "dueAtDesc"] as const
 
 const MAX_ITEMS = 50
 const MAX_ITEM_QUANTITY = 10_000
@@ -168,13 +168,13 @@ export const orderSchema = {
     .extend({
       search: textSchema().max(200).optional(),
       view: z.enum(ORDER_VIEWS).default("all"),
-      sort: z.enum(ORDER_SORTS).default("dueAt"),
       status: z.enum(OrderStatus).optional(),
       paymentStatus: z.enum(ORDER_PAYMENT_STATUSES).optional(),
       fulfillment: z.enum(OrderFulfillment).optional(),
       customerId: z.uuid().optional(),
       startDate: thaiDaySchema.optional(),
       endDate: thaiDaySchema.optional(),
+      ...sortQuery(orderSort),
     })
     .superRefine(checkDateRange),
   create: createOrderSchema,

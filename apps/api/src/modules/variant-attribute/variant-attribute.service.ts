@@ -4,13 +4,15 @@ import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
-import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { getPaginationMeta } from "../../utils/pagination"
+import { findPage } from "../../utils/sorting"
 import {
   CreateVariantAttribute,
   GetVariantAttribute,
   GetVariantAttributeOptions,
   UpdateVariantAttribute,
 } from "./variant-attribute.schema"
+import { variantAttributeSort } from "./variant-attribute.sort"
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
 const assertNameAvailable = async (
@@ -178,8 +180,6 @@ export const variantAttributeService = {
   getAll: async (query: GetVariantAttribute) => {
     const { page, limit, dateType, startDate, endDate, name, status } = query
 
-    const { skip, take } = getPagination(page, limit)
-
     const where = {
       ...(name && {
         name: {
@@ -201,23 +201,31 @@ export const variantAttributeService = {
           }
         : {}),
     }
+    const orderBy = [
+      { [dateType]: "desc" },
+      { id: "desc" },
+    ] satisfies Prisma.VariantAttributeOrderByWithRelationInput[]
 
     const [data, total] = await Promise.all([
-      prisma.variantAttribute.findMany({
-        where,
-        skip,
-        take,
-        orderBy: {
-          [dateType]: "desc",
-        },
-        include: {
-          _count: {
-            select: {
-              options: true,
-              productAttributes: { where: { product: { deletedAt: null } } },
+      findPage({
+        query,
+        columns: variantAttributeSort,
+        joins: Prisma.sql`JOIN variant_attribute ON variant_attribute.id = matched.id`,
+        findIds: () => prisma.variantAttribute.findMany({ where, select: { id: true }, orderBy }),
+        findRows: (args) =>
+          prisma.variantAttribute.findMany({
+            ...args,
+            where: { AND: [where, args.where] },
+            include: {
+              _count: {
+                select: {
+                  options: true,
+                  productAttributes: { where: { product: { deletedAt: null } } },
+                },
+              },
             },
-          },
-        },
+            orderBy,
+          }),
       }),
 
       prisma.variantAttribute.count({

@@ -1,7 +1,6 @@
 import { queryOptions, skipToken, useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { MASTER_DATA_STALE_TIME } from "@/lib/stale-time"
-import type { PaginationType } from "@/types/pagination-type"
 import type { Status } from "@/types/status-type"
 
 import { productTagApi } from "./product-tag.api"
@@ -9,7 +8,7 @@ import { PRODUCT_TAG } from "./product-tag.const"
 import type { ProductTagType } from "./product-tag.types"
 
 export const productTagQueries = {
-  list: (params: PaginationType) =>
+  list: (params: ProductTagType.ListParams) =>
     queryOptions({
       queryKey: PRODUCT_TAG.queryKey.list(params),
       queryFn: () => productTagApi.getAll(params),

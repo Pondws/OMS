@@ -14,11 +14,14 @@ import type { ProductCategoryType } from "./product-category.types"
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProductCategoryType.ListItem>()
 
+const MOVE_DISABLED_TEXT = "ย้ายได้เมื่อตารางเรียงตามค่าเริ่มต้น กดหัวคอลัมน์ที่เรียงอยู่ซ้ำจนเลิกเรียง"
+
 export const menuTriggerId = (id: string) => `product-category-menu-${id}`
 
 export const productCategoryColumns = (
   actions: RowActions,
   onMove: (item: ProductCategoryType.ListItem, direction: MoveDirection) => void,
+  isSorted: boolean,
 ) =>
   columnHelper.columns([
     columnHelper.accessor("name", {
@@ -26,7 +29,13 @@ export const productCategoryColumns = (
       // แบ่งพื้นที่กับคอลัมน์ slug เมื่อแสดงทั้งคู่ และเผื่อที่ให้ชื่อข้างรูปบนจอมือถือ
       meta: { ...NAME_COLUMN, className: "w-full min-w-44 lg:w-3/5" },
       cell: (info) => (
-        <div className={cn("flex items-center gap-3", info.row.original.parent && "pl-6")}>
+        <div
+          className={cn(
+            "flex items-center gap-3",
+            // เรียงด้วยคอลัมน์แล้วหมวดย่อยไม่ได้อยู่ใต้หมวดหลัก
+            !isSorted && info.row.original.parent && "pl-6",
+          )}
+        >
           <Thumbnail url={info.row.original.image?.url} />
           <span className="truncate" title={info.getValue()}>
             {info.getValue()}
@@ -81,6 +90,7 @@ export const productCategoryColumns = (
           move={{
             isFirst: item.isFirst,
             isLast: item.isLast,
+            disabledReason: isSorted ? MOVE_DISABLED_TEXT : undefined,
             onMove: (direction) => onMove(item, direction),
           }}
           onEdit={() => actions.onEdit(item)}

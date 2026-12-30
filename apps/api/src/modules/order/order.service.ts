@@ -3,6 +3,7 @@ import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
+import { inIdOrder, sortFirst } from "../../utils/sorting"
 import { moneyActions, pendingAmountOf, receiptLimits } from "../payment/payment.rules"
 import { addOrderNote } from "./add-order-note"
 import { changeOrderStatus } from "./change-order-status"
@@ -15,6 +16,7 @@ import { depositMissingOf, moneySummary } from "./order.money"
 import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
+import { orderSort } from "./order.sort"
 import { movesStockNext, statusSteps } from "./order.status"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
 import { signImages } from "./sign-images"
@@ -22,34 +24,37 @@ import { updateOrder } from "./update-order"
 
 export const orderService = {
   getAll: async (query: GetOrders) => {
-    const { skip, take } = getPagination(query.page, query.limit)
+    const { page, limit } = query
+    const { skip, take } = getPagination(page, limit)
     const where = buildOrderWhere(query)
-    const direction = query.sort === "dueAtDesc" ? "desc" : "asc"
-    const orderBy = Prisma.raw(`due_at ${direction}, number ${direction}`)
 
-    const [ids, [{ total }]] = await Promise.all([
+    const [rows, [{ total }]] = await Promise.all([
       prisma.$queryRaw<{ id: string }[]>`
-        SELECT id FROM "order" WHERE ${where} ORDER BY ${orderBy} LIMIT ${take} OFFSET ${skip}
+        SELECT id FROM "order" WHERE ${where}
+        ORDER BY ${sortFirst(orderSort, query)} due_at, number
+        LIMIT ${take} OFFSET ${skip}
       `,
       prisma.$queryRaw<{ total: number }[]>`
         SELECT COUNT(*)::int AS total FROM "order" WHERE ${where}
       `,
     ])
+    const ids = rows.map(({ id }) => id)
     const orders = await prisma.order.findMany({
-      where: { id: { in: ids.map(({ id }) => id) } },
+      where: { id: { in: ids } },
       select: orderListSelect,
-      orderBy: [{ dueAt: direction }, { number: direction }],
     })
 
     return {
-      data: orders.map(({ items, _count, receivedAmount, refundedAmount, ...order }) => ({
-        ...order,
-        total: order.total.toFixed(2),
-        paymentStatus: moneySummary({ ...order, receivedAmount, refundedAmount }).paymentStatus,
-        firstItem: items[0] ?? null,
-        itemCount: _count.items,
-      })),
-      meta: getPaginationMeta(query.page, query.limit, total),
+      data: inIdOrder(ids, orders).map(
+        ({ items, _count, receivedAmount, refundedAmount, ...order }) => ({
+          ...order,
+          total: order.total.toFixed(2),
+          paymentStatus: moneySummary({ ...order, receivedAmount, refundedAmount }).paymentStatus,
+          firstItem: items[0] ?? null,
+          itemCount: _count.items,
+        }),
+      ),
+      meta: getPaginationMeta(page, limit, total),
     }
   },
   getCounts: async () => {

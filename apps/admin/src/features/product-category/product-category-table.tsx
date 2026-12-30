@@ -13,7 +13,7 @@ import type { PaginationType } from "@/types/pagination-type"
 
 import { DeleteCategoryDialog } from "./delete-category-dialog"
 import { productCategoryColumns } from "./product-category.columns"
-import { PRODUCT_CATEGORY } from "./product-category.const"
+import { PRODUCT_CATEGORY, PRODUCT_CATEGORY_SORTS } from "./product-category.const"
 import {
   productCategoryQueries,
   useDeleteProductCategory,
@@ -29,11 +29,14 @@ const defaultValues: Required<PaginationType> = {
   endDate: "",
 }
 
+// ห้ามห่อด้วย memo เพราะ React จะสร้างตารางใหม่ทุกครั้งที่ Next.js ส่งหน้าใหม่ แถวเดิมจึงหาย
 export function ProductCategoryTable() {
   const router = useRouter()
   const { values, setFilters, tableProps } = useListQuery({
     defaultValues,
     query: productCategoryQueries.list,
+    sortKeys: PRODUCT_CATEGORY_SORTS,
+    keepPrevious: true,
   })
 
   const remove = useDeleteProductCategory()
@@ -45,7 +48,11 @@ export function ProductCategoryTable() {
     remove,
   })
   const onMove = useMoveCategory(containerRef)
-  const columns = useMemo(() => productCategoryColumns(actions, onMove), [actions, onMove])
+  const isSorted = !!tableProps.sort.value
+  const columns = useMemo(
+    () => productCategoryColumns(actions, onMove, isSorted),
+    [actions, onMove, isSorted],
+  )
 
   return (
     <div
