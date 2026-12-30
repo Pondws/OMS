@@ -43,11 +43,12 @@ export function ChoiceGroup<TValue extends string>({
           <label
             key={choice.value}
             className={cn(
-              "relative flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-md border px-3 py-2 text-sm transition-colors wrap-anywhere",
-              "has-focus-visible:ring-2 has-focus-visible:ring-ring",
+              "relative flex min-w-0 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm transition-colors wrap-anywhere",
+              // เว้นช่องจากกรอบ เพราะโฟกัสที่ติดกับกรอบดูเหมือนถูกเลือกแล้ว
+              "has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring",
               "has-disabled:cursor-not-allowed has-disabled:opacity-60",
               value === choice.value
-                ? "border-primary ring-1 ring-primary"
+                ? "border-primary bg-primary/5 ring-1 ring-primary"
                 : "not-has-[:disabled]:hover:bg-muted",
             )}
           >
@@ -60,8 +61,19 @@ export function ChoiceGroup<TValue extends string>({
               onChange={() => onChange(choice.value)}
               className="sr-only"
             />
-            <span className="font-medium">{choice.label}</span>
-            {choice.hint && <span className="text-muted-foreground-strong">{choice.hint}</span>}
+            <span
+              aria-hidden
+              className={cn(
+                "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
+                value === choice.value ? "border-primary" : "border-muted-foreground",
+              )}
+            >
+              {value === choice.value && <span className="size-2 rounded-full bg-primary" />}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-medium">{choice.label}</span>
+              {choice.hint && <span className="text-muted-foreground-strong">{choice.hint}</span>}
+            </span>
           </label>
         ))}
       </div>

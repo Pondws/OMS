@@ -4,6 +4,7 @@ import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { hasPermission } from "../../permissions"
+import { MAX_AMOUNT } from "../../shared/schemas/money"
 import { startOfThaiDay } from "../../utils/thai-day"
 import { lockCustomer } from "../customer/lock-customer"
 import { skuLabelSelect } from "../inventory/inventory.select"
@@ -12,9 +13,6 @@ import { ledgerSelect, type Actor } from "../payment/order-ledger"
 import { saveReceipt } from "../payment/record-payment"
 import { orderTotals } from "./order.money"
 import type { CreateOrder, OrderItemInput } from "./order.schema"
-
-/** มากสุดที่ Decimal(12,2) เก็บได้ */
-const MAX_AMOUNT = "9999999999.99"
 
 const createdSelect = { id: true, number: true } satisfies Prisma.OrderSelect
 const savedSelect = { ...ledgerSelect, ...createdSelect } satisfies Prisma.OrderSelect

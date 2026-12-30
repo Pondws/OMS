@@ -1,33 +1,24 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
+
+import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 
 import { getNextStep, getStepIssues, STEP_FIELDS, type FormIssue } from "./order-form.schema"
 import type { OrderStepProps } from "./order-form.types"
 import type { OrderFormValues, OrderStepId } from "./order-form.values"
 
-const INVALID_FIELD = '[aria-invalid="true"], [data-invalid="true"]'
-
 /** ขั้นปัจจุบันของฟอร์ม และการพาโฟกัสไปช่องแรกที่ผิดหรือหัวข้อของขั้นใหม่ */
 export function useOrderSteps(form: OrderStepProps["form"], canReceiveLess: boolean) {
   const [step, setStep] = useState<OrderStepId>("customer")
   const [hasReviewed, setHasReviewed] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLSpanElement>(null)
-  // object ใหม่ทุกครั้ง เพื่อให้กดถัดไปซ้ำแล้วโฟกัสย้ายอีกรอบ
-  const [focusRequest, setFocusRequest] = useState<object | null>(null)
-
-  useEffect(() => {
-    if (!focusRequest) return
-    const invalid = containerRef.current?.querySelector<HTMLElement>(INVALID_FIELD)
-    const target = invalid ?? headingRef.current
-    target?.focus()
-  }, [focusRequest])
+  const { ref: containerRef, focusInvalid } = useFocusInvalid<HTMLDivElement>(headingRef)
 
   const goTo = (next: OrderStepId) => {
     setStep(next)
     if (next === "review") setHasReviewed(true)
-    setFocusRequest({})
+    focusInvalid()
   }
 
   /** `extra` คือปัญหาที่รู้จากนอกฟอร์ม เช่น API ตอบว่าผิด */

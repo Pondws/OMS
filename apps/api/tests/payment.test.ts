@@ -334,6 +334,38 @@ describe("คำขอต่างกันที่มาพร้อมกั�
     await expectLedgerMatches(id)
   })
 
+  it.each(["รับเงินของอีกออเดอร์", "สร้างออเดอร์พร้อมเงิน"])(
+    "สลิปเดียวกันส่งพร้อมกับ%s ใช้ได้รายการเดียว",
+    async (other) => {
+      const [first, second] = [await seedOrder(), await seedOrder()]
+      const slipPath = slip()
+      const payment = { method: "TRANSFER", amount: "715", slipPath }
+      const createOrder = async () =>
+        (await staff.agent.post("/api/v1/orders").send({
+          requestId: randomUUID(),
+          channel: "LINE",
+          fulfillment: "PICKUP",
+          dueAt: "2099-01-20T16:00:00+07:00",
+          items: [{ type: "CUSTOM", name: "เค้ก", unitPrice: "1430.00", quantity: 1 }],
+          payment,
+        })) as Answer
+      let sent: Promise<Answer>[] = []
+      await prisma.$transaction(async (tx) => {
+        // อ่านได้แต่เพิ่มแถวไม่ได้ ถ้าไม่มีล็อกของสลิป ทั้งสองคำขอจะตรวจผ่านแล้วมารอตรงนี้
+        await tx.$executeRaw`LOCK TABLE payment IN SHARE MODE`
+        sent = [
+          post("", transfer(first.id, "715", { slipPath })),
+          other === "สร้างออเดอร์พร้อมเงิน"
+            ? createOrder()
+            : post("", transfer(second.id, "715", { slipPath })),
+        ]
+        await waitUntilBlocked(2)
+      })
+      expect(statusesOf(await Promise.all(sent))).toEqual([201, 409])
+      expect(await prisma.payment.count()).toBe(1)
+    },
+  )
+
   it("คืนเงินสองคนรวมกันไม่เกินที่รับไว้", async () => {
     const { id } = await seedOrder()
     await receive(cash(id))

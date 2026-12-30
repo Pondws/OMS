@@ -2,6 +2,7 @@ import { PaymentKind, Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { hasPermission } from "../../permissions"
+import { formatBaht } from "../../utils/format-baht"
 import { moneySummary } from "../order/order.money"
 import {
   addPaymentActivity,
@@ -17,7 +18,16 @@ import type { Receipt, ReceivePayment, RefundPayment } from "./payment.schema"
 type Tx = Prisma.TransactionClient
 type SavedPayment = Prisma.PaymentGetPayload<{ select: typeof paymentSelect }>
 
-const formatBaht = (amount: Prisma.Decimal) => `฿${amount.toFixed(2)}`
+/**
+ * คำขอของคนละออเดอร์ไม่ได้รอล็อกเดียวกัน จึงต้องล็อกด้วยชื่อสลิปก่อนตรวจว่าเคยใช้หรือไม่
+ * ต้องเป็นล็อกสุดท้ายของ transaction หลังจากนี้แตะได้เฉพาะแถวที่ถืออยู่แล้วหรือสร้างใหม่ จึงรอกันเป็นวงไม่ได้
+ */
+const claimSlip = async (tx: Tx, slipPath: string, field: string) => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${slipPath}, 0))`
+  if (await tx.payment.count({ where: { slipPath } })) {
+    throw new AppError(409, "สลิปนี้ถูกใช้กับรายการอื่นแล้ว กรุณาอัปโหลดใหม่", field)
+  }
+}
 
 const assertReceivable = (
   actor: Actor,
@@ -65,9 +75,7 @@ export const saveReceipt = async (
   assertReceivable(actor, order, receipt, pendingAmount, fieldPrefix)
 
   const slipPath = receipt.method === "TRANSFER" ? receipt.slipPath : null
-  if (slipPath && (await tx.payment.count({ where: { slipPath } }))) {
-    throw new AppError(409, "สลิปนี้ถูกใช้กับรายการอื่นแล้ว กรุณาอัปโหลดใหม่", `${fieldPrefix}slipPath`)
-  }
+  if (slipPath) await claimSlip(tx, slipPath, `${fieldPrefix}slipPath`)
 
   const payment = await tx.payment.create({
     data: {

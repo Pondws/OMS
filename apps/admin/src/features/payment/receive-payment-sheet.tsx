@@ -1,17 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 import { formatBaht } from "@/lib/format-money"
-import { handleError } from "@/lib/handle-error"
 import { isMoney, toSatang } from "@/lib/satang"
 
 import { PaymentSheet } from "./payment-sheet"
-import { paymentMutations } from "./payment.queries"
 import {
   checkReceipt,
   suggestReceiptAmount,
@@ -22,19 +18,18 @@ import {
 import type { PaymentType } from "./payment.types"
 import { ReceiptFields } from "./receipt-fields"
 import { UnknownPaymentNotice } from "./unknown-payment-notice"
-import { useSendOnce } from "./use-send-once"
+import type { PaymentAttempt } from "./use-payment-attempt"
 import { useSlipUpload } from "./use-slip-upload"
 
 type Props = {
-  open: boolean
+  attempt: PaymentAttempt<PaymentType.ReceiveBody>
   orderId: string
   orderName: string
   money: PaymentType.OrderMoney
-  onClose: () => void
 }
 
-/** ต้องได้ `key` ใหม่ทุกครั้งที่เปิด เพราะ requestId ใช้ได้กับเงินก้อนเดียว */
-export function ReceivePaymentSheet({ open, orderId, orderName, money, onClose }: Props) {
+/** ใช้ requestId เป็น `key` เงินก้อนใหม่จึงได้ฟอร์มเปล่า ส่วนก้อนที่ยังไม่รู้ผลได้ค่าเดิม */
+export function ReceivePaymentSheet({ attempt, orderId, orderName, money }: Props) {
   const limits: ReceiptLimits = {
     receivable: money.receivable,
     depositShortfall: money.depositShortfall,
@@ -50,17 +45,8 @@ export function ReceivePaymentSheet({ open, orderId, orderName, money, onClose }
   const { ref, focusInvalid } = useFocusInvalid<HTMLDivElement>()
   const change = (next: Partial<ReceiptValues>) => setValues((current) => ({ ...current, ...next }))
   const slipUpload = useSlipUpload((slip) => change({ slip }))
-  const { requestId, send, resend, isUnknown, isSending, refusal } = useSendOnce(
-    paymentMutations(useQueryClient()).receive,
-    ({ amount, status }) => {
-      toast.success(
-        status === "PENDING"
-          ? `บันทึกเงินโอน ${formatBaht(amount)} แล้ว รอตรวจสลิป`
-          : `รับเงิน ${formatBaht(amount)} แล้ว`,
-      )
-      onClose()
-    },
-  )
+  const { requestId, isSending, error } = attempt
+  const isUnknown = attempt.unknownBody !== null
   const isLocked = isSending || isUnknown
   const errors = checkReceipt(values, limits)
   const hasDeposit = toSatang(limits.depositShortfall) > BigInt(0)
@@ -68,20 +54,24 @@ export function ReceivePaymentSheet({ open, orderId, orderName, money, onClose }
   const submit = () => {
     setHasSubmitted(true)
     if (Object.keys(errors).length > 0) return focusInvalid()
-    send({ requestId, orderId, ...toReceiptBody(values, limits) })
+    attempt.send({ requestId, orderId, ...toReceiptBody(values, limits) })
   }
 
   return (
     <PaymentSheet
-      open={open}
+      open={attempt.isOpen}
       title={`รับเงิน${orderName}`}
       submitText={isMoney(values.amount) ? `บันทึกรับเงิน ${formatBaht(values.amount)}` : "บันทึกรับเงิน"}
       isSending={isSending}
       isSubmitDisabled={slipUpload.isPending}
-      error={refusal ? handleError(refusal) : undefined}
-      notice={isUnknown && <UnknownPaymentNotice isSending={isSending} onResend={resend} />}
+      error={isUnknown ? undefined : error}
+      notice={
+        isUnknown && (
+          <UnknownPaymentNotice isSending={isSending} error={error} onResend={attempt.resend} />
+        )
+      }
       onSubmit={submit}
-      onClose={onClose}
+      onClose={attempt.close}
     >
       <div ref={ref} className="space-y-4">
         <div className="space-y-2 rounded-md bg-muted p-3 text-sm">

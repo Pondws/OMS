@@ -1,6 +1,7 @@
 import { PaymentStatus, Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
+import { formatBaht } from "../../utils/format-baht"
 import { moneySummary } from "../order/order.money"
 import {
   addPaymentActivity,
@@ -54,7 +55,7 @@ export const confirmPayment = (actor: Actor, id: string, body: ConfirmPayment) =
     await addToLedger(tx, order, { received: amount })
     const note = amount.equals(payment.amount)
       ? undefined
-      : `ยอดที่บันทึกไว้ ฿${payment.amount.toFixed(2)} ได้รับจริง ฿${amount.toFixed(2)}`
+      : `ยอดที่บันทึกไว้ ${formatBaht(payment.amount)} ได้รับจริง ${formatBaht(amount)}`
     await addPaymentActivity(tx, actor, saved, "PAYMENT_CONFIRMED", note)
     return saved
   })

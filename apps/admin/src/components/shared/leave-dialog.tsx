@@ -15,14 +15,25 @@ import {
 
 type Props = {
   open: boolean
+  title?: string
   /** บอกว่าอะไรจะหาย */
   description: string
+  stayText?: string
+  leaveText?: string
   onStay: () => void
   onLeave: () => void
 }
 
 /** ใช้คู่กับ `useLeaveGuard` */
-export function LeaveDialog({ open, description, onStay, onLeave }: Props) {
+export function LeaveDialog({
+  open,
+  title = "ออกโดยไม่บันทึกหรือไม่",
+  description,
+  stayText = "แก้ไขต่อ",
+  leaveText = "ออกโดยไม่บันทึก",
+  onStay,
+  onLeave,
+}: Props) {
   const stayRef = useRef<HTMLButtonElement>(null)
 
   return (
@@ -34,13 +45,13 @@ export function LeaveDialog({ open, description, onStay, onLeave }: Props) {
     >
       <AlertDialogContent initialFocus={stayRef}>
         <AlertDialogHeader>
-          <AlertDialogTitle>ออกโดยไม่บันทึกหรือไม่</AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel ref={stayRef}>แก้ไขต่อ</AlertDialogCancel>
+          <AlertDialogCancel ref={stayRef}>{stayText}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onLeave}>
-            ออกโดยไม่บันทึก
+            {leaveText}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

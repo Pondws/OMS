@@ -1,13 +1,11 @@
 import { OrderActivityType, Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
+import { MAX_AMOUNT } from "../../shared/schemas/money"
 import { lockOrder } from "../order/lock-order"
 
 type Tx = Prisma.TransactionClient
 
 export type Actor = { id: string; role: UserRole }
-
-/** มากสุดที่ Decimal(12,2) เก็บได้ */
-const MAX_AMOUNT = "9999999999.99"
 
 export const paymentSelect = {
   id: true,

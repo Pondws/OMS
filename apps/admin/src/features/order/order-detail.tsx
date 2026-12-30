@@ -116,6 +116,7 @@ function OrderContent({
             <OrderItems order={order} onImageError={onImageError} />
             <OrderMoney order={order} />
             <OrderPayments
+              key={order.id}
               orderId={order.id}
               orderName={`${ORDER.name} ${formatOrderNumber(order.number)}`}
               money={order.money}

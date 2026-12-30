@@ -1,35 +1,30 @@
 "use client"
 
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
-import { toast } from "sonner"
 
 import { Input } from "@/components/ui/input"
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 import { formatBaht } from "@/lib/format-money"
-import { handleError } from "@/lib/handle-error"
 import { isMoney } from "@/lib/satang"
 
 import { MethodChoice } from "./method-choice"
 import { PaymentSheet } from "./payment-sheet"
 import { REASON_HINT } from "./payment.const"
-import { paymentMutations } from "./payment.queries"
 import { checkRefund, suggestRefundAmount, type RefundValues } from "./payment.rules"
 import type { PaymentType } from "./payment.types"
 import { UnknownPaymentNotice } from "./unknown-payment-notice"
-import { useSendOnce } from "./use-send-once"
+import type { PaymentAttempt } from "./use-payment-attempt"
 
 type Props = {
-  open: boolean
+  attempt: PaymentAttempt<PaymentType.RefundBody>
   orderId: string
   orderName: string
   money: PaymentType.OrderMoney
-  onClose: () => void
 }
 
-/** ต้องได้ `key` ใหม่ทุกครั้งที่เปิด เพราะ requestId ใช้ได้กับเงินก้อนเดียว */
-export function RefundSheet({ open, orderId, orderName, money, onClose }: Props) {
+/** ใช้ requestId เป็น `key` เงินก้อนใหม่จึงได้ฟอร์มเปล่า ส่วนก้อนที่ยังไม่รู้ผลได้ค่าเดิม */
+export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
   const [values, setValues] = useState<RefundValues>(() => ({
     method: "",
     amount: suggestRefundAmount(money),
@@ -38,13 +33,8 @@ export function RefundSheet({ open, orderId, orderName, money, onClose }: Props)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const { ref, focusInvalid } = useFocusInvalid<HTMLDivElement>()
   const change = (next: Partial<RefundValues>) => setValues((current) => ({ ...current, ...next }))
-  const { requestId, send, resend, isUnknown, isSending, refusal } = useSendOnce(
-    paymentMutations(useQueryClient()).refund,
-    ({ amount }) => {
-      toast.success(`บันทึกคืนเงิน ${formatBaht(amount)} แล้ว`)
-      onClose()
-    },
-  )
+  const { requestId, isSending, error } = attempt
+  const isUnknown = attempt.unknownBody !== null
   const isLocked = isSending || isUnknown
   const problems = checkRefund(values, money.netReceived)
   const errors = hasSubmitted && !isLocked ? problems : {}
@@ -53,19 +43,23 @@ export function RefundSheet({ open, orderId, orderName, money, onClose }: Props)
     setHasSubmitted(true)
     if (!values.method || Object.keys(problems).length > 0) return focusInvalid()
     const { method, amount, reason } = values
-    send({ requestId, orderId, method, amount: amount.trim(), reason })
+    attempt.send({ requestId, orderId, method, amount: amount.trim(), reason })
   }
 
   return (
     <PaymentSheet
-      open={open}
+      open={attempt.isOpen}
       title={`คืนเงิน${orderName}`}
       submitText={isMoney(values.amount) ? `บันทึกคืนเงิน ${formatBaht(values.amount)}` : "บันทึกคืนเงิน"}
       isSending={isSending}
-      error={refusal ? handleError(refusal) : undefined}
-      notice={isUnknown && <UnknownPaymentNotice isSending={isSending} onResend={resend} />}
+      error={isUnknown ? undefined : error}
+      notice={
+        isUnknown && (
+          <UnknownPaymentNotice isSending={isSending} error={error} onResend={attempt.resend} />
+        )
+      }
       onSubmit={submit}
-      onClose={onClose}
+      onClose={attempt.close}
     >
       <div ref={ref} className="space-y-4">
         <div className="flex gap-3 rounded-md border border-warning bg-warning-soft p-4 text-sm">
