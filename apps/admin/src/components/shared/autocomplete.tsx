@@ -193,6 +193,12 @@ export function Autocomplete<TData = unknown>(props: AutocompleteProps<TData>) {
         }}
         inputValue={props.clearOnSelect ? search : undefined}
         onInputValueChange={(text, details) => {
+          // รายการปิดอยู่แล้ว Escape จึงไม่ล้างข้อความ และปล่อยให้กล่องที่ครอบช่องนี้รับไปปิดแทน
+          if (details.reason === "escape-key") {
+            details.cancel()
+            details.allowPropagation()
+            return
+          }
           // Only search when the user types (not when an item fills the input)
           if (details.reason === "input-change") changeSearch(text)
         }}
