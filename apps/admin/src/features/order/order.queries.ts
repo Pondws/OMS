@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query"
 
 import { CUSTOMER } from "@/features/customer"
+import { invalidateStock } from "@/features/inventory"
 
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
@@ -69,6 +70,19 @@ export const createOrderMutation = (queryClient: QueryClient) =>
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.lists })
       void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+    },
+  })
+
+export const changeOrderStatusMutation = (queryClient: QueryClient, orderId: string) =>
+  mutationOptions({
+    mutationFn: (body: OrderType.StatusBody) => orderApi.changeStatus(orderId, body),
+    // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์ พนักงานจึงไม่รู้ว่าสถานะยังไม่เปลี่ยน
+    networkMode: "always",
+    // ไม่สำเร็จก็ต้องโหลดใหม่ เพราะ API อาจเปลี่ยนไปแล้ว หรือคนอื่นเพิ่งเปลี่ยนไป
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.all })
+      void queryClient.invalidateQueries({ queryKey: CUSTOMER.queryKey.lists })
+      void invalidateStock(queryClient)
     },
   })
 

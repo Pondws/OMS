@@ -2,12 +2,15 @@ import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-qu
 import { expect, it, vi } from "vitest"
 
 import { customerQueries } from "@/features/customer"
+import { INVENTORY } from "@/features/inventory"
+import { PRODUCT } from "@/features/product/product.const"
 import { apiClient } from "@/lib/api-client"
 import { ORDER_KEY } from "@/lib/order-query-key"
 
 import { ORDER } from "./order.const"
 import {
   addOrderNoteMutation,
+  changeOrderStatusMutation,
   createOrderMutation,
   getImageRefetchInterval,
   isImageLinkOld,
@@ -111,4 +114,34 @@ it.each([
   await create.mutate({} as OrderType.CreateBody).catch(() => undefined)
 
   expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true])
+})
+
+it.each([
+  [
+    "สำเร็จ",
+    () =>
+      Promise.resolve({
+        data: { data: { id: "a", status: "READY", updatedAt: "2026-12-18T09:00:00.000Z" } },
+      }),
+  ],
+  ["ไม่รู้ผลหรือถูกปฏิเสธ", () => Promise.reject(new Error("หมดเวลา"))],
+])("เปลี่ยนสถานะ%s ออเดอร์ ลูกค้า สต็อก และสินค้าต้องโหลดใหม่", async (_label, respond) => {
+  vi.spyOn(apiClient, "post").mockImplementationOnce(respond)
+  const client = new QueryClient()
+  const keys = [
+    orderQueries.detail("a").queryKey,
+    orderQueries.list({ customerId: "c" }).queryKey,
+    orderQueries.counts().queryKey,
+    orderQueries.sellableSkus({}).queryKey,
+    customerQueries.list({}).queryKey,
+    INVENTORY.queryKey.list({}),
+    INVENTORY.queryKey.movements({}),
+    PRODUCT.queryKey.list({}),
+  ]
+  for (const key of keys) client.setQueryData<unknown>(key, {})
+
+  const change = new MutationObserver(client, changeOrderStatusMutation(client, "a"))
+  await change.mutate({} as OrderType.StatusBody).catch(() => undefined)
+
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })

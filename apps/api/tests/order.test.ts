@@ -166,6 +166,28 @@ describe("POST /orders", () => {
         depositShortfall: "1104.75",
         actions: ["RECEIVE"],
       },
+      statusSteps: [
+        {
+          to: "CONFIRMED",
+          kind: "FORWARD",
+          isPrimary: true,
+          isAllowed: false,
+          blockers: ["มัดจำยังขาด ฿1104.75 ถ้าจะทำต่อต้องให้ผู้จัดการหรือแอดมินทำพร้อมเหตุผล"],
+          notices: [],
+          needs: [],
+          amountToReturn: null,
+        },
+        {
+          to: "CANCELLED",
+          kind: "CANCEL",
+          isPrimary: false,
+          isAllowed: true,
+          blockers: [],
+          notices: [],
+          needs: ["REASON"],
+          amountToReturn: "0.00",
+        },
+      ],
       payments: [],
       items: [
         {

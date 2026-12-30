@@ -94,6 +94,18 @@ const detail = {
     },
   ],
   activities: [activity],
+  statusSteps: [
+    {
+      to: "CANCELLED",
+      kind: "CANCEL",
+      isPrimary: false,
+      isAllowed: false,
+      blockers: ["ต้องให้ผู้จัดการหรือแอดมินทำ"],
+      notices: [],
+      needs: ["REASON", "STOCK_CHOICE"],
+      amountToReturn: "715.00",
+    },
+  ],
 }
 const counts = {
   all: 3,
@@ -159,6 +171,24 @@ describe("orderApi", () => {
 
     respond({ data: { ...detail, money: { ...detail.money, actions: undefined } } })
     await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("ขั้นที่ทำได้หายไปหรือไม่บอกเหตุผลที่ทำไม่ได้ เป็น error", async () => {
+    respond({ data: { ...detail, statusSteps: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+
+    respond({
+      data: { ...detail, statusSteps: [{ ...detail.statusSteps[0], blockers: undefined }] },
+    })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
+  it("เปลี่ยนสถานะส่งเนื้อหาทั้งหมด และคืนสถานะตอนนี้ของออเดอร์", async () => {
+    const saved = { id: "a", status: "CONFIRMED", updatedAt: "2026-12-18T09:00:00.000Z" }
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: saved } })
+    const body = { from: "PENDING", to: "CONFIRMED", updatedAt: detail.updatedAt } as const
+    await expect(orderApi.changeStatus("a", body)).resolves.toStrictEqual(saved)
+    expect(post).toHaveBeenCalledWith("/orders/a/status", body)
   })
 
   it("เพิ่มบันทึกคืนรายการประวัติใหม่", async () => {

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { createColumnHelper } from "@tanstack/react-table"
 import { Trash2 } from "lucide-react"
 
@@ -5,6 +6,7 @@ import { NUMBER_COLUMN } from "@/components/shared/data-table-columns"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { formatThaiDateTime } from "@/lib/day"
+import { MODULE_PAGES } from "@/lib/module-pages"
 
 import { MOVEMENT_REASON_TEXT } from "./inventory.const"
 import { InventoryType } from "./inventory.types"
@@ -62,7 +64,18 @@ export const movementColumns = columnHelper.columns([
     header: "หมายเหตุ",
     // แสดงเต็มข้อความ เพราะหน้านี้ไม่มีที่อื่นให้อ่านต่อ
     meta: { cellClassName: "min-w-24 whitespace-pre-line wrap-anywhere" },
-    cell: (info) => info.getValue() || emptyCell,
+    cell: ({ row: { original }, getValue }) =>
+      // หมายเหตุที่ระบบเขียนมีแค่เลขออเดอร์ จึงแสดงเป็นลิงก์แทน
+      original.order ? (
+        <Link
+          href={`${MODULE_PAGES.order.path}/${original.order.id}`}
+          className="rounded-sm text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {MODULE_PAGES.order.name} #{original.order.number}
+        </Link>
+      ) : (
+        getValue() || emptyCell
+      ),
   }),
   columnHelper.accessor("createdBy", {
     header: "ผู้ทำ",

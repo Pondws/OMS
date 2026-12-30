@@ -7,7 +7,7 @@ import { multilineTextSchema, requiredTextSchema, textSchema } from "../../share
 import { thaiDaySchema } from "../../shared/schemas/thai-day"
 import { customerSchema, optional, optionalPhoneSchema } from "../customer/customer.schema"
 import { orderFilePathSchema } from "../order-files/order-files.schema"
-import { receiptSchema } from "../payment/payment.schema"
+import { reasonSchema, receiptSchema } from "../payment/payment.schema"
 import { ORDER_PAYMENT_STATUSES } from "./order.money"
 
 /** ใช้เป็นทั้งค่าของ `view` ในรายการและชื่อช่องใน counts */
@@ -64,6 +64,21 @@ const orderFields = z.strictObject({
   payment: receiptSchema.optional(),
 })
 
+const changeStatusSchema = z
+  .strictObject({
+    /** สถานะและเวอร์ชันที่หน้าเว็บแสดงอยู่ */
+    from: z.enum(OrderStatus),
+    updatedAt: z.iso.datetime().transform((value) => new Date(value)),
+    to: z.enum(OrderStatus),
+    reason: reasonSchema.optional(),
+    /** ของที่ตัดสต็อกไปแล้วของออเดอร์ที่ยกเลิก */
+    stock: z.enum(["RETURN", "DAMAGED"]).optional(),
+  })
+  .refine(({ to, stock }) => !stock || to === "CANCELLED", {
+    path: ["stock"],
+    message: "เลือกสต็อกได้เฉพาะตอนยกเลิก",
+  })
+
 const createOrderSchema = z
   .discriminatedUnion("fulfillment", [
     orderFields.extend({
@@ -116,9 +131,11 @@ export const orderSchema = {
   note: z.strictObject({
     note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
   }),
+  changeStatus: changeStatusSchema,
 }
 
 export type GetOrders = z.infer<typeof orderSchema.get>
 export type CreateOrder = z.infer<typeof orderSchema.create>
 export type CreateOrderNote = z.infer<typeof orderSchema.note>
+export type ChangeOrderStatus = z.infer<typeof orderSchema.changeStatus>
 export type OrderItemInput = CreateOrder["items"][number]

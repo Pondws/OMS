@@ -23,3 +23,8 @@ orderRouter.post(
   validate({ params: idParamsSchema, body: orderSchema.note }),
   orderController.addNote,
 )
+orderRouter.post(
+  "/:id/status",
+  validate({ params: idParamsSchema, body: orderSchema.changeStatus }),
+  orderController.changeStatus,
+)

@@ -67,6 +67,7 @@ describe("GET /inventory/movements", () => {
         product: { id: sku.productId, name: "CHOC-1" },
         variantLabel: "2 ปอนด์ / วานิลลา",
         createdBy: { id: userId, name: "ผู้ทดสอบ" },
+        order: null,
       },
     ])
     expect(body.meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 })
@@ -188,5 +189,37 @@ describe("ผู้ทำ", () => {
 
     const { data } = await list()
     expect(data.map((row: { createdBy: unknown }) => row.createdBy)).toEqual([null, null])
+  })
+})
+
+describe("รายการที่มาจากออเดอร์", () => {
+  it("คนที่เห็นออเดอร์ได้เลขและ id ส่วนครัวไม่ได้ข้อมูลของออเดอร์เลย แม้ในหมายเหตุ", async () => {
+    const sku = await createSku(1)
+    const order = await prisma.order.create({
+      data: {
+        number: 987654,
+        requestId: randomUUID(),
+        channel: "STORE",
+        fulfillment: "PICKUP",
+        dueAt: new Date("2027-01-15T09:00:00Z"),
+        itemsTotal: "100",
+        total: "100",
+        createdById: userId,
+      },
+    })
+    const note = `ออเดอร์ #${order.number}`
+    await addMovement(sku.id, { reason: "SALE", orderId: order.id, note })
+    const getAs = async (role: "STAFF" | "KITCHEN", path: string) =>
+      (await (await login(role)).agent.get(path).expect(200)).body
+
+    const { data } = await getAs("STAFF", URL)
+    expect(data).toMatchObject([{ note, order: { id: order.id, number: order.number } }])
+
+    for (const path of [URL, `/api/v1/inventory/${sku.id}`]) {
+      const body = JSON.stringify(await getAs("KITCHEN", path))
+      expect(body).toContain("SALE")
+      expect(body).not.toContain(order.id)
+      expect(body).not.toContain(String(order.number))
+    }
   })
 })

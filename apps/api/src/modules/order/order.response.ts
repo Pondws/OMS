@@ -2,6 +2,7 @@ import type { Prisma, UserRole } from "../../../generated/prisma/client"
 import { smallImagePath } from "../../lib/image-storage"
 import { paymentActions } from "../payment/payment.rules"
 import type { orderActivitySelect, orderDetailSelect } from "./order.select"
+import type { StatusStep } from "./order.status"
 
 type Users = Map<string, { id: string; name: string }>
 type ActivityRow = Prisma.OrderActivityGetPayload<{ select: typeof orderActivitySelect }>
@@ -36,4 +37,10 @@ export const toPayment = (
   checkedBy: checkedById ? (users.get(checkedById) ?? null) : null,
   slip: slipPath ? toImage(slipPath, urls) : null,
   actions: paymentActions(role, payment, netReceived),
+})
+
+export const toStatusStep = ({ blockers, amountToReturn, ...step }: StatusStep) => ({
+  ...step,
+  blockers: blockers.map(({ message }) => message),
+  amountToReturn: amountToReturn?.toFixed(2) ?? null,
 })

@@ -1,8 +1,9 @@
-import { Prisma } from "../../../generated/prisma/client"
+import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
+import { hasPermission } from "../../permissions"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { nextDay } from "../../utils/thai-day"
 import { AdjustStock, GetInventory, GetMovements, LOW_STOCK_THRESHOLD } from "./inventory.schema"
@@ -62,6 +63,14 @@ const buildInventoryWhere = (q: GetInventory) => {
 
 const isSkuDeleted = (row: SkuLabelRow) => !!(row.deletedAt ?? row.product.deletedAt)
 
+type FromOrder = { note: string | null; order: { id: string; number: number } | null }
+
+/** หมายเหตุของรายการที่มาจากออเดอร์มีเลขออเดอร์ คนที่ไม่เห็นออเดอร์จึงต้องไม่ได้ทั้งสองช่อง */
+const hideOrder = <T extends FromOrder>(role: UserRole, movement: T): T =>
+  movement.order && !hasPermission(role, "order", "view")
+    ? { ...movement, note: null, order: null }
+    : movement
+
 const buildMovementWhere = (q: GetMovements): Prisma.StockMovementWhereInput => ({
   skuId: q.skuId,
   reason: q.reason,
@@ -94,7 +103,7 @@ export const inventoryService = {
       meta: getPaginationMeta(query.page, query.limit, total),
     }
   },
-  getMovements: async (query: GetMovements) => {
+  getMovements: async (role: UserRole, query: GetMovements) => {
     const { skip, take } = getPagination(query.page, query.limit)
     const where = buildMovementWhere(query)
 
@@ -115,7 +124,7 @@ export const inventoryService = {
 
     return {
       data: movements.map(({ sku, createdById, ...movement }) => ({
-        ...movement,
+        ...hideOrder(role, movement),
         sku: { id: sku.id, code: sku.sku, isDeleted: isSkuDeleted(sku) },
         product: { id: sku.product.id, name: sku.product.name },
         variantLabel: variantLabel(sku),
@@ -132,7 +141,7 @@ export const inventoryService = {
       },
     }
   },
-  getById: async (id: string) => {
+  getById: async (role: UserRole, id: string) => {
     const data = await prisma.productSku.findFirst({
       where: {
         id,
@@ -146,7 +155,10 @@ export const inventoryService = {
 
     return {
       ...toInventoryItem(data),
-      recentMovement: data.stockMovements,
+      recentMovement: data.stockMovements.map((movement) => {
+        const { order: _, ...fields } = hideOrder(role, movement)
+        return fields
+      }),
       movementCount: data._count.stockMovements,
     }
   },

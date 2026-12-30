@@ -93,6 +93,22 @@ const activity = z.object({
   payment: paymentResponse.summary.nullable(),
 })
 
+export const ORDER_STOCK_CHOICES = ["RETURN", "DAMAGED"] as const
+
+/** กฎทั้งหมดอยู่ใน API หน้าเว็บแสดงตามที่ได้รับ */
+const statusStep = z.object({
+  to: status,
+  kind: z.enum(["FORWARD", "BACK", "CANCEL"]),
+  isPrimary: z.boolean(),
+  isAllowed: z.boolean(),
+  /** เหตุผลที่ยังทำไม่ได้ */
+  blockers: z.array(z.string()),
+  notices: z.array(z.string()),
+  needs: z.array(z.enum(["REASON", "STOCK_CHOICE"])),
+  /** เงินที่ต้องคืนลูกค้าหลังยกเลิก ขั้นอื่นเป็น null */
+  amountToReturn: money.nullable(),
+})
+
 const detail = z.object({
   id: z.string(),
   number: z.number(),
@@ -123,6 +139,7 @@ const detail = z.object({
     paymentStatus,
     depositRequired: money,
   }),
+  statusSteps: z.array(statusStep),
   items: z.array(item),
   /** ใหม่สุดก่อน */
   payments: z.array(paymentResponse.payment),
@@ -166,6 +183,7 @@ export const orderResponse = {
   counts: z.object({ data: counts }),
   detail: z.object({ data: detail }),
   activity: z.object({ data: activity }),
+  statusChanged: z.object({ data: z.object({ id: z.string(), status, updatedAt: dateTime }) }),
   created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
   sellableSkus: z.object({ data: z.array(sellableSku) }),
   refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),

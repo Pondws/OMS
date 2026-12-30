@@ -22,6 +22,7 @@ import { OrderItems } from "./order-items"
 import { OrderMoney } from "./order-money"
 import { OrderCustomer, OrderDelivery } from "./order-people"
 import { OrderProgress } from "./order-progress"
+import { NextStepNotice, OrderStatusActions } from "./order-status-actions"
 import { OrderStatusBadge } from "./order-status-badge"
 import { CHANNEL_TEXT, formatOrderNumber, ORDER } from "./order.const"
 import { isImageLinkOld, isShowingOldData, orderQueries } from "./order.queries"
@@ -91,7 +92,12 @@ function OrderContent({
     <div className="p-4">
       <Header
         title={`${ORDER.name} ${formatOrderNumber(order.number)}`}
-        actionButton={backLink}
+        actionButton={
+          <>
+            {backLink}
+            <OrderStatusActions key={order.id} order={order} />
+          </>
+        }
         filterBox={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <OrderStatusBadge status={order.status} />
@@ -105,6 +111,7 @@ function OrderContent({
 
       <div className="space-y-4">
         {notice}
+        <NextStepNotice steps={order.statusSteps} />
         <OrderAllergies
           customerAllergies={order.customer?.allergies}
           allergyNote={order.allergyNote}

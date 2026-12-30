@@ -7,6 +7,7 @@ import type {
   ORDER_FULFILLMENTS,
   ORDER_PAYMENT_STATUSES,
   ORDER_STATUSES,
+  ORDER_STOCK_CHOICES,
   ORDER_VIEWS,
   RefusedItemResponse,
   SellableSkuResponse,
@@ -24,6 +25,18 @@ export namespace OrderType {
   export type Item = Detail["items"][number]
   export type Activity = Detail["activities"][number]
   export type Money = Detail["money"]
+
+  export type StatusStep = Detail["statusSteps"][number]
+  export type StockChoice = (typeof ORDER_STOCK_CHOICES)[number]
+
+  /** `from` กับ `updatedAt` คือสิ่งที่หน้าเว็บแสดงอยู่ ถ้าไม่ตรงกับปัจจุบัน API ตอบ 409 */
+  export type StatusBody = {
+    from: Status
+    updatedAt: string
+    to: Status
+    reason?: string
+    stock?: StockChoice
+  }
 
   export type SellableSku = SellableSkuResponse
   export type RefusedItem = RefusedItemResponse
