@@ -9,6 +9,7 @@ import { CreateCustomer, GetCustomers, stripPhone, UpdateCustomer } from "./cust
 import { customerDetailSelect, customerListSelect } from "./customer.select"
 import { eraseCustomer } from "./erase-customer"
 import { CUSTOMER_NOT_FOUND } from "./lock-customer"
+import { getOpenMoney } from "./open-money"
 
 const buildCustomerWhere = ({ search }: GetCustomers): Prisma.CustomerWhereInput => {
   if (!search) return { deletedAt: null }
@@ -110,5 +111,6 @@ export const customerService = {
         return customer
       }),
     ),
+  getOpenMoney,
   delete: eraseCustomer,
 }

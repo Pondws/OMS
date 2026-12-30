@@ -5,12 +5,10 @@ import { useRouter } from "next/navigation"
 import { useId, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, EllipsisVertical, Pencil, Phone, Trash2, UserX } from "lucide-react"
-import { toast } from "sonner"
 
 import { Header } from "@/components/layout/header"
 import { AllergyAlert } from "@/components/shared/allergy-alert"
 import { CardBody } from "@/components/shared/card-body"
-import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
@@ -24,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useCan } from "@/hooks/use-me"
 import { formatThaiDay } from "@/lib/day"
-import { handleError, isNotFoundError } from "@/lib/handle-error"
+import { isNotFoundError } from "@/lib/handle-error"
 import { NO_DELETE_TEXT } from "@/lib/permissions"
 
 import { CustomerAddresses } from "./customer-addresses"
@@ -33,6 +31,7 @@ import { CUSTOMER } from "./customer.const"
 import { formatPhone } from "./customer.phone"
 import { customerQueries, useDeleteCustomer } from "./customer.queries"
 import type { CustomerType } from "./customer.types"
+import { DeleteCustomerDialog } from "./delete-customer-dialog"
 
 const backLink = (
   <Link href={CUSTOMER.path.list} className={buttonVariants({ variant: "outline" })}>
@@ -176,22 +175,11 @@ function CustomerContent({
         }}
       />
 
-      <DeleteDialog
+      <DeleteCustomerDialog
+        customer={customer}
+        canDelete={canDelete}
+        remove={remove}
         open={isDeleteOpen}
-        title={`ลบลูกค้า "${customer.name}" หรือไม่`}
-        description="ชื่อ เบอร์ อีเมล ที่อยู่ การแพ้อาหาร และโน้ตจะถูกล้างทั้งในข้อมูลลูกค้าและออเดอร์เก่า กู้คืนไม่ได้ ส่วนยอดออเดอร์ สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
-        error={remove.error ? handleError(remove.error) : canDelete ? undefined : NO_DELETE_TEXT}
-        isPending={remove.isPending}
-        deleteText={CUSTOMER.text("delete")}
-        deleteDisabled={!canDelete}
-        onDelete={() =>
-          remove.mutate(customer.id, {
-            onSuccess: () => {
-              toast.success("ลบลูกค้าแล้ว")
-              router.replace(CUSTOMER.path.list)
-            },
-          })
-        }
         onClose={() => setIsDeleteOpen(false)}
         getReturnFocus={() => menuRef.current}
       />

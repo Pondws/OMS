@@ -74,6 +74,10 @@ const DELETE_AT_EDIT_LEVEL = ["/customers/:id/addresses"]
 // คืนเงินและยกเลิกรายการเงินต้องระดับจัดการ แม้เป็น POST
 const POST_AT_MANAGE_LEVEL = ["POST /payments/refunds", "POST /payments/:id/void"]
 
+// บอกยอดเงินค้างก่อนลบลูกค้า จึงให้เฉพาะคนที่ลบได้ แม้เป็น GET
+const GET_AT_MANAGE_LEVEL = ["GET /customers/:id/open-money"]
+const AT_MANAGE_LEVEL = [...POST_AT_MANAGE_LEVEL, ...GET_AT_MANAGE_LEVEL]
+
 type Method = (typeof METHODS_OF_LEVEL)["manage"][number]
 
 const registeredRoutes = featureRouters.flatMap(({ path, router }) =>
@@ -131,7 +135,7 @@ describe.each(ROLES)("%s", (role) => {
     const level = PERMISSIONS[role][FEATURE_OF_PATH[base]]
     const allowed =
       ((METHODS_OF_LEVEL[level] as readonly Method[]).includes(method) &&
-        (level === "manage" || !POST_AT_MANAGE_LEVEL.includes(name))) ||
+        (level === "manage" || !AT_MANAGE_LEVEL.includes(name))) ||
       (method === "delete" && level === "edit" && DELETE_AT_EDIT_LEVEL.includes(base))
 
     const res = await sessions[role].agent[method](url)

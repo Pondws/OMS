@@ -16,7 +16,16 @@ customerRouter.put(
   validate({ params: idParamsSchema, body: customerSchema.update }),
   customerController.update,
 )
-customerRouter.delete("/:id", validate({ params: idParamsSchema }), customerController.delete)
+customerRouter.get(
+  "/:id/open-money",
+  validate({ params: idParamsSchema }),
+  customerController.getOpenMoney,
+)
+customerRouter.delete(
+  "/:id",
+  validate({ params: idParamsSchema, body: customerSchema.delete }),
+  customerController.delete,
+)
 
 /** แยก router เพราะลบที่อยู่ใช้แค่ระดับแก้ไข ส่วนลบลูกค้าต้องเป็นระดับจัดการ */
 export const customerAddressRouter = Router({ mergeParams: true })

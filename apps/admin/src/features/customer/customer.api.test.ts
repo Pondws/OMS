@@ -64,6 +64,28 @@ describe("customerApi", () => {
     expect(put).toHaveBeenCalledWith("/customers/a", body)
   })
 
+  it("ลบส่งออเดอร์ที่มีเงินค้างซึ่งแสดงไปแล้ว", async () => {
+    const del = vi.spyOn(apiClient, "delete").mockResolvedValue({ data: "" })
+    await customerApi.deleteById({ id: "a", shownOrderIds: ["o"] })
+    expect(del).toHaveBeenCalledWith("/customers/a", { data: { shownOrderIds: ["o"] } })
+  })
+
+  it("รายการเงินค้างที่รูปแบบผิดเป็น error", async () => {
+    const order = {
+      id: "o",
+      number: 1001,
+      outstanding: "100.00",
+      amountToReturn: "0.00",
+      pendingAmount: "0.00",
+    }
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ data: { data: [order] } })
+    await expect(customerApi.getOpenMoney("a")).resolves.toStrictEqual([order])
+    expect(get).toHaveBeenCalledWith("/customers/a/open-money")
+
+    get.mockResolvedValue({ data: { data: [{ ...order, outstanding: 100 }] } })
+    await expect(customerApi.getOpenMoney("a")).rejects.toThrow()
+  })
+
   it("ที่อยู่ใช้ path ใต้ลูกค้า", async () => {
     const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({ data: { data: address } })
     const del = vi.spyOn(apiClient, "delete").mockResolvedValue({ data: "" })

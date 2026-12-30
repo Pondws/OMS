@@ -344,7 +344,8 @@ describe("ที่อยู่", () => {
 })
 
 describe("DELETE /customers/:id", () => {
-  const erase = (id: string) => manager.agent.delete(`${PATH}/${id}`)
+  const erase = (id: string, shownOrderIds: string[] = []) =>
+    manager.agent.delete(`${PATH}/${id}`).send({ shownOrderIds })
 
   it("พนักงานลบไม่ได้", async () => {
     const { id } = await create()
@@ -406,7 +407,7 @@ describe("DELETE /customers/:id", () => {
     const untouched = await createOrder({ customerName: "คนอื่น" })
     const untouchedNote = await note("NOTE", untouched.id)
 
-    await erase(id).expect(204)
+    await erase(id, [delivery.id]).expect(204)
 
     expect(await prisma.customer.findUniqueOrThrow({ where: { id } })).toMatchObject({
       name: "ลบแล้ว",
@@ -488,6 +489,185 @@ describe("DELETE /customers/:id", () => {
     })
 
     expect((await sent)?.status).toBe(409)
+    await detail(id)
+  })
+})
+
+describe("ลบลูกค้าที่ยังมีเงินค้าง", () => {
+  const openMoneyOf = async (id: string) =>
+    (await manager.agent.get(`${PATH}/${id}/open-money`).expect(200)).body.data
+  const erase = (id: string, shownOrderIds?: string[]) =>
+    manager.agent.delete(`${PATH}/${id}`).send(shownOrderIds && { shownOrderIds })
+  const pay = (path: string, body: Record<string, unknown>) =>
+    manager.agent
+      .post(`/api/v1/payments${path}`)
+      .send({ requestId: randomUUID(), method: "CASH", reason: "ทดสอบ", ...body })
+  const seedPayment = (orderId: string, data: Partial<Prisma.PaymentUncheckedCreateInput> = {}) =>
+    prisma.payment.create({
+      data: {
+        orderId,
+        requestId: randomUUID(),
+        kind: "RECEIPT",
+        method: "CASH",
+        status: "CONFIRMED",
+        amount: "100.00",
+        createdById: staff.userId,
+        ...data,
+      },
+    })
+  const NOTHING = { outstanding: "0.00", amountToReturn: "0.00", pendingAmount: "0.00" }
+
+  const CASES: [
+    string,
+    Partial<Prisma.OrderUncheckedCreateInput>,
+    Partial<Prisma.PaymentUncheckedCreateInput> | null,
+    Partial<typeof NOTHING>,
+  ][] = [
+    [
+      "สำเร็จแต่ยังค้างชำระ",
+      { status: "COMPLETED", receivedAmount: "30.50" },
+      null,
+      { outstanding: "69.50" },
+    ],
+    [
+      "ยกเลิกแล้วต้องคืนเงิน",
+      { status: "CANCELLED", receivedAmount: "100.00", refundedAmount: "40.00" },
+      null,
+      { amountToReturn: "60.00" },
+    ],
+    [
+      "ยกเลิกแล้วแต่มีสลิปรอตรวจ",
+      { status: "CANCELLED" },
+      { method: "TRANSFER", status: "PENDING", amount: "50.00" },
+      { pendingAmount: "50.00" },
+    ],
+  ]
+
+  it.each(CASES)("%s: อยู่ในรายการ และลบได้เมื่อเห็นแล้วเท่านั้น", async (_, order, payment, open) => {
+    const { id } = await create()
+    const { id: orderId, number } = await createOrder({ customerId: id, ...order })
+    if (payment) await seedPayment(orderId, payment)
+    const expected = [{ id: orderId, number, ...NOTHING, ...open }]
+
+    expect(await openMoneyOf(id)).toEqual(expected)
+    for (const shown of [undefined, [], [randomUUID()]]) {
+      const res = await erase(id, shown).expect(409)
+      expect(res.body.data).toEqual(expected)
+    }
+    expect(await detail(id)).toMatchObject({ name: "สมใจ", phone: PHONE })
+
+    await erase(id, [orderId]).expect(204)
+  })
+
+  it("ไม่มีเงินค้าง รายการว่างและลบได้ ไม่รวมสลิปที่ไม่ผ่านหรือออเดอร์ของคนอื่น", async () => {
+    const { id } = await create()
+    const paid = await createOrder({ customerId: id, status: "COMPLETED", receivedAmount: "100" })
+    await createOrder({ customerId: id, status: "CANCELLED" })
+    await seedPayment(paid.id, { method: "TRANSFER", status: "REJECTED" })
+    await createOrder({ status: "COMPLETED" })
+
+    expect(await openMoneyOf(id)).toEqual([])
+    await erase(id).expect(204)
+  })
+
+  it("เห็นไม่ครบตอบ 409 พร้อมรายการล่าสุดทั้งหมด เรียงตามเลขออเดอร์", async () => {
+    const { id } = await create()
+    const a = await createOrder({ customerId: id, status: "COMPLETED" })
+    const b = await createOrder({ customerId: id, status: "COMPLETED" })
+
+    const res = await erase(id, [b.id]).expect(409)
+
+    expect(res.body.data.map((order: { id: string }) => order.id)).toEqual([a.id, b.id])
+    await detail(id)
+  })
+
+  it("รับเงินครบหลังเปิดกล่อง ลบได้ ส่วนเงินที่กลับมาค้างหลังเปิดกล่องตอบ 409", async () => {
+    const { id } = await create()
+    const { id: orderId } = await createOrder({ customerId: id, status: "COMPLETED" })
+    const receipt = await pay("", { orderId, amount: "100" }).expect(201)
+    expect(await openMoneyOf(id)).toEqual([])
+
+    await manager.agent
+      .post(`/api/v1/payments/${receipt.body.data.id}/void`)
+      .send({ reason: "บันทึกผิด" })
+      .expect(200)
+    const res = await erase(id, []).expect(409)
+    expect(res.body.data).toMatchObject([{ id: orderId, outstanding: "100.00" }])
+
+    await pay("", { orderId, amount: "100" }).expect(201)
+    await erase(id, []).expect(204)
+  })
+
+  it("คืนเงินหลังเปิดกล่อง: คืนบางส่วนยังต้องเคยเห็น คืนครบแล้วลบได้", async () => {
+    const { id } = await create()
+    const { id: orderId } = await createOrder({
+      customerId: id,
+      status: "CANCELLED",
+      receivedAmount: "100.00",
+    })
+
+    await pay("/refunds", { orderId, amount: "40" }).expect(201)
+    const res = await erase(id, []).expect(409)
+    expect(res.body.data).toMatchObject([{ id: orderId, amountToReturn: "60.00" }])
+    await pay("/refunds", { orderId, amount: "60" }).expect(201)
+    await erase(id, []).expect(204)
+  })
+
+  /** ให้คำขอเข้าคิวรอล็อกของออเดอร์ตามลำดับที่ส่ง */
+  const queueOnOrder = async (
+    orderId: string,
+    sends: (() => PromiseLike<{ status: number }>)[],
+  ) => {
+    const sent: Promise<{ status: number }>[] = []
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "order" WHERE id = ${orderId}::uuid FOR UPDATE`
+      for (const send of sends) {
+        sent.push(Promise.resolve(send()))
+        await waitUntilBlocked(sent.length)
+      }
+    })
+    return (await Promise.all(sent)).map(({ status }) => status)
+  }
+
+  it("ลบพร้อมกับรับเงิน ตัดสินจากยอดหลังได้ล็อก ไม่ใช่ยอดตอนส่งคำขอ", async () => {
+    const { id } = await create()
+    const { id: orderId } = await createOrder({ customerId: id, status: "COMPLETED" })
+    const receive = () => pay("", { orderId, amount: "100" })
+
+    expect(await queueOnOrder(orderId, [receive, () => erase(id, [])])).toEqual([201, 204])
+  })
+
+  it("ลบพร้อมกับยกเลิกรายการรับเงิน ใครได้ล็อกก่อนตัดสินว่าลบได้หรือไม่", async () => {
+    const seedPaid = async (phone: string) => {
+      const { id } = await create({ phone })
+      const order = await createOrder({
+        customerId: id,
+        status: "COMPLETED",
+        receivedAmount: "100.00",
+      })
+      const receipt = await seedPayment(order.id)
+      const undo = () =>
+        manager.agent.post(`/api/v1/payments/${receipt.id}/void`).send({ reason: "บันทึกผิด" })
+      return { orderId: order.id, undo, erase: () => erase(id, []) }
+    }
+
+    const a = await seedPaid("0811111111")
+    expect(await queueOnOrder(a.orderId, [a.undo, a.erase])).toEqual([200, 409])
+    const b = await seedPaid("0822222222")
+    expect(await queueOnOrder(b.orderId, [b.erase, b.undo])).toEqual([204, 200])
+  })
+
+  it("พนักงานดูรายการไม่ได้ และลูกค้าที่ถูกลบหรือไม่มีจริงตอบ 404", async () => {
+    const { id } = await create()
+    await staff.agent.get(`${PATH}/${id}/open-money`).expect(403)
+    await erase(id).expect(204)
+    await manager.agent.get(`${PATH}/${id}/open-money`).expect(404)
+    await manager.agent.get(`${PATH}/${randomUUID()}/open-money`).expect(404)
+  })
+
+  it("รายการที่เห็นผิดรูปแบบตอบ 400 และไม่ลบ", async () => {
+    const { id } = await create()
+    await erase(id, ["x"]).expect(400)
     await detail(id)
   })
 })

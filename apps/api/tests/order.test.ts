@@ -835,7 +835,9 @@ describe("POST /orders/:id/notes", () => {
       await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customer.id}::uuid FOR UPDATE`
       const note = Promise.resolve(addNote(id))
       await waitUntilBlocked(1)
-      const erase = Promise.resolve(manager.agent.delete(`/api/v1/customers/${customer.id}`))
+      const erase = Promise.resolve(
+        manager.agent.delete(`/api/v1/customers/${customer.id}`).send({ shownOrderIds: [id] }),
+      )
       await waitUntilBlocked(2)
       sent = Promise.all([note, erase])
     })

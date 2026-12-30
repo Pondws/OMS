@@ -18,6 +18,7 @@ describe("isResultUnknown", () => {
     ["อ่านคำตอบไม่ได้ทั้งที่ API ตอบสำเร็จ", new Error("schema"), true],
     ["ราคาเปลี่ยน", apiError(409), false],
     ["ข้อมูลไม่ถูกต้อง", apiError(400), false],
+    ["ข้อมูลใหญ่เกินไป", apiError(413), false],
   ])("%s", (_label, error, expected) => expect(isResultUnknown(error)).toBe(expected))
 })
 

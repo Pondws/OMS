@@ -19,8 +19,12 @@ export const customerController = {
     const data = await customerService.update(res.locals.params.id, req.body)
     res.json({ data })
   },
-  delete: async (_req: Request, res: Response) => {
-    await customerService.delete(res.locals.params.id)
+  getOpenMoney: async (req: Request, res: Response) => {
+    const data = await customerService.getOpenMoney(req.user!.role, res.locals.params.id)
+    res.json({ data })
+  },
+  delete: async (req: Request, res: Response) => {
+    await customerService.delete(res.locals.params.id, req.body)
     res.status(204).end()
   },
 }

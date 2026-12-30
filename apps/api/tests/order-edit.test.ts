@@ -540,7 +540,10 @@ describe("เปลี่ยนลูกค้า", () => {
     expect(await notesOf(id)).toEqual([null, null])
     expect(await notesOf(other)).toEqual(["สมใจแพ้ถั่ว"])
     expect((await editsOf(id))[0].note).toMatch(/\nล้างบันทึกภายในของลูกค้าเดิม\nยอดรวม/)
-    await manager.agent.delete(`/api/v1/customers/${from.id}`).expect(204)
+    await manager.agent
+      .delete(`/api/v1/customers/${from.id}`)
+      .send({ shownOrderIds: [other] })
+      .expect(204)
     const { activities } = await snapshot(id)
     expect(JSON.stringify(activities)).not.toMatch(/สมใจ/)
   })
