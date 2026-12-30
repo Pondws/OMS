@@ -85,15 +85,13 @@ export function useListQuery<
     setFilters,
     /** คำตอบทั้งก้อน สำหรับหน้าที่ API ส่งข้อมูลอื่นมากับรายการ */
     response: data,
-    /** คำตอบยังเป็นของหน้าหรือตัวกรองก่อนหน้า */
-    isPlaceholderData,
-    /** มีข้อมูลแสดงอยู่ แต่โหลดใหม่ไม่ได้ */
-    isOldData: !!data && isShowingOldData(result),
     tableProps: {
       data: (data?.data ?? []) as TResponse["data"],
       isLoading: isFetching,
       isError,
       onRetry: refetch,
+      isOldData: !!data && isShowingOldData(result),
+      isPlaceholderData,
       isFiltered: hasActiveFilters(defaultValues, values),
       onClearFilters: () => updateQuery({ ...clearedFilters(defaultValues), page: 1 }),
       page: values.page,
