@@ -179,6 +179,13 @@
   }
 }
 
+/* ปุ่มของ React Query Devtools ติดมุมจอ ตอนพัฒนาจึงพิมพ์ทับเลขใบงาน */
+@media print {
+  .tsqd-parent-container {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

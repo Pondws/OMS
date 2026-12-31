@@ -55,3 +55,15 @@ export const changeTicketStatusMutation = (queryClient: QueryClient, orderId: st
       void invalidateStock(queryClient)
     },
   })
+
+/** ใบที่พิมพ์ต้องมาจากการโหลดครั้งใหม่ แล้วไม่เปลี่ยนเองจนกว่าจะสั่งพิมพ์อีก */
+export const ticketPrintQuery = (id: string) =>
+  queryOptions({
+    ...productionQueries.detail(id),
+    refetchOnMount: "always",
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    // ค่าปริยายจะรอเงียบ ๆ จนกว่าจะออนไลน์ แทนที่จะบอกว่าโหลดไม่ได้
+    networkMode: "always",
+  })

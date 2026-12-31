@@ -3,11 +3,10 @@
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, SearchX } from "lucide-react"
+import { Printer } from "lucide-react"
 
 import { Header } from "@/components/layout/header"
 import { CardBody } from "@/components/shared/card-body"
-import { EmptyState } from "@/components/shared/empty-state"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { buttonVariants } from "@/components/ui/button"
 import { FulfillmentLabel, OrderAllergies, OrderStatusBadge } from "@/features/order"
@@ -17,7 +16,7 @@ import { formatOrderNumber } from "@/lib/order-ref"
 import { isImageLinkOld } from "@/lib/signed-link"
 
 import { LoadError } from "./load-error"
-import { LARGE_BUTTON, PRODUCTION } from "./production.const"
+import { getTicketPrintPath, LARGE_BUTTON } from "./production.const"
 import { hasContentChanged } from "./production.display"
 import { productionQueries } from "./production.queries"
 import type { ProductionType } from "./production.types"
@@ -25,31 +24,13 @@ import { StaleNotice } from "./stale-notice"
 import { TicketActions } from "./ticket-actions"
 import { TicketDue } from "./ticket-due"
 import { TicketItems } from "./ticket-items"
-
-const backToBoardLink = (
-  <Link
-    href={PRODUCTION.path.list}
-    className={buttonVariants({ variant: "outline", className: LARGE_BUTTON })}
-  >
-    <ArrowLeft />
-    กลับ
-  </Link>
-)
+import { backToBoardLink, TicketNotFound } from "./ticket-not-found"
 
 export function TicketDetail({ id }: { id: string }) {
   const query = useQuery(productionQueries.detail(id))
   const { data, dataUpdatedAt, isFetching, refetch } = query
 
-  if (data === null) {
-    return (
-      <EmptyState
-        icon={SearchX}
-        title="ไม่พบใบงานนี้"
-        description="ออเดอร์อาจถูกยกเลิกหรือเปลี่ยนสถานะไปแล้ว ถ้ากำลังทำอยู่ ให้ถามพนักงานก่อนทำต่อ"
-        action={backToBoardLink}
-      />
-    )
-  }
+  if (data === null) return <TicketNotFound />
 
   if (data) {
     return (
@@ -100,7 +81,20 @@ function TicketContent({ ticket, dataUpdatedAt, notice, onImageError }: ContentP
       <div className="flex-1 space-y-4 p-4">
         <Header
           title={`ใบงาน ${formatOrderNumber(ticket.number)}`}
-          actionButton={backToBoardLink}
+          actionButton={
+            <>
+              <Link
+                href={getTicketPrintPath(ticket.id)}
+                target="_blank"
+                className={buttonVariants({ variant: "outline", className: LARGE_BUTTON })}
+              >
+                <Printer />
+                พิมพ์ใบงาน
+                <span className="sr-only">(เปิดแท็บใหม่)</span>
+              </Link>
+              {backToBoardLink}
+            </>
+          }
         />
         <OrderAllergies
           customerAllergies={ticket.customerAllergies}
