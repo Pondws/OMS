@@ -9,7 +9,7 @@ import { OrderCustomerPicker } from "./order-customer-picker"
 import { getSavedNameText } from "./order-form.saved"
 import type { OrderStepProps } from "./order-form.types"
 import { chooseCustomer, chooseCustomerType, type OrderFormValues } from "./order-form.values"
-import { CHANNEL_TEXT } from "./order.const"
+import { CHANNEL_TEXT, KITCHEN_HINT } from "./order.const"
 import { ORDER_CHANNELS } from "./order.response"
 
 const CUSTOMER_TYPES = [
@@ -84,6 +84,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
         rows={2}
         maxLength={500}
         placeholder="เช่น คนรับเค้กแพ้ถั่วลิสง"
+        hint={KITCHEN_HINT}
         error={errors.allergyNote?.message}
       />
     </div>

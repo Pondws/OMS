@@ -195,6 +195,12 @@
     --toast-offset: 1.5rem;
   }
 
+  /* ปุ่มของใบงานติดด้านล่างทุกขนาดจอ */
+  html:has([data-slot="ticket-actions"]) {
+    --toast-offset: 6rem;
+    scroll-padding-bottom: 6rem;
+  }
+
   /* ปุ่มของฟอร์มติดด้านล่างบนมือถือ */
   @media (width < 48rem) {
     html {

@@ -60,6 +60,8 @@ describe("getPageAccess", () => {
     ["/staff", "staff", "view"],
     ["/orders", "order", "view"],
     ["/orders/abc", "order", "view"],
+    ["/production", "production", "view"],
+    ["/production/abc", "production", "view"],
     ["/payments", "payment", "view"],
     ["/customers", "customer", "view"],
     ["/customers/abc", "customer", "view"],
