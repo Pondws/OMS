@@ -58,7 +58,7 @@ const findPayments = async (where: Prisma.Sql, query: GetPayments) => {
     FROM payment
     JOIN "order" ON "order".id = payment.order_id
     WHERE ${where}
-    ORDER BY ${sortFirst(paymentSort, query)} ${defaultOrder}
+    ORDER BY ${sortFirst(paymentSort, query.sort)} ${defaultOrder}
     LIMIT ${take} OFFSET ${skip}
   `
   const ids = rows.map(({ id }) => id)

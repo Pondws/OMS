@@ -33,7 +33,7 @@ export const orderService = {
     const [rows, [{ total }]] = await Promise.all([
       prisma.$queryRaw<{ id: string }[]>`
         SELECT id FROM "order" WHERE ${where}
-        ORDER BY ${sortFirst(orderSort, query)} due_at, number
+        ORDER BY ${sortFirst(orderSort, query.sort)} due_at, number
         LIMIT ${take} OFFSET ${skip}
       `,
       prisma.$queryRaw<{ total: number }[]>`

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { toQueryParams } from "@/lib/list-sort"
 import type { Status } from "@/types/status-type"
 
 import { productResponse as response } from "./product.response"
@@ -8,7 +9,7 @@ const PREFIX_PRODUCT = "/products"
 
 export const productApi = {
   getAll: async (params: ProductType.ListParams) => {
-    const res = await apiClient.get(PREFIX_PRODUCT, { params })
+    const res = await apiClient.get(PREFIX_PRODUCT, { params: toQueryParams(params) })
     return response.list.parse(res.data)
   },
   create: async (data: ProductType.ProductForm) => {

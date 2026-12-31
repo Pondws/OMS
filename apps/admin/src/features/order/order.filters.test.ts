@@ -11,6 +11,7 @@ import {
   toCustomerOrderParams,
   usesDateRange,
 } from "./order.filters"
+import type { OrderType } from "./order.types"
 
 /** เหมือนที่ useListQuery อ่านจาก URL */
 const fromUrl = (query: Record<string, unknown>) =>
@@ -118,21 +119,25 @@ describe("toCustomerOrderParams", () => {
   const paging = { page: 2, limit: 20 }
 
   it("ใช้เลขหน้า จำนวนแถว และการเรียงจาก URL", () => {
-    const sort = { sortBy: "total", sortDir: "asc" } as const
-    expect(toCustomerOrderParams("c", { ...paging, ...sort })).toEqual({
+    const sort: OrderType.ListParams["sort"] = [
+      { sortBy: "status", sortDir: "desc" },
+      { sortBy: "total", sortDir: "asc" },
+    ]
+    expect(toCustomerOrderParams("c", { ...paging, sort })).toEqual({
       customerId: "c",
       ...paging,
-      ...sort,
+      sort,
     })
   })
 
   it("ไม่ได้เลือกการเรียง ให้วันรับล่าสุดขึ้นก่อน", () => {
-    expect(toCustomerOrderParams("c", paging)).toEqual({
-      customerId: "c",
-      ...paging,
-      sortBy: "dueAt",
-      sortDir: "desc",
-    })
+    for (const params of [paging, { ...paging, sort: [] }]) {
+      expect(toCustomerOrderParams("c", params)).toEqual({
+        customerId: "c",
+        ...paging,
+        sort: [{ sortBy: "dueAt", sortDir: "desc" }],
+      })
+    }
   })
 
   it("ไม่ส่งแท็บและค่าอื่นใน URL และเปลี่ยนลูกค้าผ่าน URL ไม่ได้", () => {

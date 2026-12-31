@@ -10,11 +10,13 @@ import { STOCK_STATUSES } from "./stock-status"
 
 export const MAX_STOCK_QUANTITY = 1_000_000
 
-export const getInventoryQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
-  categoryId: z.uuid().optional(),
-  stockStatus: z.enum(STOCK_STATUSES).optional(),
-  ...sortQuery(inventorySort),
-})
+export const getInventoryQuerySchema = listQuerySchema
+  .pick({ page: true, limit: true })
+  .extend({
+    categoryId: z.uuid().optional(),
+    stockStatus: z.enum(STOCK_STATUSES).optional(),
+  })
+  .and(sortQuery(inventorySort))
 
 export const getMovementsQuerySchema = listQuerySchema
   .pick({ page: true, limit: true })
@@ -23,9 +25,9 @@ export const getMovementsQuerySchema = listQuerySchema
     reason: z.enum(StockMovementReason).optional(),
     startDate: thaiDaySchema.optional(),
     endDate: thaiDaySchema.optional(),
-    ...sortQuery(movementSort),
   })
   .superRefine(checkDateRange)
+  .and(sortQuery(movementSort))
 
 export const adjustmentStock = z
   .strictObject({

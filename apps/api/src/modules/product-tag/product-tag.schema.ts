@@ -39,7 +39,7 @@ export const productTagSchema = {
   }),
   /** detach = ยอมให้แท็กหลุดจากสินค้าที่ใช้อยู่ */
   delete: z.strictObject({ detach: z.stringbool().default(false) }),
-  get: listQuerySchema.pick({ page: true, limit: true }).extend(sortQuery(productTagSort)),
+  get: listQuerySchema.pick({ page: true, limit: true }).and(sortQuery(productTagSort)),
 }
 
 export type CreateProductTag = z.infer<typeof productTagSchema.create>

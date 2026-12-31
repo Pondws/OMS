@@ -9,6 +9,7 @@ import { paymentSort } from "../src/modules/payment/payment.sort"
 import { productCategorySort } from "../src/modules/product-category/product-category.sort"
 import { productTagSort } from "../src/modules/product-tag/product-tag.sort"
 import { productSort } from "../src/modules/product/product.sort"
+import { staffSort } from "../src/modules/staff/staff.sort"
 import { variantAttributeSort } from "../src/modules/variant-attribute/variant-attribute.sort"
 import { login, prisma, resetShop } from "./helpers/db"
 
@@ -437,4 +438,144 @@ it("รายการเงินเรียงยอดคืนเป็น�
   expect(await list("payments", { sortBy: "amount", limit: 1 })).toMatchObject({
     totals: { received: "1000.00", refunded: "900.00" },
   })
+})
+
+describe("เรียงหลายคอลัมน์", () => {
+  const seedStaff = async () => {
+    await prisma.user.deleteMany({ where: { id: { not: admin.userId } } })
+    await prisma.user.createMany({
+      data: Array.from({ length: 7 }, (_, i) => ({
+        name: "พนักงาน",
+        email: `sort-${i}@example.com`,
+        createdAt: at(0),
+      })),
+    })
+  }
+  const ALL_LISTS = [
+    ...(Object.keys(LISTS) as List[]).map((path) => [path, LISTS[path], seedTies[path]] as const),
+    ["staff", staffSort, seedStaff] as const,
+  ]
+
+  const rows = async (path: string, query: Query) =>
+    (await admin.agent.get(`/api/v1/${path}`).query(query).expect(200)).body.data as Row[]
+  const idsOf = async (path: string, query: Query) => (await rows(path, query)).map(({ id }) => id)
+
+  describe.each(ALL_LISTS)("GET /%s", (path, columns, seed) => {
+    const keys = Object.keys(columns)
+    const [first, second] = keys
+
+    it("เรียงทุกคอลัมน์พร้อมกันได้ และไม่ซ้ำหรือหายข้ามหน้า", async () => {
+      await seed()
+      const everyId = (await idsOf(path, {})).toSorted()
+      expect(everyId).toHaveLength(7)
+
+      const mixed = keys.map((_, i) => (i % 2 ? "asc" : "desc"))
+      for (const sortDir of [undefined, mixed.join(",")]) {
+        const sort = { sortBy: keys.join(","), sortDir }
+        const ids = []
+        for (const page of [1, 2, 3]) ids.push(...(await idsOf(path, { ...sort, page, limit: 3 })))
+        expect(ids).toEqual(await idsOf(path, sort))
+        expect(ids.toSorted()).toEqual(everyId)
+      }
+    })
+
+    it.each<Query>([
+      { sortBy: `${first},id` },
+      { sortBy: `${first},` },
+      { sortBy: "" },
+      { sortBy: `${first},${first}` },
+      { sortBy: `${first},${second},${first}`, sortDir: "asc,asc,desc" },
+      { sortBy: `${first},${second}`, sortDir: "desc" },
+      { sortBy: first, sortDir: "desc,asc" },
+      { sortBy: `${first},${second}`, sortDir: "asc,up" },
+      { sortBy: `${first},${second}`, sortDir: "asc," },
+      { sortBy: `${first},${second}`, sortDir: ["asc", "desc"] },
+    ])("ไม่รับ %o", async (query) => {
+      await admin.agent.get(`/api/v1/${path}`).query(query).expect(400)
+    })
+  })
+
+  it("คอลัมน์หลังเรียงเฉพาะแถวที่คอลัมน์ก่อนหน้าเท่ากัน แต่ละคอลัมน์มีทิศของตัวเอง", async () => {
+    const add = async (
+      label: string,
+      status: "PENDING" | "READY",
+      fulfillment: "PICKUP" | "DELIVERY",
+      total: string,
+    ) => {
+      const { id } = await createOrder({
+        status,
+        fulfillment,
+        total,
+        // ฐานข้อมูลบังคับเมื่อจัดส่ง
+        recipientName: "สมใจ",
+        recipientPhone: "0800000000",
+        address: "1 ถนนสุขุมวิท",
+      })
+      return [id, label] as const
+    }
+    const labels = new Map([
+      await add("a", "READY", "PICKUP", "100"),
+      await add("b", "PENDING", "DELIVERY", "300"),
+      await add("c", "PENDING", "PICKUP", "200"),
+      await add("d", "READY", "DELIVERY", "100"),
+      await add("e", "PENDING", "PICKUP", "300"),
+      await add("f", "READY", "PICKUP", "300"),
+    ])
+    const order = async (sortBy: string, sortDir?: string) =>
+      (await idsOf("orders", { sortBy, sortDir })).map((id) => labels.get(id)).join("")
+
+    expect(await order("status,total", "asc,desc")).toBe("becfad")
+    expect(await order("status,total", "desc,asc")).toBe("adfcbe")
+    expect(await order("status,total")).toBe("cbeadf")
+    expect(await order("total,status", "desc,asc")).toBe("befcad")
+    expect(await order("status,fulfillment,total", "asc,desc,asc")).toBe("bcedaf")
+    expect(await order("status,fulfillment,total", "desc,asc,desc")).toBe("fadecb")
+  })
+
+  it("คอลัมน์ที่มีตัวตัดสินไม่ซ้ำ ไม่ทำให้คอลัมน์ที่อยู่หลังไม่มีผล", async () => {
+    for (const total of ["200", "300", "100"]) await createOrder({ total })
+    const { id: orderId } = await createOrder({ total: "50", dueAt: at(1) })
+    for (const amount of ["20", "30", "10"]) {
+      await createPayment(orderId, { amount, createdAt: at(0) })
+    }
+    const { id } = await createCategory("เค้ก")
+    const { skus } = await createProduct("เค้ก", id, [{}])
+    await prisma.stockMovement.createMany({
+      data: [2, 3, 1].map((delta) => ({
+        skuId: skus[0].id,
+        delta,
+        stockAfter: 9,
+        reason: "SALE" as const,
+        createdAt: at(0),
+      })),
+    })
+    const values = async (path: string, key: string, sortBy: string, sortDir: string) =>
+      (await rows(path, { sortBy, sortDir })).map((row) => Number(row[key]))
+
+    const totals = (sortDir: string) => values("orders", "total", "dueAt,total", sortDir)
+    expect(await totals("asc,asc")).toEqual([100, 200, 300, 50])
+    expect(await totals("desc,desc")).toEqual([50, 300, 200, 100])
+    const amounts = (sortDir: string) => values("payments", "amount", "createdAt,amount", sortDir)
+    expect(await amounts("asc,asc")).toEqual([10, 20, 30])
+    expect(await amounts("asc,desc")).toEqual([30, 20, 10])
+    const deltas = (sortDir: string) =>
+      values("inventory/movements", "delta", "createdAt,delta", sortDir)
+    expect(await deltas("desc,asc")).toEqual([1, 2, 3])
+    expect(await deltas("desc,desc")).toEqual([3, 2, 1])
+  })
+
+  it.each([
+    ["orders", "dueAt", "desc", "status"],
+    ["payments", "createdAt", "asc", "amount"],
+    ["inventory/movements", "createdAt", "asc", "reason"],
+  ] as const)(
+    "%s ค่าของ %s ที่เท่ากันยังกลับลำดับตามทิศ %s แม้มีคอลัมน์อื่นที่เท่ากันต่อท้าย",
+    async (path, sortBy, sortDir, tied) => {
+      await seedTies[path]()
+      const reversed = (await idsOf(path, {})).toReversed()
+      expect(await idsOf(path, { sortBy, sortDir })).toEqual(reversed)
+      const levels = { sortBy: `${sortBy},${tied}`, sortDir: `${sortDir},asc` }
+      expect(await idsOf(path, levels)).toEqual(reversed)
+    },
+  )
 })

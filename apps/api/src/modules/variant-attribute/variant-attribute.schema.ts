@@ -79,9 +79,9 @@ export const variantAttributeSchema = {
     .extend({
       name: textSchema().optional(),
       status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-      ...sortQuery(variantAttributeSort),
     })
-    .superRefine(checkDateRange),
+    .superRefine(checkDateRange)
+    .and(sortQuery(variantAttributeSort)),
   getOptions: z.object({
     search: textSchema().optional(),
   }),

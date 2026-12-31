@@ -15,8 +15,6 @@ import {
 
 export type DataTableColumnMeta = {
   className?: string
-  /** ต้องคู่กับ class ที่จัดชิดขวา */
-  isRightAligned?: boolean
   /** ใช้เฉพาะช่อง ไม่รวมหัว */
   cellClassName?: string
 }

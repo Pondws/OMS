@@ -43,9 +43,9 @@ import { SortButton } from "./sort-button"
 export type DataTableSort = {
   /** id ของคอลัมน์ที่กดหัวเพื่อเรียงได้ ใช้เป็น `sortBy` ของ API */
   keys: readonly string[]
-  /** ไม่มี = ลำดับเริ่มต้น */
-  value: Sort | undefined
-  onChange: (sort: Sort | undefined) => void
+  /** ตัวแรกมีผลก่อน ว่าง = ลำดับเริ่มต้น */
+  value: Sort[]
+  onChange: (sort: Sort[]) => void
 }
 
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const
@@ -191,22 +191,23 @@ export function DataTable<TData extends RowData>({
                 {headerGroup.headers.map((header) => {
                   const { id, columnDef } = header.column
                   const isSortable = sort?.keys.includes(id)
-                  const direction = sort?.value?.sortBy === id ? sort.value.sortDir : undefined
+                  const levels = sort?.value ?? []
+                  const level = levels.findIndex(({ sortBy }) => sortBy === id)
+                  const direction = levels[level]?.sortDir
                   const label = header.isPlaceholder ? null : <table.FlexRender header={header} />
 
                   return (
                     <TableHead
                       key={header.id}
                       className={columnDef.meta?.className}
-                      aria-sort={
-                        isSortable ? (direction ? ARIA_SORT[direction] : "none") : undefined
-                      }
+                      // ARIA แนะนำให้ใส่ครั้งละหัวเดียว คอลัมน์อื่นบอกลำดับและทิศในปุ่ม
+                      aria-sort={level === 0 && direction ? ARIA_SORT[direction] : undefined}
                     >
                       {isSortable ? (
                         <SortButton
                           direction={direction}
-                          isRightAligned={!!columnDef.meta?.isRightAligned}
-                          onClick={() => sort?.onChange(getNextSort(sort.value, id))}
+                          position={direction && levels.length > 1 ? level + 1 : undefined}
+                          onSort={(isAdding) => sort?.onChange(getNextSort(levels, id, isAdding))}
                         >
                           {label}
                         </SortButton>

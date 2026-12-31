@@ -35,9 +35,9 @@ export const productCategorySchema = {
     .extend({
       name: textSchema().optional(),
       status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-      ...sortQuery(productCategorySort),
     })
-    .superRefine(checkDateRange),
+    .superRefine(checkDateRange)
+    .and(sortQuery(productCategorySort)),
 }
 
 export type CreateProductCategory = z.infer<typeof productCategorySchema.create>

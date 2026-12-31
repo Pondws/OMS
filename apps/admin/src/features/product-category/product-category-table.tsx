@@ -47,7 +47,7 @@ export function ProductCategoryTable() {
     remove,
   })
   const onMove = useMoveCategory(containerRef)
-  const isSorted = !!tableProps.sort.value
+  const isSorted = tableProps.sort.value.length > 0
   const columns = useMemo(
     () => productCategoryColumns(actions, onMove, isSorted),
     [actions, onMove, isSorted],

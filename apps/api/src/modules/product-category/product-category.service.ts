@@ -161,7 +161,7 @@ export const productCategoryService = {
     const matched = tree.filter(({ id }) => matchedIds.has(id)).map(({ id }) => id)
 
     const { skip, take } = getPagination(page, limit)
-    const ids = query.sortBy
+    const ids = query.sort.length
       ? await sortedPageIds(matched, SORT_SOURCE, query)
       : matched.slice(skip, skip + take)
     const rows = await prisma.productCategory.findMany({

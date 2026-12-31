@@ -175,9 +175,9 @@ export const orderSchema = {
       customerId: z.uuid().optional(),
       startDate: thaiDaySchema.optional(),
       endDate: thaiDaySchema.optional(),
-      ...sortQuery(orderSort),
     })
-    .superRefine(checkDateRange),
+    .superRefine(checkDateRange)
+    .and(sortQuery(orderSort)),
   create: createOrderSchema,
   update: updateOrderSchema,
   note: z.strictObject({

@@ -35,7 +35,8 @@ const createCustomerSchema = z.strictObject({
 export const customerSchema = {
   get: listQuerySchema
     .pick({ page: true, limit: true })
-    .extend({ search: textSchema().max(200).optional(), ...sortQuery(customerSort) }),
+    .extend({ search: textSchema().max(200).optional() })
+    .and(sortQuery(customerSort)),
   create: createCustomerSchema,
   update: createCustomerSchema.extend({
     updatedAt: z.iso.datetime().transform((value) => new Date(value)),
