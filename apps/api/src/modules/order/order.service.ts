@@ -14,7 +14,7 @@ import { getSchedule } from "./get-schedule"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
 import { editAccess, rescheduleAccess } from "./order.edit"
-import { buildOrderWhere, viewConditions } from "./order.filter"
+import { buildOrderWhere, summaryColumns, viewConditions } from "./order.filter"
 import { depositMissingOf, moneySummary } from "./order.money"
 import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
 import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
@@ -25,6 +25,9 @@ import { rescheduleOrder } from "./reschedule-order"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
 import { signImages } from "./sign-images"
 import { updateOrder } from "./update-order"
+
+type OrderCounts = Record<OrderView | "confirmed" | "ready" | "overdue", number> &
+  Record<"outstandingAmount" | "toReturnAmount", Prisma.Decimal>
 
 export const orderService = {
   getAll: async (query: GetOrders) => {
@@ -66,15 +69,22 @@ export const orderService = {
     }
   },
   getCounts: async () => {
-    const conditions = viewConditions()
+    const now = new Date()
+    const conditions = viewConditions(now)
     const columns = ORDER_VIEWS.map(
       (view) =>
         Prisma.sql`COUNT(*) FILTER (WHERE ${conditions[view]})::int AS ${Prisma.raw(`"${view}"`)}`,
     )
-    const [counts] = await prisma.$queryRaw<Record<OrderView, number>[]>`
-      SELECT ${Prisma.join(columns)} FROM "order"
+    const [{ outstandingAmount, toReturnAmount, ...counts }] = await prisma.$queryRaw<
+      OrderCounts[]
+    >`
+      SELECT ${Prisma.join([...columns, ...summaryColumns(now)])} FROM "order"
     `
-    return counts
+    return {
+      ...counts,
+      outstandingAmount: outstandingAmount.toFixed(2),
+      toReturnAmount: toReturnAmount.toFixed(2),
+    }
   },
   getById: async (role: UserRole, id: string) => {
     const order = await prisma.order.findUnique({ where: { id }, select: orderDetailSelect })

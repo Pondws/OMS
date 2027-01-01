@@ -73,6 +73,13 @@ const buildInventoryWhere = (q: GetInventory) => {
 /** inventory.sort.ts ใช้กฎเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
 const isSkuDeleted = (row: SkuLabelRow) => !!(row.deletedAt ?? row.product.deletedAt)
 
+/** กฎเดียวกับ saleStatusOf */
+const ON_SALE = {
+  status: "ACTIVE",
+  deletedAt: null,
+  product: { status: "ACTIVE", deletedAt: null },
+} satisfies Prisma.ProductSkuWhereInput
+
 type FromOrder = { note: string | null; order: { id: string; number: number } | null }
 
 /** หมายเหตุของรายการที่มาจากออเดอร์มีเลขออเดอร์ คนที่ไม่เห็นออเดอร์จึงต้องไม่ได้ทั้งสองช่อง */
@@ -158,6 +165,14 @@ export const inventoryService = {
       data: data.map((row) => toInventoryItem(row, reserved)),
       meta: getPaginationMeta(query.page, query.limit, total),
     }
+  },
+  /** เฉพาะ SKU ที่เปิดขาย ไม่งั้นของที่เลิกขายแล้วจะค้างเป็นเรื่องต้องจัดการตลอด */
+  getCounts: async () => {
+    const [low, out] = await Promise.all([
+      prisma.productSku.count({ where: { ...ON_SALE, ...stockWhere.LOW_STOCK } }),
+      prisma.productSku.count({ where: { ...ON_SALE, ...stockWhere.OUT_OF_STOCK } }),
+    ])
+    return { low, out }
   },
   getMovements: async (role: UserRole, query: GetMovements) => {
     const where = buildMovementWhere(query)

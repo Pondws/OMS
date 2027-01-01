@@ -3,6 +3,7 @@ import type { SortParams } from "@/lib/list-sort"
 
 import type { ORDER_SORTS } from "./order.const"
 import type {
+  CountsResponse,
   DetailResponse,
   ListItemResponse,
   ORDER_CHANNELS,
@@ -23,6 +24,7 @@ export namespace OrderType {
   export type Channel = (typeof ORDER_CHANNELS)[number]
   export type View = (typeof ORDER_VIEWS)[number]
 
+  export type Counts = CountsResponse
   export type ListItem = ListItemResponse
   export type Detail = DetailResponse
   export type LoadedDetail = Detail & {

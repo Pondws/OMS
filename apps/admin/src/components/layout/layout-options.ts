@@ -8,6 +8,7 @@ import {
   ContactRound,
   History,
   Layers,
+  LayoutDashboard,
   Package,
   Puzzle,
   ShoppingBag,
@@ -28,6 +29,12 @@ const toItem = (page: { name: string; path: string; feature: Feature }) => ({
 })
 
 export const SIDEBAR_MENUS = [
+  {
+    id: "dashboard-group",
+    title: "แดชบอร์ด",
+    icon: LayoutDashboard,
+    items: [{ ...toItem(MODULE_PAGES.dashboard), icon: LayoutDashboard }],
+  },
   {
     id: "order-group",
     title: "ออเดอร์",

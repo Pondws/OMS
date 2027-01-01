@@ -54,7 +54,11 @@ const detail = item.extend({ recentMovement: z.array(movement), movementCount: z
 
 const adjustResult = z.object({ skuId: z.string(), stock: z.number(), stockStatus, movement })
 
+/** เฉพาะ SKU ที่เปิดขาย low ไม่รวมที่หมดแล้ว */
+const counts = z.object({ low: z.number(), out: z.number() })
+
 export const inventoryResponse = {
+  counts: z.object({ data: counts }),
   list: z.object({ data: z.array(item), meta }),
   detail: z.object({ data: detail }),
   adjust: z.object({ data: adjustResult }),
@@ -66,6 +70,7 @@ export const inventoryResponse = {
   }),
 }
 
+export type CountsResponse = z.infer<typeof counts>
 export type ItemResponse = z.infer<typeof item>
 export type MovementResponse = z.infer<typeof movement>
 export type MovementRowResponse = z.infer<typeof movementRow>

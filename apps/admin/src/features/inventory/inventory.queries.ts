@@ -19,6 +19,11 @@ export const inventoryQueries = {
       queryKey: INVENTORY.queryKey.list(params),
       queryFn: () => inventoryApi.getAll(params),
     }),
+  counts: () =>
+    queryOptions({
+      queryKey: INVENTORY.queryKey.counts,
+      queryFn: inventoryApi.getCounts,
+    }),
   detail: (id: string | null) =>
     queryOptions({
       queryKey: INVENTORY.queryKey.detail(id ?? ""),

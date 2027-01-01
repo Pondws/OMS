@@ -195,7 +195,12 @@ const counts = z.object({
   toReturn: z.number(),
   inProduction: z.number(),
   completed: z.number(),
-} satisfies Record<(typeof ORDER_VIEWS)[number], z.ZodNumber>)
+  confirmed: z.number(),
+  ready: z.number(),
+  overdue: z.number(),
+  outstandingAmount: money,
+  toReturnAmount: money,
+} satisfies Record<(typeof ORDER_VIEWS)[number], z.ZodNumber> & Record<string, z.ZodType>)
 
 export const orderResponse = {
   list: z.object({
@@ -216,6 +221,7 @@ export const orderResponse = {
   files: z.object({ data: z.array(z.object({ url: z.string(), path: z.string() })) }),
 }
 
+export type CountsResponse = z.infer<typeof counts>
 export type ListItemResponse = z.infer<typeof listItem>
 export type DetailResponse = z.infer<typeof detail>
 export type SellableSkuResponse = z.infer<typeof sellableSku>

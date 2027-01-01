@@ -58,6 +58,8 @@ const slipCheck = z.object({
   order: z.object({ id: z.string(), number: z.number(), outstanding: money }),
 })
 
+const counts = z.object({ pending: z.number() })
+
 const orderMoney = z.object({
   netReceived: money,
   outstanding: money,
@@ -81,12 +83,13 @@ export const paymentResponse = {
     /** ของทุกหน้าที่ตรงกับตัวกรอง นับเฉพาะรายการที่ยืนยันแล้ว */
     totals: z.object({ received: money, refunded: money }),
   }),
-  counts: z.object({ data: z.object({ pending: z.number() }) }),
+  counts: z.object({ data: counts }),
   slipCheck: z.object({ data: slipCheck }),
   saved: z.object({ data: summary.extend({ orderId: z.string(), status }) }),
   files: z.object({ data: z.tuple([z.object({ path: z.string() })]) }),
 }
 
+export type PaymentCountsResponse = z.infer<typeof counts>
 export type PaymentSummaryResponse = z.infer<typeof summary>
 export type PaymentResponse = z.infer<typeof payment>
 export type PaymentListItemResponse = z.infer<typeof listItem>

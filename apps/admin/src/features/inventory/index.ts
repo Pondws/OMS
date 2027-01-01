@@ -1,4 +1,5 @@
 export * from "./inventory-table"
 export * from "./movement-table"
 export { INVENTORY } from "./inventory.const"
-export { invalidateStock } from "./inventory.queries"
+export { invalidateStock, inventoryQueries } from "./inventory.queries"
+export type { InventoryType } from "./inventory.types"

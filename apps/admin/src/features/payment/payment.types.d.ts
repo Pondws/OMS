@@ -7,6 +7,7 @@ import type {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   PAYMENT_VIEWS,
+  PaymentCountsResponse,
   PaymentListItemResponse,
   PaymentResponse,
   PaymentSummaryResponse,
@@ -20,6 +21,7 @@ export namespace PaymentType {
 
   export type View = (typeof PAYMENT_VIEWS)[number]
 
+  export type Counts = PaymentCountsResponse
   export type Summary = PaymentSummaryResponse
   export type Payment = PaymentResponse
   export type OrderMoney = OrderMoneyResponse

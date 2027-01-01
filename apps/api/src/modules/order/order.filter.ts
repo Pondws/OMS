@@ -17,6 +17,9 @@ export const PAYMENT_STATUS = Prisma.sql`
   END
 `
 
+// ออเดอร์ที่ยกเลิกไม่มีอะไรต้องจ่าย สูตรเดียวกับ moneySummary ใน order.money.ts
+const PAYABLE = Prisma.sql`CASE WHEN status = 'CANCELLED' THEN 0 ELSE total END`
+
 /** ใช้ทั้งกรองรายการและนับจำนวน ตัวเลขบนแท็บจึงตรงกับรายการเสมอ */
 export const viewConditions = (now = new Date()): Record<OrderView, Prisma.Sql> => {
   const today = startOfThaiDay(now)
@@ -28,10 +31,32 @@ export const viewConditions = (now = new Date()): Record<OrderView, Prisma.Sql> 
       AND status NOT IN ('COMPLETED', 'CANCELLED')
     `,
     outstanding: Prisma.sql`${NET_RECEIVED} < total AND status <> 'CANCELLED'`,
-    toReturn: Prisma.sql`${NET_RECEIVED} > CASE WHEN status = 'CANCELLED' THEN 0 ELSE total END`,
+    toReturn: Prisma.sql`${NET_RECEIVED} > ${PAYABLE}`,
     inProduction: Prisma.sql`status = 'IN_PRODUCTION'`,
     completed: Prisma.sql`status = 'COMPLETED'`,
   }
+}
+
+/** ตัวเลขของทั้งร้านที่แดชบอร์ดใช้ นอกจากจำนวนของแต่ละมุมมอง */
+export const summaryColumns = (now = new Date()) => {
+  const { outstanding, toReturn } = viewConditions(now)
+  return [
+    Prisma.sql`COUNT(*) FILTER (WHERE status = 'CONFIRMED')::int AS "confirmed"`,
+    Prisma.sql`COUNT(*) FILTER (WHERE status = 'READY')::int AS "ready"`,
+    Prisma.sql`
+      COUNT(*) FILTER (
+        WHERE due_at < ${now} AND status NOT IN ('COMPLETED', 'CANCELLED')
+      )::int AS "overdue"
+    `,
+    Prisma.sql`
+      COALESCE(SUM(${PAYABLE} - ${NET_RECEIVED}) FILTER (WHERE ${outstanding}), 0)
+        AS "outstandingAmount"
+    `,
+    Prisma.sql`
+      COALESCE(SUM(${NET_RECEIVED} - ${PAYABLE}) FILTER (WHERE ${toReturn}), 0)
+        AS "toReturnAmount"
+    `,
+  ]
 }
 
 const searchCondition = (search: string) => {
