@@ -11,6 +11,7 @@ import { changeOrderStatus } from "./change-order-status"
 import { createOrder } from "./create-order"
 import { eraseWalkInOrder, hasErasableData } from "./erase-walk-in-order"
 import { getSchedule } from "./get-schedule"
+import { withLateRefund, withLateRefunds } from "./late-refunds"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
 import { editAccess, rescheduleAccess } from "./order.edit"
@@ -46,15 +47,20 @@ export const orderService = {
       `,
     ])
     const ids = rows.map(({ id }) => id)
-    const orders = await prisma.order.findMany({
-      where: { id: { in: ids } },
-      select: orderListSelect,
-    })
+    const orders = await withLateRefunds(
+      prisma,
+      await prisma.order.findMany({ where: { id: { in: ids } }, select: orderListSelect }),
+    )
 
     return {
       data: inIdOrder(ids, orders).map(
-        ({ items, _count, receivedAmount, refundedAmount, ...order }) => {
-          const money = moneySummary({ ...order, receivedAmount, refundedAmount })
+        ({ items, _count, receivedAmount, refundedAmount, refundedAfterCompletion, ...order }) => {
+          const money = moneySummary({
+            ...order,
+            receivedAmount,
+            refundedAmount,
+            refundedAfterCompletion,
+          })
           return {
             ...order,
             total: order.total.toFixed(2),
@@ -87,12 +93,18 @@ export const orderService = {
     }
   },
   getById: async (role: UserRole, id: string) => {
-    const order = await prisma.order.findUnique({ where: { id }, select: orderDetailSelect })
-    if (!order) throw new AppError(404, ORDER_NOT_FOUND)
+    const found = await prisma.order.findUnique({ where: { id }, select: orderDetailSelect })
+    if (!found) throw new AppError(404, ORDER_NOT_FOUND)
+    const order = await withLateRefund(prisma, found)
 
     const { items, payments, activities, customer, ...rest } = order
     const { total, itemsTotal, discount, discountReason, deliveryFee, ...withLedger } = rest
-    const { receivedAmount: _received, refundedAmount: _refunded, ...fields } = withLedger
+    const {
+      receivedAmount: _received,
+      refundedAmount: _refunded,
+      refundedAfterCompletion: _late,
+      ...fields
+    } = withLedger
     const money = moneySummary(order)
     const pendingAmount = pendingAmountOf(payments)
     const { receivable, depositShortfall } = receiptLimits(order, pendingAmount)

@@ -626,6 +626,79 @@ describe("GET /orders", () => {
     await staff.agent.get(PATH).query(query).expect(400)
   })
 
+  /** คืนเงินก่อน พร้อม และหลังออเดอร์สำเร็จ รวมถึงรายการคืนที่ถูกยกเลิก คู่กับยอดที่ควรนับว่าคืนหลังสำเร็จ */
+  const seedCompletedRefunds = async () => {
+    const completedAt = new Date("2027-01-10T05:00:00.000Z")
+    const at = (ms: number) => new Date(completedAt.getTime() + ms)
+    const cases = [
+      { received: "100", refunds: [[1, "20"]], late: "20" },
+      { received: "100", refunds: [[0, "20"]], late: "20" },
+      { received: "100", refunds: [[-1, "20"]], late: "0" },
+      { received: "100", refunds: [[1, "100"]], late: "100" },
+      { received: "60", refunds: [[1, "60"]], late: "60" },
+      { received: "60", refunds: [[1, "20.01"]], late: "20.01" },
+      { received: "120", refunds: [[1, "20"]], late: "20" },
+      { received: "120", refunds: [[1, "10"]], late: "10" },
+      {
+        received: "100",
+        refunds: [
+          [-1, "10"],
+          [1, "20"],
+          [2, "5"],
+        ],
+        late: "25",
+      },
+      { received: "100", refunds: [[-1, "10"]], voided: [1, "20"], late: "0" },
+    ] as {
+      received: string
+      refunds: [number, string][]
+      voided?: [number, string]
+      late: string
+    }[]
+
+    return Promise.all(
+      cases.map(async ({ received, refunds, voided, late }) => {
+        const toPayment = ([ms, amount]: [number, string], status: "CONFIRMED" | "VOIDED") => ({
+          requestId: randomUUID(),
+          kind: "REFUND" as const,
+          method: "CASH" as const,
+          status,
+          amount,
+          reason: "ทดสอบ",
+          createdById: staff.userId,
+          createdAt: at(ms),
+        })
+        const order = await prisma.order.create({
+          data: {
+            ...orderData({
+              total: "100",
+              itemsTotal: "100",
+              status: "COMPLETED",
+              receivedAmount: received,
+              refundedAmount: refunds.reduce((sum, [, amount]) => sum + Number(amount), 0),
+            }),
+            payments: {
+              create: [
+                ...refunds.map((row) => toPayment(row, "CONFIRMED")),
+                ...(voided ? [toPayment(voided, "VOIDED")] : []),
+              ],
+            },
+            activities: {
+              create: {
+                type: "STATUS_CHANGED",
+                fromStatus: "READY",
+                toStatus: "COMPLETED",
+                createdById: staff.userId,
+                createdAt: completedAt,
+              },
+            },
+          },
+        })
+        return { ...order, refundedAfterCompletion: new Prisma.Decimal(late) }
+      }),
+    )
+  }
+
   it("ตัวกรองสถานะเงิน มุมมองค้างชำระ และมุมมองต้องคืนเงินตรงกับสูตรใน order.money ทุกแบบ", async () => {
     const data: Prisma.OrderCreateManyInput[] = []
     for (const total of ["0", "100", "100.01"]) {
@@ -647,8 +720,12 @@ describe("GET /orders", () => {
       }
     }
     // ใส่ทีละรายการช้าจนเกินเวลาบน CI แล้วออเดอร์ที่ยังใส่ไม่หมดไปปนกับเทสต์ถัดไป
-    const orders = await prisma.order.createManyAndReturn({ data })
-    orders.sort((a, b) => a.number - b.number)
+    const saved = await prisma.order.createManyAndReturn({ data })
+    const completed = await seedCompletedRefunds()
+    const orders = [
+      ...saved.map((order) => ({ ...order, refundedAfterCompletion: new Prisma.Decimal(0) })),
+      ...completed,
+    ].sort((a, b) => a.number - b.number)
     const expected = (match: (money: ReturnType<typeof moneySummary>) => boolean) =>
       orders.filter((order) => match(moneySummary(order))).map(({ id }) => id)
 

@@ -2,6 +2,7 @@ import { Prisma } from "../../../generated/prisma/client"
 import { prisma } from "../../lib/prisma"
 import { nextDay, startOfThaiDay } from "../../utils/thai-day"
 import { pendingAmountOf } from "../payment/payment.rules"
+import { withLateRefunds } from "./late-refunds"
 import { moneySummary } from "./order.money"
 import type { GetSchedule } from "./order.schema"
 import { orderScheduleSelect } from "./order.select"
@@ -18,15 +19,24 @@ const findOrders = async (where: Prisma.OrderWhereInput) => {
     }),
     prisma.order.count({ where }),
   ])
+  const withRefunds = await withLateRefunds(prisma, orders)
   return {
-    orders: orders.map(
-      ({ total: orderTotal, receivedAmount, refundedAmount, payments, ...order }) => ({
+    orders: withRefunds.map(
+      ({
+        total: orderTotal,
+        receivedAmount,
+        refundedAmount,
+        refundedAfterCompletion,
+        payments,
+        ...order
+      }) => ({
         ...order,
         outstanding: moneySummary({
           status: order.status,
           total: orderTotal,
           receivedAmount,
           refundedAmount,
+          refundedAfterCompletion,
         }).outstanding.toFixed(2),
         pendingAmount: pendingAmountOf(payments).toFixed(2),
       }),

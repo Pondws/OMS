@@ -21,10 +21,12 @@ type Props = {
   orderId: string
   orderName: string
   money: PaymentType.OrderMoney
+  /** ออเดอร์สำเร็จแล้ว เงินที่คืนจึงไม่กลับไปเป็นยอดค้าง */
+  isCompleted: boolean
 }
 
 /** ใช้ requestId เป็น `key` เงินก้อนใหม่จึงได้ฟอร์มเปล่า ส่วนก้อนที่ยังไม่รู้ผลได้ค่าเดิม */
-export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
+export function RefundSheet({ attempt, orderId, orderName, money, isCompleted }: Props) {
   const [initialAmount] = useState(() => suggestRefundAmount(money))
   const [values, setValues] = useState<RefundValues>(() => ({
     method: "",
@@ -71,6 +73,12 @@ export function RefundSheet({ attempt, orderId, orderName, money }: Props) {
             <p>กล่องนี้บันทึกว่าคืนเงินแล้วเท่านั้น ต้องโอนหรือจ่ายเงินสดให้ลูกค้าเองนอกระบบ</p>
           </div>
         </div>
+        {isCompleted && (
+          <p className="rounded-md bg-muted p-3 text-sm">
+            ออเดอร์นี้สำเร็จแล้ว เงินที่คืนจะไม่กลับมาเป็นยอดค้างชำระ ถ้าบันทึกรับเงินผิด ให้กด &quot;ยกเลิกรายการ&quot;
+            ที่รายการรับเงินนั้นแทน
+          </p>
+        )}
         <p className="text-sm">
           คืนได้ไม่เกิน <span className="font-semibold">{formatBaht(money.netReceived)}</span>
         </p>

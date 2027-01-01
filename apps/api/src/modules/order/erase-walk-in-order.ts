@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma"
 import { openMoneyOf } from "../customer/open-money"
 import type { Actor } from "../payment/order-ledger"
 import { ERASED, eraseOrderFields } from "./erase-order-fields"
+import { withLateRefund } from "./late-refunds"
 import { lockOrder } from "./lock-order"
 import type { EraseOrder } from "./order.schema"
 import { hasRescheduleReason } from "./reschedule-note"
@@ -51,6 +52,7 @@ export const eraseWalkInOrder = (
       where: { id },
       select: {
         ...personalSelect,
+        id: true,
         customerId: true,
         status: true,
         total: true,
@@ -68,7 +70,7 @@ export const eraseWalkInOrder = (
     // ตรวจก่อนเรื่องเงิน เพราะครั้งก่อนอาจล้างสำเร็จแล้วแต่หมดเวลา จะตอบว่ายังไม่ได้ล้างไม่ได้
     if (!hasErasableData(order)) return
     // หลังล้างจะไม่เหลือชื่อและเบอร์ไว้ตามเรื่องเงิน คนล้างจึงต้องเคยเห็นว่ายังมียอดค้าง
-    if (!isOpenMoneyShown && openMoneyOf(order)) {
+    if (!isOpenMoneyShown && openMoneyOf(await withLateRefund(tx, order))) {
       throw new AppError(409, "ยังไม่ได้ล้าง เพราะออเดอร์นี้ยังมีเงินค้าง กรุณาตรวจยอดล่าสุดแล้วยืนยันอีกครั้ง")
     }
 

@@ -32,6 +32,7 @@ describe("receiptLimits", () => {
         total: decimal(total),
         receivedAmount: decimal(received),
         refundedAmount: decimal(refunded),
+        refundedAfterCompletion: new Prisma.Decimal(0),
       },
       decimal(pending),
     )

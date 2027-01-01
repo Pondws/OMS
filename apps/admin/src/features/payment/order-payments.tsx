@@ -31,11 +31,19 @@ type Props = {
   orderName: string
   money: PaymentType.OrderMoney
   payments: PaymentType.Payment[]
+  isCompleted: boolean
   onImageError: () => void
 }
 
 /** รายการเงินของออเดอร์หนึ่ง พร้อมกล่องรับเงิน ตรวจสลิป คืนเงิน และยกเลิกรายการ */
-export function OrderPayments({ orderId, orderName, money, payments, onImageError }: Props) {
+export function OrderPayments({
+  orderId,
+  orderName,
+  money,
+  payments,
+  isCompleted,
+  onImageError,
+}: Props) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   /** key ของกล่อง เปลี่ยนทุกครั้งที่เปิด ค่าที่กรอกครั้งก่อนจึงไม่ติดมา */
@@ -126,7 +134,14 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
       {receive.requestId && (
         <ReceivePaymentSheet key={receive.requestId} attempt={receive} {...orderProps} />
       )}
-      {refund.requestId && <RefundSheet key={refund.requestId} attempt={refund} {...orderProps} />}
+      {refund.requestId && (
+        <RefundSheet
+          key={refund.requestId}
+          attempt={refund}
+          isCompleted={isCompleted}
+          {...orderProps}
+        />
+      )}
       {dialog?.type === "check" && chosen && (
         <CheckSlipSheet
           key={openCount}

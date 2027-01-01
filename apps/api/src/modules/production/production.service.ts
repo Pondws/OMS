@@ -42,6 +42,7 @@ const getSteps = async (role: UserRole, order: DetailRow) => {
     total: ZERO,
     receivedAmount: ZERO,
     refundedAmount: ZERO,
+    refundedAfterCompletion: ZERO,
     pendingAmount: ZERO,
     hasCustomCake: order.items.some(({ type }) => type === "CUSTOM"),
     stockLines: order.status === "READY" ? [] : await getStockLines(prisma, order),

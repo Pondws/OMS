@@ -199,6 +199,7 @@ describe("depositMissingOf", () => {
       total: decimal(total),
       receivedAmount: decimal(receivedAmount),
       refundedAmount: decimal("0"),
+      refundedAfterCompletion: new Prisma.Decimal(0),
     }).toFixed(2)
 
   it.each<[OrderStatus, string]>([
