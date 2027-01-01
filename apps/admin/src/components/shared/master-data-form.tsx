@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query"
 import { Save } from "lucide-react"
@@ -12,9 +11,11 @@ import { CardBody } from "@/components/shared/card-body"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
+import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { StatusSelect } from "@/components/shared/status-select"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
+import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
 import type { ModuleConfig } from "@/lib/define-module"
 import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
@@ -24,7 +25,7 @@ type Props<TForm extends FieldValues> = {
   id?: string
   config: ModuleConfig
   detail: Pick<UseQueryResult<TForm>, "data" | "isFetching" | "refetch">
-  save: Pick<UseMutationResult<unknown, Error, TForm>, "mutate" | "isPending">
+  save: Pick<UseMutationResult<unknown, Error, TForm>, "mutate" | "isPending" | "isSuccess">
   /** แต่ละโมดูลเรียก useForm เอง เพราะ schema และ field ต่างกัน */
   form: UseFormReturn<TForm>
   title: string
@@ -40,14 +41,13 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   id,
   config,
   detail: { data, isFetching, refetch },
-  save: { mutate, isPending },
+  save: { mutate, isPending, isSuccess },
   form,
   title,
   conflictFields = [],
   isUploading = false,
   children,
 }: Props<TForm>) {
-  const router = useRouter()
   const {
     control,
     handleSubmit,
@@ -58,7 +58,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
 
   const canEdit = useCan(config.feature, "edit")
   const actionText = config.text(id ? "update" : "create")
-  const backToList = () => router.push(config.path.list)
+  const guard = useLeaveGuard(isDirty && !isSuccess, config.path.list)
 
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !id || !!data
@@ -72,7 +72,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     mutate(values, {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        backToList()
+        guard.leaveSaved(config.path.list)
       },
       onError: (error) => {
         for (const field of isConflictError(error) ? conflictFields : []) {
@@ -89,7 +89,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       title={actionText}
       actions={
         <>
-          <BackButton onClick={backToList} />
+          <BackButton onClick={() => guard.requestLeave(config.path.list)} />
           <Button
             type="submit"
             disabled={!canEdit || !isReady || !isDirty || isPending || isUploading}
@@ -119,6 +119,13 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       >
         {isReady ? children : isFetching ? <FormSkeleton /> : <ErrorState onRetry={refetch} />}
       </CardBody>
+
+      <LeaveDialog
+        open={guard.isAsking && !isSuccess}
+        description="สิ่งที่กรอกไว้จะหายไป"
+        onStay={guard.stay}
+        onLeave={guard.leave}
+      />
     </FormPage>
   )
 }
