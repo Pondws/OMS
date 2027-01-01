@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { imagePath, login, prisma, productBody, resetShop } from "./helpers/db"
+import {
+  DEADLOCK_MESSAGE,
+  imagePath,
+  login,
+  prisma,
+  productBody,
+  resetShop,
+  ROUNDS_TIMEOUT,
+} from "./helpers/db"
 
 const PATH = "/api/v1/product-categories"
 const ROUNDS = 8
@@ -183,7 +191,7 @@ describe("DELETE /product-categories/:id?moveTo", () => {
   })
 })
 
-describe("ย้ายสินค้าแล้วลบ พร้อมกับคำขออื่น", () => {
+describe("ย้ายสินค้าแล้วลบ พร้อมกับคำขออื่น", { timeout: ROUNDS_TIMEOUT }, () => {
   /** วนหลายรอบ เพราะรอบเดียวอาจบังเอิญทำงานต่อกันพอดี */
   const repeat = async (run: (round: number) => Promise<void>) => {
     for (let round = 0; round < ROUNDS; round++) await run(round)
@@ -200,7 +208,10 @@ describe("ย้ายสินค้าแล้วลบ พร้อมกั
       ])
 
       expect(removed.status).toBe(204)
-      for (const { status } of created) expect(status).toBeOneOf([201, 400, 409])
+      for (const { status, body } of created) {
+        expect(status).toBeOneOf([201, 400, 409])
+        expect(body.message).not.toBe(DEADLOCK_MESSAGE)
+      }
       const ids = created.filter(({ status }) => status === 201).map(({ body }) => body.data.id)
       const saved = await prisma.product.findMany({ where: { id: { in: [existing.id, ...ids] } } })
       expect(saved.map(({ categoryId }) => categoryId)).toEqual([to, ...ids.map(() => to)])

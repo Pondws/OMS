@@ -4,11 +4,13 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   createCategory,
+  DEADLOCK_MESSAGE,
   imagePath,
   login,
   prisma,
   productBody,
   resetShop,
+  ROUNDS_TIMEOUT,
   waitUntilBlocked,
 } from "./helpers/db"
 
@@ -609,7 +611,7 @@ describe("รหัส SKU และ slug ซ้ำ", () => {
   })
 })
 
-describe("คำขอพร้อมกัน", () => {
+describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, () => {
   it("ลบหมวดแบบย้ายสินค้าพร้อมกับแก้สินค้า ไม่ล็อกค้างกัน และสินค้าไปอยู่ปลายทาง", async () => {
     const { product, category } = await createSized()
     let loaded = product
@@ -622,6 +624,7 @@ describe("คำขอพร้อมกัน", () => {
       ])
       expect(removed.status).toBe(204)
       expect(saved.status).toBeOneOf([200, 409])
+      expect(saved.body.message).not.toBe(DEADLOCK_MESSAGE)
       loaded = await load(product.id)
       expect(loaded.category.id).toBe(to)
       from = to
@@ -754,6 +757,7 @@ describe("คำขอพร้อมกัน", () => {
         agent.delete(`/api/v1/product-tags/${tag.id}`).query({ detach: true }),
       ])
       expect(saved.status).toBeOneOf([200, 400, 409])
+      expect(saved.body.message).not.toBe(DEADLOCK_MESSAGE)
       expect(edited.status).toBe(200)
       expect(removed.status).toBeOneOf([200, 204])
       loaded = await load(product.id)
