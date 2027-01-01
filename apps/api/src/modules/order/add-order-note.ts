@@ -1,30 +1,30 @@
-import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { findUsers } from "../../lib/find-users"
 import { prisma } from "../../lib/prisma"
 import { lockCustomerRow } from "../customer/lock-customer"
-import { lockOrder, ORDER_NOT_FOUND } from "./lock-order"
+import { lockOrder } from "./lock-order"
 import { toActivity } from "./order.response"
 import type { CreateOrderNote } from "./order.schema"
 import { orderActivitySelect } from "./order.select"
 
-const findCustomerId = async (tx: Prisma.TransactionClient, orderId: string) => {
-  const order = await tx.order.findUnique({ where: { id: orderId }, select: { customerId: true } })
-  if (!order) throw new AppError(404, ORDER_NOT_FOUND)
-  return order.customerId
-}
-
-export const addOrderNote = async (userId: string, orderId: string, { note }: CreateOrderNote) => {
+export const addOrderNote = async (
+  userId: string,
+  orderId: string,
+  { note, customerId }: CreateOrderNote,
+) => {
   // หาก่อนบันทึก ไม่งั้นถ้าหาไม่ได้จะตอบว่าไม่สำเร็จทั้งที่บันทึกไปแล้ว
   const users = await findUsers([userId])
 
   const activity = await prisma.$transaction(async (tx) => {
-    const customerId = await findCustomerId(tx, orderId)
     // ล็อกแถวเดียวกับการลบลูกค้า บันทึกที่ส่งสวนกันจึงถูกล้างไปด้วย หรือไม่ก็มาเห็นว่าลบแล้ว
     const customer = customerId ? await lockCustomerRow(tx, customerId) : undefined
     await lockOrder(tx, orderId)
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { customerId: true },
+    })
     // ข้อความอาจพูดถึงลูกค้าเดิม ถ้าบันทึกให้ลูกค้าใหม่ การลบลูกค้าเดิมจะล้างไม่ถึง
-    if ((await findCustomerId(tx, orderId)) !== customerId) {
+    if (order.customerId !== customerId) {
       throw new AppError(409, "ลูกค้าของออเดอร์นี้เพิ่งถูกเปลี่ยน จึงยังไม่ได้เพิ่มบันทึก กรุณาตรวจข้อความแล้วลองใหม่")
     }
 

@@ -93,7 +93,7 @@ const erase = (id: string, body?: Record<string, unknown>, session = manager) =>
 const personalDataOf = async (id: string, session = manager) =>
   (await session.agent.get(`${PATH}/${id}`).expect(200)).body.data.personalData
 const addNote = (id: string) =>
-  staff.agent.post(`${PATH}/${id}/notes`).send({ note: "เบอร์ใหม่ 0811111111" })
+  staff.agent.post(`${PATH}/${id}/notes`).send({ note: "เบอร์ใหม่ 0811111111", customerId: null })
 const editedOf = (id: string) =>
   prisma.orderActivity.findMany({ where: { orderId: id, type: "EDITED" } })
 

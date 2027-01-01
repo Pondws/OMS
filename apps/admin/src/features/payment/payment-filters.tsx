@@ -36,7 +36,6 @@ export function PaymentFilters({ values, onChange, isFiltered, onClear }: Props)
       <div role="group" aria-label="ช่วงวันที่บันทึก" className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground-strong">วันที่บันทึก</span>
         <DatePicker
-          valueType="day"
           startDate={values.startDate}
           endDate={values.endDate}
           onDateRangeChange={onChange}

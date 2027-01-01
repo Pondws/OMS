@@ -1,11 +1,13 @@
 import { Prisma } from "../../../generated/prisma/client"
-import { AppError } from "../../errors/app-error"
+import { AppError, staleError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
+import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPaginationMeta } from "../../utils/pagination"
 import { findPage } from "../../utils/sorting"
+import { nextDay } from "../../utils/thai-day"
 import {
   CreateVariantAttribute,
   GetVariantAttribute,
@@ -89,7 +91,7 @@ const assertCodesUnlocked = (
   { code, options }: Pick<UpdateVariantAttribute, "code" | "options">,
 ) => {
   if (isAttributeInUse(current) && isCodeChanged(current, code)) {
-    throw new AppError(409, `เปลี่ยนรหัสของ "${current.name}" ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`เปลี่ยนรหัสของ "${current.name}" ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
 
   const newCodes = new Map(options.map((option) => [option.id, option.code]))
@@ -99,8 +101,34 @@ const assertCodesUnlocked = (
   })
   if (locked.length) {
     const names = locked.map(({ name }) => `"${name}"`).join(", ")
-    throw new AppError(409, `เปลี่ยนรหัสของตัวเลือก ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`เปลี่ยนรหัสของตัวเลือก ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
+}
+
+type OptionRow = {
+  id: string
+  data: { name: string; code: string; colorHex: string | null; sortOrder: number }
+}
+
+/** แก้ทุกแถวในคำสั่งเดียว ถ้าแก้ทีละแถวแล้วฐานข้อมูลตอบช้า อาจเกินเวลาของ transaction */
+const updateOptions = async (tx: Prisma.TransactionClient, rows: OptionRow[]) => {
+  if (!rows.length) return
+
+  const values = rows.map(
+    ({ id, data: { name, code, colorHex, sortOrder } }) =>
+      Prisma.sql`(${id}::uuid, ${name}::text, ${code}::text, ${colorHex}::text, ${sortOrder}::int)`,
+  )
+  // SQL ตรงไม่ผ่าน @updatedAt ของ Prisma จึงต้องใส่ updated_at เอง
+  await tx.$executeRaw`
+    UPDATE variant_option AS o
+    SET name = v.name,
+        code = v.code,
+        color_hex = v.color_hex,
+        sort_order = v.sort_order,
+        updated_at = ${new Date()}::timestamp
+    FROM (VALUES ${Prisma.join(values)}) AS v(id, name, code, color_hex, sort_order)
+    WHERE o.id = v.id
+  `
 }
 
 const saveOptions = async (
@@ -121,7 +149,7 @@ const saveOptions = async (
   const blocked = removed.filter(isInUse)
   if (blocked.length) {
     const names = blocked.map(({ name }) => `"${name}"`).join(", ")
-    throw new AppError(409, `ลบ ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`ลบ ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
   await tx.variantOption.deleteMany({ where: { id: { in: removed.map(({ id }) => id) } } })
 
@@ -134,9 +162,10 @@ const saveOptions = async (
     id,
     data: { name, code, colorHex, sortOrder: index + 1 },
   }))
-  for (const { id, data } of rows) {
-    if (id) await tx.variantOption.update({ where: { id }, data })
-  }
+  await updateOptions(
+    tx,
+    rows.flatMap(({ id, data }) => (id ? [{ id, data }] : [])),
+  )
   await tx.variantOption.createMany({
     data: rows.filter(({ id }) => !id).map(({ data }) => ({ ...data, attributeId })),
   })
@@ -182,10 +211,7 @@ export const variantAttributeService = {
 
     const where = {
       ...(name && {
-        name: {
-          contains: name,
-          mode: "insensitive" as const,
-        },
+        name: containsInsensitive(name),
       }),
 
       ...(status && {
@@ -196,7 +222,7 @@ export const variantAttributeService = {
         ? {
             [dateType]: {
               gte: startDate,
-              lte: endDate,
+              lt: nextDay(endDate),
             },
           }
         : {}),
@@ -259,7 +285,7 @@ export const variantAttributeService = {
     const result = await prisma.$transaction(async (tx) => {
       const current = await lockForUpdate(tx, id)
       if (current.updatedAt.getTime() !== updatedAt.getTime()) {
-        throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+        throw staleError("มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
       }
       assertCodesUnlocked(current, payload)
       await assertNameAvailable(name, id, tx)
@@ -319,10 +345,7 @@ export const variantAttributeService = {
         status: "ACTIVE",
         ...(search
           ? {
-              name: {
-                contains: search,
-                mode: "insensitive",
-              },
+              name: containsInsensitive(search),
             }
           : {}),
       },

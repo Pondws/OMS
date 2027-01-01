@@ -11,10 +11,12 @@ type StockWrite = {
   note?: string | null
   userId?: string | null
   orderId?: string
+  /** ไม่ส่ง = เวลาปัจจุบัน */
+  createdAt?: Date
 }
 
 /** มาจากออเดอร์ต้องล็อกหลาย SKU พร้อมกันก่อน จึงใช้ `lockStock` กับ `writeStock` แทน */
-export type StockChange = Omit<StockWrite, "orderId">
+export type StockChange = Omit<StockWrite, "orderId" | "createdAt">
 
 export type LockedStock = { id: string; stock: number; isDeleted: boolean }
 
@@ -70,6 +72,7 @@ export const writeStock = async (
       note: change.note || null,
       createdById: change.userId ?? null,
       orderId: change.orderId,
+      createdAt: change.createdAt,
     },
     select: movementSelect,
   })

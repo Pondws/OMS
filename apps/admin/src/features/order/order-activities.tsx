@@ -25,7 +25,7 @@ export function OrderActivities({
           เพิ่มบันทึกไม่ได้ เพราะข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว
         </p>
       ) : (
-        <OrderNoteForm orderId={order.id} />
+        <OrderNoteForm orderId={order.id} customerId={order.customer?.id ?? null} />
       )}
       <ul className="mt-4 divide-y border-t text-sm">
         {order.activities.map((activity) => (

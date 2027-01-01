@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from "axios"
 import { describe, expect, it } from "vitest"
 
-import { getFieldError, handleError, isConflictError } from "./handle-error"
+import { getFieldError, handleError, isConflictError, isReloadableConflict } from "./handle-error"
 
 describe("handleError", () => {
   it("หมดเวลา: ใช้ข้อความที่ตั้งไว้กับ request", () => {
@@ -49,6 +49,20 @@ describe("getFieldError", () => {
     expect(getFieldError(errorWith({ message: "ซ้ำ" }), "code")).toBeUndefined()
     expect(getFieldError(new AxiosError("Network Error"), "code")).toBeUndefined()
     expect(getFieldError(null, "code")).toBeUndefined()
+  })
+})
+
+describe("isReloadableConflict", () => {
+  const errorWith = (status: number, data?: unknown) =>
+    new AxiosError("failed", undefined, undefined, undefined, { status, data } as AxiosResponse)
+
+  it("จริงเฉพาะ 409 ที่ API ส่งรหัส STALE", () => {
+    expect(isReloadableConflict(errorWith(409, { message: "เก่า", code: "STALE" }))).toBe(true)
+    expect(isReloadableConflict(errorWith(409, { message: "ซ้ำ" }))).toBe(false)
+    expect(isReloadableConflict(errorWith(409))).toBe(false)
+    expect(isReloadableConflict(errorWith(400, { code: "STALE" }))).toBe(false)
+    expect(isReloadableConflict(new AxiosError("Network Error"))).toBe(false)
+    expect(isReloadableConflict(null)).toBe(false)
   })
 })
 

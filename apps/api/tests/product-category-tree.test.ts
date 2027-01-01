@@ -283,6 +283,7 @@ describe("GET /product-categories/options", () => {
       rows.map(({ id, name, parent }) => ({
         value: id,
         label: parent ? `${parent.name} › ${name}` : name,
+        status: "ACTIVE",
       })),
     )
   })
@@ -305,6 +306,40 @@ describe("GET /product-categories/options", () => {
 
     await setStatus(cake, "ACTIVE")
     expect(await labels()).toEqual(before)
+  })
+
+  it("ขอรวมหมวดที่ปิดได้ หมวดย่อยของหมวดหลักที่ปิดนับว่าปิดด้วย เพราะเลือกให้สินค้าไม่ได้เหมือนกัน", async () => {
+    const { bakery, chocolate } = await seed()
+    await setStatus(chocolate, "INACTIVE")
+    await setStatus(bakery, "INACTIVE")
+    const get = async (query: object) => {
+      const res = await agent.get(`${PATH}/options`).query(query).expect(200)
+      return res.body.data.map((item: { label: string; status: string }) => [
+        item.label,
+        item.status,
+      ])
+    }
+
+    expect(await get({ includeInactive: true })).toEqual([
+      ["เค้ก", "ACTIVE"],
+      ["เค้ก › ผลไม้", "ACTIVE"],
+      ["เค้ก › ช็อกโกแลต", "INACTIVE"],
+      ["เบเกอรี", "INACTIVE"],
+      ["เบเกอรี › คุกกี้", "INACTIVE"],
+      ["ของขวัญ", "ACTIVE"],
+    ])
+    expect(await get({ includeInactive: true, search: "คุกกี้" })).toEqual([
+      ["เบเกอรี › คุกกี้", "INACTIVE"],
+    ])
+
+    const active = [
+      ["เค้ก", "ACTIVE"],
+      ["เค้ก › ผลไม้", "ACTIVE"],
+      ["ของขวัญ", "ACTIVE"],
+    ]
+    expect(await get({})).toEqual(active)
+    expect(await get({ includeInactive: false })).toEqual(active)
+    await agent.get(`${PATH}/options`).query({ includeInactive: "x" }).expect(400)
   })
 })
 

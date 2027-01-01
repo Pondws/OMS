@@ -134,8 +134,8 @@ describe.each([
 })
 
 describe.each(["/api/v1/product-categories", "/api/v1/variant-attributes"])("GET %s", (path) => {
-  const start = "2026-01-01T00:00:00.000Z"
-  const end = "2026-01-31T00:00:00.000Z"
+  const start = "2026-01-01"
+  const end = "2026-01-31"
 
   it.each([
     ["ส่งแค่วันเริ่ม", { startDate: start }, 400],
@@ -143,6 +143,8 @@ describe.each(["/api/v1/product-categories", "/api/v1/variant-attributes"])("GET
     ["วันเริ่มอยู่หลังวันสิ้นสุด", { startDate: end, endDate: start }, 400],
     ["วันเดียวกัน", { startDate: start, endDate: start }, 200],
     ["เรียงถูก", { startDate: start, endDate: end }, 200],
+    ["มีเวลาติดมา", { startDate: `${start}T00:00:00.000Z`, endDate: `${end}T00:00:00.000Z` }, 400],
+    ["วันที่ไม่มีจริง", { startDate: "2026-02-30", endDate: "2026-03-01" }, 400],
     ["ชื่อมีอักขระควบคุม", { name: NUL }, 400],
   ])("%s", async (_label, query, status) => {
     await agent.get(path).query(query).expect(status)

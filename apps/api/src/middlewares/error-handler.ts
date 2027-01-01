@@ -28,10 +28,14 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
   const appError = err instanceof AppError ? err : toAppError(err)
   if (appError) {
-    const { statusCode, message, field, data } = appError
-    return res
-      .status(statusCode)
-      .json({ message, ...(field && { errors: [{ field, message }] }), ...(data && { data }) })
+    const { statusCode, message, field, data, code } = appError
+    if (statusCode >= 500) console.error(err)
+    return res.status(statusCode).json({
+      message,
+      ...(code && { code }),
+      ...(field && { errors: [{ field, message }] }),
+      ...(data && { data }),
+    })
   }
 
   console.error(err)
