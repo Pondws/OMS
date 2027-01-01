@@ -38,7 +38,7 @@ export namespace ProductCategoryType {
     isFirst: boolean
     isLast: boolean
   }
-  export interface ParentOption {
+  export interface CategoryOption {
     value: string
     label: string
     status: Status

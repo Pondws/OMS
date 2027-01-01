@@ -60,7 +60,6 @@ export function MovementFilters({ values, onChange, sku, isError, isFiltered, on
         onChange={(reason) => onChange({ reason: reason ?? "" })}
       />
       <DatePicker
-        valueType="day"
         startDate={values.startDate}
         endDate={values.endDate}
         onDateRangeChange={onChange}

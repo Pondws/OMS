@@ -109,6 +109,8 @@ export const toAppError = (err: unknown) => {
   if (isWriteConflict(err)) {
     return new AppError(409, "มีคนบันทึกข้อมูลที่เกี่ยวข้องพร้อมกัน กรุณาลองใหม่")
   }
+  // รอล็อกหรือฐานข้อมูลนานจน transaction หมดเวลา เป็น 5xx เพราะคำขอไม่ผิด และหน้าเว็บถือว่ายังไม่รู้ผล
+  if (err.code === "P2028") return new AppError(503, "ระบบใช้เวลานานเกินไป กรุณาลองใหม่")
   if (err.code === "P2025") return new AppError(404, "ไม่พบข้อมูลนี้")
   if (isDeleteBlocked(err)) return new AppError(409, deleteBlockedMessage(err.meta))
 
