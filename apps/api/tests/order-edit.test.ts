@@ -828,6 +828,9 @@ describe("คำขอพร้อมกัน", () => {
         .send(body)
         .then((res) => res as Answer)
 
+    // ระหว่างที่สองออเดอร์สลับลูกค้ากัน อาจมีช่วงที่ a ไม่มีออเดอร์ค้างและลบได้ ใบนี้ไม่ถูกย้าย การลบจึงได้ 409 เสมอ
+    await create({ customerId: a.id })
+
     for (let round = 0; round < 4; round++) {
       const first = await create({ customerId: a.id, items: lines }, { receivedAmount: "1050" })
       const second = await create({ customerId: b.id, items: [...lines].reverse() })
