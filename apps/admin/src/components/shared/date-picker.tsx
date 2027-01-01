@@ -64,10 +64,10 @@ export function DatePicker({
   }
 
   return (
-    <div className="flex max-[22rem]:flex-col max-[22rem]:gap-2">
+    <div className="flex @max-[20rem]:flex-col @max-[20rem]:gap-2">
       {onDateTypeChange && (
         <FormSelect
-          className="w-36 shrink-0 justify-between rounded-r-none border-r-0 font-normal max-md:w-32 max-[22rem]:w-full max-[22rem]:rounded-r-sm max-[22rem]:border-r"
+          className="w-36 shrink-0 justify-between rounded-r-none border-r-0 font-normal max-md:w-32 @max-[20rem]:w-full @max-[20rem]:rounded-r-sm @max-[20rem]:border-r"
           options={DATETYPE_OPTION}
           value={dateTypeValue}
           onChange={(value) => {
@@ -85,8 +85,8 @@ export function DatePicker({
               variant="outline"
               id="date"
               className={cn(
-                "w-56 justify-between font-normal max-md:w-auto max-md:min-w-0 max-md:flex-1 max-[22rem]:flex-none",
-                onDateTypeChange && "rounded-l-none max-[22rem]:rounded-l-sm",
+                "w-56 min-w-0 shrink justify-between font-normal max-md:w-auto max-md:flex-1 @max-[20rem]:flex-none",
+                onDateTypeChange && "rounded-l-none @max-[20rem]:rounded-l-sm",
               )}
             />
           }
