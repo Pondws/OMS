@@ -18,6 +18,12 @@ export const MODULE_PAGES = {
     recordName: "รายละเอียดออเดอร์",
     feature: "order",
   },
+  production: {
+    name: "งานผลิต",
+    path: "/production",
+    recordName: "ใบงาน",
+    feature: "production",
+  },
   payment: { name: "รายการเงิน", path: "/payments", feature: "payment" },
   customer: {
     name: "ลูกค้า",

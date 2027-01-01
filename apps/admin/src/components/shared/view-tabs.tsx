@@ -5,9 +5,11 @@ type Props<TView extends string> = {
   views: { value: TView; label: string; count?: number }[]
   value: TView
   onChange: (view: TView) => void
+  /** สูง 48px สำหรับหน้าที่ใช้บนแท็บเล็ต */
+  isLarge?: boolean
 }
 
-export function ViewTabs<TView extends string>({ views, value, onChange }: Props<TView>) {
+export function ViewTabs<TView extends string>({ views, value, onChange, isLarge }: Props<TView>) {
   return (
     <div role="group" aria-label="มุมมอง" className="flex flex-wrap gap-1 border-b">
       {views.map((view) => {
@@ -20,6 +22,7 @@ export function ViewTabs<TView extends string>({ views, value, onChange }: Props
             onClick={() => onChange(view.value)}
             className={cn(
               "-mb-px flex cursor-pointer items-center gap-2 rounded-t-sm border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              isLarge && "min-h-12 px-4",
               isSelected
                 ? "border-selected-border bg-selected text-link hover:bg-selected"
                 : "text-muted-foreground-strong",

@@ -49,6 +49,8 @@
 - admin: `npm --prefix apps/admin run typecheck`, `lint`, `test`, `build`
 - api: `npm --prefix apps/api run typecheck`, `test`
 - บอกผลจริงทุกคำสั่ง ถ้ามีข้อไหนไม่ผ่านหรือไม่ได้รัน ให้บอกตรง ๆ
+- ผ่านครบแล้วให้ commit, push และเปิด PR เข้า `dev` ได้เลย ไม่ต้องถามก่อน ถ้ามีข้อไหนไม่ผ่าน ห้ามเปิด PR ให้แก้หรือแจ้งฉันก่อน
+- ห้าม merge เอง ฉันรีวิวและ merge ใน PR
 - CI (`.github/workflows/ci.yml`) ต้องผ่านทั้ง 3 งานก่อน merge
 
 ## สเปก UI
