@@ -56,7 +56,7 @@ export function DeleteCustomerDialog({
     <DeleteDialog
       open={open}
       title={`ลบลูกค้า "${customer.name}" หรือไม่`}
-      description="ชื่อ เบอร์ อีเมล ที่อยู่ การแพ้อาหาร และโน้ตจะถูกล้างทั้งในข้อมูลลูกค้าและออเดอร์เก่า กู้คืนไม่ได้ ส่วนยอดออเดอร์ สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
+      description="ชื่อ เบอร์ อีเมล ที่อยู่ การแพ้อาหาร โน้ต และเหตุผลที่เลื่อนนัดจะถูกล้างทั้งในข้อมูลลูกค้าและออเดอร์เก่า กู้คืนไม่ได้ ส่วนยอดออเดอร์ สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลอื่นที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
       error={remove.error ? handleError(remove.error) : canDelete ? undefined : NO_DELETE_TEXT}
       isPending={remove.isPending}
       deleteText={CUSTOMER.text("delete")}

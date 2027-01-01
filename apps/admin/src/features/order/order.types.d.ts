@@ -41,6 +41,12 @@ export namespace OrderType {
     stock?: StockChoice
   }
 
+  export type RescheduleBody = {
+    updatedAt: string
+    dueAt: string
+    reason: string
+  }
+
   /** `customerId` คือลูกค้าที่หน้าเว็บแสดงอยู่ (null = ลูกค้าหน้าร้าน) ถ้าไม่ตรงกับปัจจุบัน API ตอบ 409 */
   export type NoteBody = OrderNoteValues & { customerId: string | null }
 

@@ -42,6 +42,11 @@ export const orderApi = {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/status`, body)
     return response.changed.parse(res.data).data
   },
+  /** ส่งเนื้อหาเดิมซ้ำได้ ถ้าครั้งก่อนสำเร็จแล้วได้นัดตอนนี้กลับมาโดยไม่เลื่อนอีก */
+  reschedule: async (id: string, body: OrderType.RescheduleBody) => {
+    const res = await apiClient.post(`${PREFIX_ORDER}/${id}/reschedule`, body)
+    return response.rescheduled.parse(res.data).data
+  },
   addNote: async (id: string, body: OrderType.NoteBody) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)
     return response.activity.parse(res.data).data

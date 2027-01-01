@@ -98,6 +98,7 @@ const detail = {
   ],
   activities: [activity],
   editing: { isAllowed: false, blocker: "เริ่มผลิตแล้ว" },
+  rescheduling: { isAllowed: true, blocker: null },
   personalData: null,
   statusSteps: [
     {
@@ -200,6 +201,13 @@ describe("orderApi", () => {
     await expect(orderApi.getById("a")).rejects.toThrow()
   })
 
+  it("ไม่บอกว่าเลื่อนนัดได้หรือไม่เป็น error ส่วนออเดอร์ที่จบแล้วเป็น null", async () => {
+    respond({ data: { ...detail, rescheduling: null } })
+    await expect(orderApi.getById("a")).resolves.toMatchObject({ rescheduling: null })
+    respond({ data: { ...detail, rescheduling: undefined } })
+    await expect(orderApi.getById("a")).rejects.toThrow()
+  })
+
   it("ไม่บอกว่ามีข้อมูลให้ล้างหรือไม่เป็น error", async () => {
     const erasable = { ...detail, customer: null, personalData: { canErase: false } }
     respond({ data: erasable })
@@ -230,6 +238,19 @@ describe("orderApi", () => {
     const body = { from: "PENDING", to: "CONFIRMED", updatedAt: detail.updatedAt } as const
     await expect(orderApi.changeStatus("a", body)).resolves.toStrictEqual(saved)
     expect(post).toHaveBeenCalledWith("/orders/a/status", body)
+  })
+
+  it("เลื่อนนัดส่งเนื้อหาทั้งหมด และคืนนัดตอนนี้ของออเดอร์", async () => {
+    const saved = {
+      id: "a",
+      status: "READY",
+      dueAt: "2026-12-23T04:00:00.000Z",
+      updatedAt: "2026-12-18T09:00:00.000Z",
+    }
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: saved } })
+    const body = { updatedAt: detail.updatedAt, dueAt: "2026-12-23T11:00:00+07:00", reason: "ก" }
+    await expect(orderApi.reschedule("a", body)).resolves.toStrictEqual(saved)
+    expect(post).toHaveBeenCalledWith("/orders/a/reschedule", body)
   })
 
   it("เพิ่มบันทึกคืนรายการประวัติใหม่", async () => {

@@ -89,7 +89,7 @@ function EraseOrderDialog({ order, erase, open, onClose, getReturnFocus }: Dialo
     <DeleteDialog
       open={open}
       title={`ล้างข้อมูลส่วนตัวในออเดอร์ ${formatOrderNumber(order.number)} หรือไม่`}
-      description="ชื่อ เบอร์ ที่อยู่ การแพ้อาหาร คำขอพิเศษ และบันทึกภายในจะถูกล้าง กู้คืนไม่ได้ ส่วนยอดเงิน สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
+      description="ชื่อ เบอร์ ที่อยู่ การแพ้อาหาร คำขอพิเศษ บันทึกภายใน และเหตุผลที่เลื่อนนัดจะถูกล้าง กู้คืนไม่ได้ ส่วนยอดเงิน สลิปโอนเงิน รายละเอียดสินค้า รูปตัวอย่างเค้ก และเหตุผลอื่นที่บันทึกไว้ยังเก็บเป็นหลักฐาน"
       error={erase.error ? handleError(erase.error) : undefined}
       isPending={erase.isPending}
       deleteText={ERASE_TEXT}

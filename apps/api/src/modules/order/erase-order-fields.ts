@@ -1,4 +1,5 @@
 import type { Prisma } from "../../../generated/prisma/client"
+import { eraseRescheduleReasons } from "./reschedule-note"
 
 export const ERASED = "ลบแล้ว"
 
@@ -23,9 +24,10 @@ export const eraseOrderFields = async (
     where: { AND: [where, { fulfillment: "DELIVERY" }] },
     data: { ...personalFields, recipientName: ERASED, recipientPhone: ERASED, address: ERASED },
   })
-  // เหตุผลของการเปลี่ยนสถานะและการเงินเก็บไว้เป็นหลักฐาน จึงล้างเฉพาะบันทึกภายใน
+  // เหตุผลของการเปลี่ยนสถานะและการเงินเก็บไว้เป็นหลักฐาน จึงล้างเฉพาะบันทึกภายในและเหตุผลที่เลื่อนนัด
   await tx.orderActivity.updateMany({
     where: { type: "NOTE", order: where },
     data: { note: null },
   })
+  await eraseRescheduleReasons(tx, where)
 }

@@ -34,6 +34,11 @@ orderRouter.post(
   validate({ params: idParamsSchema, body: orderSchema.changeStatus }),
   orderController.changeStatus,
 )
+orderRouter.post(
+  "/:id/reschedule",
+  validate({ params: idParamsSchema, body: orderSchema.reschedule }),
+  orderController.reschedule,
+)
 orderRouter.delete(
   "/:id/personal-data",
   validate({ params: idParamsSchema, body: orderSchema.erase }),

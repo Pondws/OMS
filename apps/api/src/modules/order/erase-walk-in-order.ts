@@ -6,6 +6,7 @@ import type { Actor } from "../payment/order-ledger"
 import { ERASED, eraseOrderFields } from "./erase-order-fields"
 import { lockOrder } from "./lock-order"
 import type { EraseOrder } from "./order.schema"
+import { hasRescheduleReason } from "./reschedule-note"
 
 const personalSelect = {
   customerName: true,
@@ -34,7 +35,10 @@ export const hasErasableData = (order: ErasableOrder): boolean =>
   order.customerId === null &&
   isFinished(order.status) &&
   (PERSONAL_FIELDS.some((field) => order[field] !== null && order[field] !== ERASED) ||
-    order.activities.some(({ type, note }) => type === "NOTE" && note !== null))
+    order.activities.some(
+      (activity) =>
+        (activity.type === "NOTE" && activity.note !== null) || hasRescheduleReason(activity),
+    ))
 
 export const eraseWalkInOrder = (
   actor: Actor,
