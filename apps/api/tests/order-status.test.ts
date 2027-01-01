@@ -351,6 +351,30 @@ describe("ย้อนและยกเลิก", () => {
     await expectHistoryMatches(sku.id, 5)
   })
 
+  it("SKU เดียวกันสองบรรทัดรวมแล้วคืนเกินจำนวนสูงสุด หน้าเว็บรู้ก่อนกด และคำตอบบอกชื่อ SKU", async () => {
+    const sku = await createSku(4, "FULL")
+    const line = { sku, quantity: 2 }
+    const { id } = await seedOrder([line, line], { status: "CONFIRMED" })
+    await ok(id, "READY")
+    // คืนทีละบรรทัดไม่เกิน แต่รวมสองบรรทัดเกิน
+    await prisma.productSku.update({ where: { id: sku.id }, data: { stock: 999_997 } })
+    const before = await snapshot(id)
+
+    for (const to of ["IN_PRODUCTION", "CANCELLED"] as const) {
+      const step = await stepOf(id, to)
+      expect(step.isAllowed).toBe(false)
+      expect(step.blockers.join()).toContain("FULL")
+      const extra = to === "CANCELLED" ? { stock: "DAMAGED" } : {}
+      const res = await change(id, to, { reason: "ก", ...extra })
+      expect([res.status, res.body.message]).toEqual([409, step.blockers.join(" ")])
+    }
+    expect(await snapshot(id)).toEqual(before)
+
+    await prisma.productSku.update({ where: { id: sku.id }, data: { stock: 999_996 } })
+    await ok(id, "CANCELLED", { reason: "ก", stock: "RETURN" })
+    expect(await stockOf(sku.id)).toBe(1_000_000)
+  })
+
   it("ตัดสต็อกแล้วต้องเลือก ยังไม่ตัดไม่ถาม", async () => {
     const sku = await createSku(5)
     const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })

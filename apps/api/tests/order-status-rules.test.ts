@@ -178,6 +178,26 @@ describe("พร้อมส่งหรือรับ", () => {
   })
 })
 
+describe("คืนสต็อกแล้วเกินจำนวนสูงสุด", () => {
+  it.each(["IN_PRODUCTION", "CANCELLED"] as const)("ไป %s ไม่ได้ และบอกเฉพาะ SKU ที่เกิน", (to) => {
+    const stockLines = [
+      line({ stock: 999_998 }),
+      line({ skuId: "b", label: "เค้กชา TEA-1", stock: 999_999 }),
+      line({ skuId: "c", label: "คุกกี้ COOKIE-1", stock: 999_999, isDeleted: true }),
+    ]
+    const step = findStep(facts({ status: "READY", stockLines }), to)
+    expect(step).toMatchObject({ isAllowed: false, blockers: [{ code: "STATE" }], notices: [] })
+    expect(messagesOf(step)).toContain("เค้กชา TEA-1")
+    expect(messagesOf(step)).toContain("1,000,000")
+    expect(messagesOf(step)).not.toMatch(/ORANGE-1|COOKIE-1/)
+  })
+
+  it("ส่งมอบไม่ได้คืนสต็อก จึงไม่ติด", () => {
+    const stockLines = [line({ stock: 1_000_000 })]
+    expect(findStep(facts({ status: "READY", stockLines }), "COMPLETED")?.isAllowed).toBe(true)
+  })
+})
+
 describe("ยกเลิก", () => {
   it("เลือกคืนสต็อกหรือของเสียเฉพาะเมื่อมีของที่ตัดไปแล้วและยังไม่ถูกลบ", () => {
     const needs = (overrides: Partial<StatusFacts>) =>
