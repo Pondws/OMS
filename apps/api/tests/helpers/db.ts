@@ -10,6 +10,15 @@ import { prisma } from "../../src/lib/prisma"
 
 export { prisma }
 
+/**
+ * ใช้กับเทสต์ที่ส่งคำขอพร้อมกันหลายรอบ แต่ละข้อใช้ 250–900 คำสั่งฐานข้อมูล ปกติ 1–3 วินาที
+ * ตอนเครื่องรันงานอื่นอยู่ช้าลงได้ 5 เท่า จากการประมวลผล ไม่ใช่จากการรอล็อก
+ */
+export const ROUNDS_TIMEOUT = 20_000
+
+/** PostgreSQL ยกเลิกคำขอที่รอกันเป็นวงหลัง 1 วินาที จึงได้ 409 ซึ่งต้องแยกจาก 409 ที่ยอมรับได้ */
+export const DEADLOCK_MESSAGE = "มีคนบันทึกข้อมูลที่เกี่ยวข้องพร้อมกัน กรุณาลองใหม่"
+
 export const resetShop = () =>
   prisma.$executeRaw`
     TRUNCATE product, product_category, product_tag, variant_attribute, customer, "order"

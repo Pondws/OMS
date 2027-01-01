@@ -3,11 +3,13 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import {
   createCategory,
+  DEADLOCK_MESSAGE,
   imagePath,
   login,
   prisma,
   productBody,
   resetShop,
+  ROUNDS_TIMEOUT,
   waitUntilBlocked,
 } from "./helpers/db"
 
@@ -165,7 +167,7 @@ describe("DELETE /products/:id", () => {
   })
 })
 
-describe("ปรับสต็อกของสินค้าที่ลบ", () => {
+describe("ปรับสต็อกของสินค้าที่ลบ", { timeout: ROUNDS_TIMEOUT }, () => {
   const expectUntouched = async (skuId: string) => {
     expect((await prisma.productSku.findUniqueOrThrow({ where: { id: skuId } })).stock).toBe(10)
     expect(await prisma.stockMovement.count()).toBe(1)
@@ -209,6 +211,7 @@ describe("ปรับสต็อกของสินค้าที่ลบ"
 
       expect(adjusted.status).toBeOneOf([201, 404])
       expect(saved.status).toBeOneOf([200, 404, 409])
+      expect(saved.body.message).not.toBe(DEADLOCK_MESSAGE)
       expect(closed.status).toBeOneOf([200, 404])
       expect(removed.status).toBe(204)
       expect(moved.status).toBe(204)

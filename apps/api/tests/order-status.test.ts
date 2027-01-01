@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { OrderStatus, Prisma } from "../generated/prisma/client"
-import { createSku, login, prisma, resetShop, waitUntilBlocked } from "./helpers/db"
+import { createSku, login, prisma, resetShop, ROUNDS_TIMEOUT, waitUntilBlocked } from "./helpers/db"
 
 type Session = Awaited<ReturnType<typeof login>>
 type Body = Record<string, unknown>
@@ -596,7 +596,7 @@ it("เลือกของเสียแต่ SKU ถูกลบก่อ�
   expect(await snapshot(id)).toEqual(before)
 })
 
-describe("คำขอพร้อมกัน", () => {
+describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, () => {
   const statusesOf = (answers: { status: number }[]) => answers.map(({ status }) => status).sort()
 
   it("สองคนกดพร้อมส่งพร้อมกัน ตัดครั้งเดียว อีกคนได้ 409", async () => {
