@@ -12,7 +12,7 @@ export const toFormValues = (
   parent: category.parent && { value: category.parent.id, label: category.parent.name },
 })
 
-export const toParentOption = ({ value, label, status }: ProductCategoryType.ParentOption) => ({
+export const toCategoryOption = ({ value, label, status }: ProductCategoryType.CategoryOption) => ({
   value,
   label,
   description: status === "INACTIVE" ? "ปิดใช้งาน" : undefined,
