@@ -64,7 +64,7 @@ export function OrderReviewStep({
   const address = getCurrentAddress(customer.data?.addresses ?? [], values.address)
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <ReviewSection title="ลูกค้าและช่องทาง" disabled={isLocked} onEdit={() => onEdit("customer")}>
         <p className="font-medium">{name}</p>
         {phone && <p className="tabular-nums">{formatPhone(phone)}</p>}
@@ -111,7 +111,7 @@ export function OrderReviewStep({
         )}
       </ReviewSection>
 
-      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:@sm:grid-cols-[10rem_1fr]">
         <Input
           {...register("discount", {
             // ลบส่วนลดแล้วไม่ต้องมีเหตุผล ตรวจเฉพาะเมื่อมีข้อความอยู่ จะได้ไม่เตือนก่อนเริ่มกรอก

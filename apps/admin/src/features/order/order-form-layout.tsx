@@ -75,64 +75,71 @@ export function OrderFormLayout({
         onSelect={goTo}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div ref={containerRef} className="min-w-0 space-y-4 lg:col-span-2">
-          {chosenCustomer && isShowingOldData(customer) && (
-            <OldDataNotice
-              description="ข้อมูลด้านล่างอาจไม่ใช่ล่าสุด รวมถึงการแพ้อาหาร"
-              isLoading={customer.isFetching}
-              onRetry={() => void customer.refetch()}
+      {/* เช็กพื้นที่จริงด้วย เพราะ lg: ไม่เปลี่ยนตามขนาดตัวอักษรของหน้า */}
+      <div className="@container">
+        <div className="grid grid-cols-1 items-start gap-4 lg:@2xl:grid-cols-3">
+          <div ref={containerRef} className="min-w-0 space-y-4 lg:@2xl:col-span-2">
+            {chosenCustomer && isShowingOldData(customer) && (
+              <OldDataNotice
+                description="ข้อมูลด้านล่างอาจไม่ใช่ล่าสุด รวมถึงการแพ้อาหาร"
+                isLoading={customer.isFetching}
+                onRetry={() => void customer.refetch()}
+              />
+            )}
+            <OrderAllergies
+              customerAllergies={chosenCustomer?.allergies}
+              allergyNote={values.allergyNote.trim()}
             />
-          )}
-          <OrderAllergies
-            customerAllergies={chosenCustomer?.allergies}
-            allergyNote={values.allergyNote.trim()}
-          />
 
-          <CardBody
-            title={
-              <span ref={headingRef} tabIndex={-1} className="scroll-mt-20 outline-none">
-                {steps[stepIndex].title}
-              </span>
-            }
-          >
-            {step === "customer" && <OrderCustomerStep {...stepProps} />}
-            {step === "items" && (
-              <OrderItemsStep {...stepProps} createPreview={createPreview} showUndo={showUndo} />
-            )}
-            {step === "fulfillment" && <OrderFulfillmentStep {...stepProps} />}
-            {step === "review" && (
-              <OrderReviewStep {...stepProps} contact={contact} isLocked={isLocked} onEdit={goTo}>
-                {payment}
-              </OrderReviewStep>
-            )}
-          </CardBody>
-
-          {unknownNotice}
-
-          <div className="flex justify-between gap-3">
-            <Button
-              variant="outline"
-              disabled={stepIndex === 0 || isLocked}
-              onClick={() => goTo(steps[stepIndex - 1].id)}
+            <CardBody
+              title={
+                <span ref={headingRef} tabIndex={-1} className="scroll-mt-20 outline-none">
+                  {steps[stepIndex].title}
+                </span>
+              }
             >
-              <ArrowLeft />
-              ขั้นก่อนหน้า
-            </Button>
-            {step === "review" ? (
-              submitButton
-            ) : (
-              <Button onClick={onNext}>
-                {hasReviewed ? "กลับไปตรวจสอบ" : "ถัดไป"}
-                <ArrowRight />
-              </Button>
-            )}
-          </div>
-        </div>
+              {step === "customer" && <OrderCustomerStep {...stepProps} />}
+              {step === "items" && (
+                <OrderItemsStep {...stepProps} createPreview={createPreview} showUndo={showUndo} />
+              )}
+              {step === "fulfillment" && <OrderFulfillmentStep {...stepProps} />}
+              {step === "review" && (
+                <OrderReviewStep {...stepProps} contact={contact} isLocked={isLocked} onEdit={goTo}>
+                  {payment}
+                </OrderReviewStep>
+              )}
+            </CardBody>
 
-        <aside aria-label="สรุปออเดอร์" className="lg:sticky lg:top-18">
-          <OrderFormSummary values={values} customerName={contact.name} netReceived={netReceived} />
-        </aside>
+            {unknownNotice}
+
+            <div className="flex flex-wrap justify-between gap-3">
+              <Button
+                variant="outline"
+                disabled={stepIndex === 0 || isLocked}
+                onClick={() => goTo(steps[stepIndex - 1].id)}
+              >
+                <ArrowLeft />
+                ขั้นก่อนหน้า
+              </Button>
+              {step === "review" ? (
+                submitButton
+              ) : (
+                <Button onClick={onNext}>
+                  {hasReviewed ? "กลับไปตรวจสอบ" : "ถัดไป"}
+                  <ArrowRight />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <aside aria-label="สรุปออเดอร์" className="lg:@2xl:sticky lg:@2xl:top-18">
+            <OrderFormSummary
+              values={values}
+              customerName={contact.name}
+              netReceived={netReceived}
+            />
+          </aside>
+        </div>
       </div>
 
       {children}

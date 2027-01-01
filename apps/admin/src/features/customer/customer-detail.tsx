@@ -160,25 +160,28 @@ function CustomerContent({
         {isOrdersTab ? (
           orders
         ) : (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="space-y-4">
-              <CardBody title="ข้อมูลติดต่อ">
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                  <dt className="text-muted-foreground">เบอร์โทร</dt>
-                  <dd className="tabular-nums">{formatPhone(customer.phone)}</dd>
-                  <dt className="text-muted-foreground">อีเมล</dt>
-                  <dd className="min-w-0 wrap-anywhere">{customer.email ?? "–"}</dd>
-                  <dt className="text-muted-foreground">เป็นลูกค้าตั้งแต่</dt>
-                  <dd>{formatThaiDay(customer.createdAt)}</dd>
-                </dl>
-              </CardBody>
-              <CardBody title="โน้ตภายใน" description="เห็นเฉพาะพนักงาน ลูกค้าไม่เห็น">
-                <p className="text-sm wrap-anywhere whitespace-pre-line">
-                  {customer.note ?? "ยังไม่มีโน้ต"}
-                </p>
-              </CardBody>
+          <div className="@container">
+            {/* เช็กพื้นที่จริงด้วย เพราะ lg: ไม่เปลี่ยนตามขนาดตัวอักษรของหน้า */}
+            <div className="grid grid-cols-1 items-start gap-4 lg:@2xl:grid-cols-2">
+              <div className="min-w-0 space-y-4">
+                <CardBody title="ข้อมูลติดต่อ">
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                    <dt className="text-muted-foreground">เบอร์โทร</dt>
+                    <dd className="tabular-nums">{formatPhone(customer.phone)}</dd>
+                    <dt className="text-muted-foreground">อีเมล</dt>
+                    <dd className="min-w-0 wrap-anywhere">{customer.email ?? "–"}</dd>
+                    <dt className="text-muted-foreground">เป็นลูกค้าตั้งแต่</dt>
+                    <dd>{formatThaiDay(customer.createdAt)}</dd>
+                  </dl>
+                </CardBody>
+                <CardBody title="โน้ตภายใน" description="เห็นเฉพาะพนักงาน ลูกค้าไม่เห็น">
+                  <p className="text-sm wrap-anywhere whitespace-pre-line">
+                    {customer.note ?? "ยังไม่มีโน้ต"}
+                  </p>
+                </CardBody>
+              </div>
+              <CustomerAddresses customer={customer} canEdit={canEdit} />
             </div>
-            <CustomerAddresses customer={customer} canEdit={canEdit} />
           </div>
         )}
       </div>

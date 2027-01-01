@@ -28,10 +28,10 @@ export function OrderAddressPicker({ customer, chosen, saved, error, onSelect }:
   const addresses = getAddressOptions(customer.addresses, chosen, saved)
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <ChoiceGroup
         legend="ที่อยู่จัดส่ง"
-        className="grid sm:grid-cols-2"
+        className="grid grid-cols-1 sm:@sm:grid-cols-2"
         choices={addresses.map((address) => ({
           value: address.id,
           label: getTitle(address),

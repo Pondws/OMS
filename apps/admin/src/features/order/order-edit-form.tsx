@@ -206,7 +206,7 @@ function EditForm({ order, latest, isReloading, onReload }: Props) {
         )
       }
       submitButton={
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {!state.isChanged && <p className="text-sm text-muted-foreground">ยังไม่มีอะไรเปลี่ยน</p>}
           <Button disabled={!canSave} onClick={next}>
             {isSending ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}

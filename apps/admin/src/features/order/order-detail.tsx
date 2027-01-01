@@ -130,7 +130,7 @@ function OrderContent({
         }
       />
 
-      <div className="space-y-4">
+      <div className="@container space-y-4">
         {notice}
         <DepositMissingNotice money={order.money} />
         <NextStepNotice steps={order.statusSteps} />
@@ -140,8 +140,9 @@ function OrderContent({
         />
         <OrderProgress order={order} />
 
-        <div className="grid items-start gap-4 lg:grid-cols-3">
-          <div className="min-w-0 space-y-4 lg:col-span-2">
+        {/* เช็กพื้นที่จริงด้วย เพราะ lg: ไม่เปลี่ยนตามขนาดตัวอักษรของหน้า */}
+        <div className="grid grid-cols-1 items-start gap-4 lg:@2xl:grid-cols-3">
+          <div className="min-w-0 space-y-4 lg:@2xl:col-span-2">
             <OrderItems order={order} onImageError={onImageError} />
             <OrderMoney order={order} />
             <OrderPayments

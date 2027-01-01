@@ -18,8 +18,8 @@ export function OrderStepNav({ label, steps, current, hasReviewed, disabled, onS
   const currentIndex = steps.findIndex(({ id }) => id === current)
 
   return (
-    <nav aria-label={label} className="mb-4">
-      <ol className="grid grid-cols-4 gap-2">
+    <nav aria-label={label} className="@container mb-4">
+      <ol className="grid grid-cols-1 gap-2 @xs:grid-cols-2 @lg:grid-cols-4">
         {steps.map(({ id, title }, index) => {
           const isCurrent = id === current
           const isDone = !isCurrent && (hasReviewed || index < currentIndex)
