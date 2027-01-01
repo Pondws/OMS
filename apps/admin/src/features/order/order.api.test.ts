@@ -234,8 +234,9 @@ describe("orderApi", () => {
 
   it("เพิ่มบันทึกคืนรายการประวัติใหม่", async () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: activity } })
-    await expect(orderApi.addNote("a", { note: "ลูกค้าโทรมา" })).resolves.toStrictEqual(activity)
-    expect(post).toHaveBeenCalledWith("/orders/a/notes", { note: "ลูกค้าโทรมา" })
+    const body = { note: "ลูกค้าโทรมา", customerId: null }
+    await expect(orderApi.addNote("a", body)).resolves.toStrictEqual(activity)
+    expect(post).toHaveBeenCalledWith("/orders/a/notes", body)
   })
 
   it.each([

@@ -13,7 +13,6 @@ import { SIGNED_LINK_REFETCH_MS } from "@/lib/signed-link"
 
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
-import type { OrderNoteValues } from "./order.schema"
 import type { OrderType } from "./order.types"
 
 export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
@@ -112,12 +111,12 @@ export const addOrderNoteMutation = (queryClient: QueryClient, orderId: string) 
   const { queryKey } = orderQueries.detail(orderId)
 
   return mutationOptions({
-    mutationFn: (values: OrderNoteValues) => orderApi.addNote(orderId, values),
+    mutationFn: (body: OrderType.NoteBody) => orderApi.addNote(orderId, body),
     onSuccess: (activity) => {
       // ช่องกรอกถูกล้างแล้ว บันทึกจึงต้องขึ้นทันทีแม้โหลดใหม่ไม่สำเร็จ
       queryClient.setQueryData(queryKey, (order) => order && prependActivity(order, activity))
     },
-    // API อาจบันทึกไปแล้วแม้จะหมดเวลา หรือลูกค้าเพิ่งถูกลบจนเพิ่มบันทึกไม่ได้อีก
+    // API อาจบันทึกไปแล้วแม้จะหมดเวลา หรือลูกค้าเพิ่งถูกเปลี่ยนหรือถูกลบ
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey })
     },

@@ -1,6 +1,7 @@
 import { OrderStatus, Prisma, type UserRole } from "../../../generated/prisma/client"
 import { hasPermission, type PermissionLevel } from "../../permissions"
 import { formatBaht } from "../../utils/format-baht"
+import { MAX_STOCK_QUANTITY } from "../inventory/inventory.schema"
 import { moneySummary, type MoneyFields } from "./order.money"
 
 export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
@@ -131,7 +132,10 @@ const stateBlockers = (
   { conditions = [], stock }: Transition,
   { hasCustomCake, stockLines }: StatusFacts,
 ) => {
-  const short = stockLines.filter((line) => !line.isDeleted && line.stock < line.quantity)
+  const live = stockLines.filter(({ isDeleted }) => !isDeleted)
+  const short = live.filter((line) => line.stock < line.quantity)
+  // ของเสียก็ติดด้วย เพราะบันทึกคืนก่อนแล้วค่อยตัดออก
+  const over = live.filter((line) => line.stock + line.quantity > MAX_STOCK_QUANTITY)
   return [
     ...(conditions.includes("NO_CUSTOM_CAKE") && hasCustomCake ? ["มีเค้กสั่งทำ ต้องเริ่มผลิตก่อน"] : []),
     ...(stock === "CUT" && short.length
@@ -141,6 +145,13 @@ const stateBlockers = (
               (s) => `${s.label} ขาด ${s.quantity - s.stock} ชิ้น (ต้องใช้ ${s.quantity} มี ${s.stock})`,
             )
             .join(", ")} ต้องรับของเข้าสต็อกก่อน`,
+        ]
+      : []),
+    ...((stock === "RETURN" || stock === "CHOOSE") && over.length
+      ? [
+          `คืนแล้วสต็อกจะเกิน ${MAX_STOCK_QUANTITY.toLocaleString("en-US")} ชิ้น: ${over
+            .map((o) => `${o.label} ต้องคืน ${o.quantity} ชิ้น มีอยู่ ${o.stock.toLocaleString("en-US")}`)
+            .join(", ")} ต้องปรับสต็อกลงก่อน`,
         ]
       : []),
   ]

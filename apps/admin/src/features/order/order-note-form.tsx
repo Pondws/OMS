@@ -13,7 +13,13 @@ import { MAX_NOTE_LENGTH, ORDER } from "./order.const"
 import { useAddOrderNote } from "./order.queries"
 import { orderNoteSchema, type OrderNoteValues } from "./order.schema"
 
-export function OrderNoteForm({ orderId }: { orderId: string }) {
+export function OrderNoteForm({
+  orderId,
+  customerId,
+}: {
+  orderId: string
+  customerId: string | null
+}) {
   const canEdit = useCan(ORDER.feature, "edit")
   const addNote = useAddOrderNote(orderId)
   const {
@@ -28,7 +34,7 @@ export function OrderNoteForm({ orderId }: { orderId: string }) {
 
   const onSubmit = handleSubmit((values) => {
     if (!canEdit || addNote.isPending) return
-    addNote.mutate(values, { onSuccess: () => reset() })
+    addNote.mutate({ ...values, customerId }, { onSuccess: () => reset() })
   })
 
   return (

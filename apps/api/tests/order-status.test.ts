@@ -351,6 +351,30 @@ describe("ย้อนและยกเลิก", () => {
     await expectHistoryMatches(sku.id, 5)
   })
 
+  it("SKU เดียวกันสองบรรทัดรวมแล้วคืนเกินจำนวนสูงสุด หน้าเว็บรู้ก่อนกด และคำตอบบอกชื่อ SKU", async () => {
+    const sku = await createSku(4, "FULL")
+    const line = { sku, quantity: 2 }
+    const { id } = await seedOrder([line, line], { status: "CONFIRMED" })
+    await ok(id, "READY")
+    // คืนทีละบรรทัดไม่เกิน แต่รวมสองบรรทัดเกิน
+    await prisma.productSku.update({ where: { id: sku.id }, data: { stock: 999_997 } })
+    const before = await snapshot(id)
+
+    for (const to of ["IN_PRODUCTION", "CANCELLED"] as const) {
+      const step = await stepOf(id, to)
+      expect(step.isAllowed).toBe(false)
+      expect(step.blockers.join()).toContain("FULL")
+      const extra = to === "CANCELLED" ? { stock: "DAMAGED" } : {}
+      const res = await change(id, to, { reason: "ก", ...extra })
+      expect([res.status, res.body.message]).toEqual([409, step.blockers.join(" ")])
+    }
+    expect(await snapshot(id)).toEqual(before)
+
+    await prisma.productSku.update({ where: { id: sku.id }, data: { stock: 999_996 } })
+    await ok(id, "CANCELLED", { reason: "ก", stock: "RETURN" })
+    expect(await stockOf(sku.id)).toBe(1_000_000)
+  })
+
   it("ตัดสต็อกแล้วต้องเลือก ยังไม่ตัดไม่ถาม", async () => {
     const sku = await createSku(5)
     const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
@@ -381,7 +405,10 @@ describe("ย้อนและยกเลิก", () => {
       actions: ["REFUND"],
     })
 
-    await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "โทรแจ้งแล้ว" }).expect(201)
+    await staff.agent
+      .post(`${PATH}/${id}/notes`)
+      .send({ note: "โทรแจ้งแล้ว", customerId: null })
+      .expect(201)
     const money = { orderId: id, method: "CASH", amount: "700", reason: "ยกเลิก" }
     await manager.agent
       .post("/api/v1/payments/refunds")
@@ -473,7 +500,7 @@ describe("ข้อมูลที่หน้าเว็บเห็นเก�
       .post("/api/v1/payments")
       .send({ requestId: randomUUID(), orderId: id, method: "CASH", amount: "500" })
       .expect(201)
-    await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ก" }).expect(201)
+    await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ก", customerId: null }).expect(201)
     expect((await post(id, { ...seen, to: "CONFIRMED" })).status).toBe(200)
   })
 
@@ -515,6 +542,41 @@ describe("ข้อมูลที่หน้าเว็บเห็นเก�
     expect((await post(id, body, staff)).status).toBe(409)
     expect(await stockOf(sku.id)).toBe(3)
   })
+})
+
+it("เวอร์ชันของออเดอร์นำหน้านาฬิกาเครื่องนี้ ส่งยกเลิกซ้ำด้วยตัวเลือกสต็อกอีกแบบยังได้ 409", async () => {
+  const sku = await createSku(5)
+  const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
+  await ok(id, "READY")
+  // เครื่องที่นาฬิกาเร็วกว่าเป็นคนแก้ออเดอร์ครั้งล่าสุด
+  const ahead = new Date(Date.now() + 60_000)
+  await prisma.order.update({ where: { id }, data: { updatedAt: ahead } })
+  const body = { ...(await versionOf(id)), to: "CANCELLED", reason: "เค้กล้ม", stock: "DAMAGED" }
+  expect((await post(id, body)).status).toBe(200)
+
+  expect((await post(id, { ...body, stock: "RETURN" })).status).toBe(409)
+  expect((await post(id, body)).status).toBe(200)
+  // ประวัติเรียงตามเวลา การคืนจึงต้องมาก่อนของเสียเสมอ
+  expect(await movementsOf(id)).toEqual([
+    ["SALE", -2],
+    ["RETURN", 2],
+    ["DAMAGED", -2],
+  ])
+  await expectHistoryMatches(sku.id, 5)
+})
+
+it("รายการสต็อกใช้เวลาเดียวกับเวอร์ชันของออเดอร์", async () => {
+  const sku = await createSku(5)
+  const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
+  const timeOf = async (reason: "SALE" | "RETURN") =>
+    (await prisma.stockMovement.findFirstOrThrow({ where: { orderId: id, reason } })).createdAt
+  const versionTime = async () =>
+    (await prisma.order.findUniqueOrThrow({ where: { id } })).updatedAt
+
+  await ok(id, "READY")
+  expect(await timeOf("SALE")).toEqual(await versionTime())
+  await ok(id, "IN_PRODUCTION", { reason: "ก" })
+  expect(await timeOf("RETURN")).toEqual(await versionTime())
 })
 
 it("เลือกของเสียแต่ SKU ถูกลบก่อนส่ง จึงไม่มีของให้ย้าย ส่งซ้ำยังได้คำตอบว่าสำเร็จ", async () => {
@@ -677,7 +739,7 @@ describe("คำขอพร้อมกัน", () => {
       () =>
         staff.agent
           .post(`${PATH}/${id}/notes`)
-          .send({ note: "ก" })
+          .send({ note: "ก", customerId: customer.id })
           .then((res) => res as Answer),
     ])
     const [cancelled, received, refunded, noted] = answers.map(({ status }) => status)

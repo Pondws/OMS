@@ -61,14 +61,14 @@ it("บันทึกใหม่ขึ้นก่อน และไม่ซ
   expect(prependActivity(added, note)).toBe(added)
 })
 
-it("เพิ่มบันทึกไม่ได้ก็โหลดออเดอร์ใหม่ ฟอร์มจะได้หายไปเมื่อลูกค้าเพิ่งถูกลบ", async () => {
+it("เพิ่มบันทึกไม่ได้ก็โหลดออเดอร์ใหม่ หน้าจะได้แสดงลูกค้าที่เพิ่งเปลี่ยนหรือถูกลบ", async () => {
   vi.spyOn(apiClient, "post").mockRejectedValueOnce(new Error("409"))
   const client = new QueryClient()
   const { queryKey } = orderQueries.detail("a")
   client.setQueryData(queryKey, order([]))
 
   const add = new MutationObserver(client, addOrderNoteMutation(client, "a"))
-  await expect(add.mutate({ note: "ก" })).rejects.toThrow()
+  await expect(add.mutate({ note: "ก", customerId: null })).rejects.toThrow()
 
   expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true)
 })
