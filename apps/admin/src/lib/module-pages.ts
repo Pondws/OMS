@@ -24,6 +24,7 @@ export const MODULE_PAGES = {
     recordName: "ใบงาน",
     feature: "production",
   },
+  schedule: { name: "ตารางนัด", path: "/schedule", feature: "order" },
   payment: { name: "รายการเงิน", path: "/payments", feature: "payment" },
   customer: {
     name: "ลูกค้า",

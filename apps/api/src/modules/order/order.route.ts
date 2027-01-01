@@ -11,6 +11,7 @@ export const orderRouter = Router()
 orderRouter.get("/", validate({ query: orderSchema.get }), orderController.getAll)
 // path ที่ตายตัวต้องอยู่ก่อน /:id ไม่งั้นจะถูกอ่านเป็น id
 orderRouter.get("/counts", orderController.getCounts)
+orderRouter.get("/schedule", validate({ query: orderSchema.schedule }), orderController.getSchedule)
 orderRouter.get(
   "/sellable-skus",
   validate({ query: getSearchOptionsSchema }),

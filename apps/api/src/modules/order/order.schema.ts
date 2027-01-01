@@ -178,6 +178,7 @@ export const orderSchema = {
     })
     .superRefine(checkDateRange)
     .and(sortQuery(orderSort)),
+  schedule: z.object({ day: thaiDaySchema }),
   create: createOrderSchema,
   update: updateOrderSchema,
   note: z.strictObject({
@@ -193,6 +194,7 @@ export const orderSchema = {
 }
 
 export type GetOrders = z.infer<typeof orderSchema.get>
+export type GetSchedule = z.infer<typeof orderSchema.schedule>
 export type CreateOrder = z.infer<typeof orderSchema.create>
 export type UpdateOrder = z.infer<typeof orderSchema.update>
 export type CreateOrderNote = z.infer<typeof orderSchema.note>
