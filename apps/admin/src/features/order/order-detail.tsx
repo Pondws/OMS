@@ -56,14 +56,14 @@ function EditAction({ order: { id, editing } }: { order: OrderType.Detail }) {
 
 export function OrderDetail({ id }: { id: string }) {
   const query = useQuery(orderQueries.detail(id))
-  const { data, dataUpdatedAt, isFetching, error, refetch } = query
+  const { data, isFetching, error, refetch } = query
 
   if (isNotFoundError(error)) return <OrderNotFound />
 
   if (data) {
     const reloadOldImages = () => {
       // หลายรูปเสียพร้อมกันได้ ให้โหลดครั้งเดียว
-      if (isImageLinkOld(dataUpdatedAt, Date.now())) void refetch({ cancelRefetch: false })
+      if (isImageLinkOld(data.linksLoadedAt, Date.now())) void refetch({ cancelRefetch: false })
     }
     return (
       <OrderContent

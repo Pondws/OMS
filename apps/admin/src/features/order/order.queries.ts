@@ -9,16 +9,11 @@ import {
 import { CUSTOMER } from "@/features/customer"
 import { invalidateStock } from "@/features/inventory"
 import { PAYMENT } from "@/features/payment"
-import { SIGNED_LINK_REFETCH_MS } from "@/lib/signed-link"
 
 import { orderApi } from "./order.api"
 import { ORDER } from "./order.const"
+import { getImageRefetchInterval, keepOrderLinks } from "./order.image-links"
 import type { OrderType } from "./order.types"
-
-export const getImageRefetchInterval = (order: OrderType.Detail | undefined) =>
-  order?.items.some(({ images }) => images.length > 0) || order?.payments.some(({ slip }) => slip)
-    ? SIGNED_LINK_REFETCH_MS
-    : false
 
 export const orderQueries = {
   list: (params: OrderType.ListParams) =>
@@ -41,8 +36,11 @@ export const orderQueries = {
   detail: (id: string) =>
     queryOptions({
       queryKey: ORDER.queryKey.detail(id),
-      queryFn: () => orderApi.getById(id),
-      refetchInterval: (query) => getImageRefetchInterval(query.state.data),
+      queryFn: async ({ client, queryKey }): Promise<OrderType.LoadedDetail> => {
+        const order = await orderApi.getById(id)
+        return keepOrderLinks(client.getQueryData(queryKey), order, Date.now())
+      },
+      refetchInterval: ({ state }) => getImageRefetchInterval(state.data, state.dataUpdatedAt),
     }),
 }
 
@@ -111,7 +109,10 @@ export const eraseOrderMutation = (queryClient: QueryClient, orderId: string) =>
   })
 }
 
-export const prependActivity = (order: OrderType.Detail, activity: OrderType.Activity) =>
+export const prependActivity = <T extends OrderType.Detail>(
+  order: T,
+  activity: OrderType.Activity,
+): T =>
   order.activities.some(({ id }) => id === activity.id)
     ? order
     : { ...order, activities: [activity, ...order.activities] }

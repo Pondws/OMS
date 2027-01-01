@@ -14,7 +14,6 @@ import {
   changeOrderStatusMutation,
   createOrderMutation,
   eraseOrderMutation,
-  getImageRefetchInterval,
   orderQueries,
   prependActivity,
   rescheduleOrderMutation,
@@ -22,15 +21,13 @@ import {
 } from "./order.queries"
 import type { OrderType } from "./order.types"
 
-const LINK_LIFETIME = 10 * 60_000
-
 const note = { id: "n", type: "NOTE" } as OrderType.Activity
-const order = (images: unknown[], payments: unknown[] = []) =>
-  ({
-    items: [{ images: [] }, { images }],
-    payments,
-    activities: [{ id: "c" }],
-  }) as unknown as OrderType.Detail
+const order = {
+  items: [],
+  payments: [],
+  activities: [{ id: "c" }],
+  linksLoadedAt: 0,
+} as unknown as OrderType.LoadedDetail
 
 it("key ของแต่ละตัวกรองไม่ซ้ำกัน และโหลดรายการใหม่รวมจำนวนบนแท็บด้วย", async () => {
   const client = new QueryClient()
@@ -47,17 +44,8 @@ it("key ของแต่ละตัวกรองไม่ซ้ำกัน
   expect(client.getQueryState(detail)?.isInvalidated).toBe(false)
 })
 
-it("โหลดใหม่ก่อนลิงก์รูปหมดอายุ เฉพาะออเดอร์ที่มีรูป", () => {
-  const interval = getImageRefetchInterval(order([{ path: "a", url: null, smallUrl: null }]))
-  expect(interval).toBeGreaterThan(0)
-  expect(interval).toBeLessThan(LINK_LIFETIME)
-  expect(getImageRefetchInterval(order([], [{ slip: { url: "a" } }]))).toBe(interval)
-  expect(getImageRefetchInterval(order([], [{ slip: null }]))).toBe(false)
-  expect(getImageRefetchInterval(undefined)).toBe(false)
-})
-
 it("บันทึกใหม่ขึ้นก่อน และไม่ซ้ำเมื่อโหลดประวัติใหม่มาแล้ว", () => {
-  const added = prependActivity(order([]), note)
+  const added = prependActivity(order, note)
   expect(added.activities.map(({ id }) => id)).toEqual(["n", "c"])
   expect(prependActivity(added, note)).toBe(added)
 })
@@ -66,7 +54,7 @@ it("เพิ่มบันทึกไม่ได้ก็โหลดออ�
   vi.spyOn(apiClient, "post").mockRejectedValueOnce(new Error("409"))
   const client = new QueryClient()
   const { queryKey } = orderQueries.detail("a")
-  client.setQueryData(queryKey, order([]))
+  client.setQueryData(queryKey, order)
 
   const add = new MutationObserver(client, addOrderNoteMutation(client, "a"))
   await expect(add.mutate({ note: "ก", customerId: null })).rejects.toThrow()

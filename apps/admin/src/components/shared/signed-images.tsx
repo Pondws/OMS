@@ -4,6 +4,7 @@ import Image from "next/image"
 import { useState } from "react"
 import { ImageOff } from "lucide-react"
 
+import { markImageFailed } from "@/lib/signed-link"
 import { cn } from "@/lib/utils"
 
 import { Lightbox } from "./lightbox"
@@ -54,6 +55,7 @@ function SignedThumb({ image, alt, className, onOpen, onError }: ThumbProps) {
         unoptimized
         onError={() => {
           setFailedUrl(url)
+          markImageFailed(url)
           onError?.()
         }}
         className={cn("size-28 object-cover", className)}
@@ -100,7 +102,10 @@ export function SignedImages({ label, images, thumbClassName = "", onError }: Pr
         index={openIndex === -1 ? null : openIndex}
         onIndexChange={(index) => setOpenPath(previews[index].path)}
         onClose={() => setOpenPath(null)}
-        onImageError={onError}
+        onImageError={() => {
+          markImageFailed(previews[openIndex].url)
+          onError?.()
+        }}
       />
     </>
   )

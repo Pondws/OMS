@@ -25,6 +25,10 @@ export namespace OrderType {
 
   export type ListItem = ListItemResponse
   export type Detail = DetailResponse
+  export type LoadedDetail = Detail & {
+    /** เวลาที่ได้ลิงก์รูปและสลิปมา ไม่ใช่เวลาที่โหลดออเดอร์ล่าสุด */
+    linksLoadedAt: number
+  }
   export type Item = Detail["items"][number]
   export type Activity = Detail["activities"][number]
   export type Money = Detail["money"]
