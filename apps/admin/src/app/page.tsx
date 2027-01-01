@@ -1,7 +1,9 @@
-import { redirect } from "next/navigation"
-
-import { START_PAGE } from "@/lib/start-page"
+import { AuthGuard, StartPageRedirect } from "@/features/auth"
 
 export default function Home() {
-  redirect(START_PAGE)
+  return (
+    <AuthGuard>
+      <StartPageRedirect />
+    </AuthGuard>
+  )
 }

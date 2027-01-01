@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { authApi } from "@/lib/auth-api"
 import { handleError } from "@/lib/handle-error"
 import { meQuery } from "@/lib/me-query"
-import { START_PAGE } from "@/lib/start-page"
+import { START_PATH } from "@/lib/start-page"
 
 import image from "../../../../public/images/login-image.webp"
 
@@ -46,7 +46,7 @@ export default function LoginPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
 
-      router.replace(START_PAGE)
+      router.replace(START_PATH)
     },
     onError: (error) => {
       toast.error(handleError(error))
