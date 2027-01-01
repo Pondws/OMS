@@ -9,6 +9,7 @@ import { DataTable } from "@/components/shared/data-table"
 import { DatePicker } from "@/components/shared/date-picker"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
+import { withValidDayRange } from "@/lib/day"
 import type { PaginationType } from "@/types/pagination-type"
 
 import { DeleteCategoryDialog } from "./delete-category-dialog"
@@ -36,6 +37,7 @@ export function ProductCategoryTable() {
     query: productCategoryQueries.list,
     sortKeys: PRODUCT_CATEGORY_SORTS,
     keepPrevious: true,
+    normalize: withValidDayRange,
   })
 
   const remove = useDeleteProductCategory()

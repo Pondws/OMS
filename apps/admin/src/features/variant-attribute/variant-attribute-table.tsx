@@ -9,6 +9,7 @@ import { DataTable } from "@/components/shared/data-table"
 import { DeleteDialog } from "@/components/shared/delete-dialog"
 import { useListQuery } from "@/hooks/use-list-query"
 import { useRowActions } from "@/hooks/use-row-actions"
+import { withValidDayRange } from "@/lib/day"
 
 import { variantAttributeColumns } from "./variant-attribute.columns"
 import { VARIANT_ATTRIBUTE, VARIANT_ATTRIBUTE_SORTS } from "./variant-attribute.const"
@@ -27,6 +28,7 @@ export function VariantAttributeTable() {
     query: variantAttributeQueries.list,
     sortKeys: VARIANT_ATTRIBUTE_SORTS,
     keepPrevious: true,
+    normalize: withValidDayRange,
   })
 
   const { actions, dialogProps, containerRef } = useRowActions({

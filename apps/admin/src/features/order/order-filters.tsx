@@ -58,7 +58,6 @@ export function OrderFilters({ values, onChange, isFiltered, onClear }: Props) {
         <div role="group" aria-label="ช่วงวันรับ" className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground-strong">วันรับ</span>
           <DatePicker
-            valueType="day"
             startDate={values.startDate}
             endDate={values.endDate}
             onDateRangeChange={onChange}

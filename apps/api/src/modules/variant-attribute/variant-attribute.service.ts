@@ -7,6 +7,7 @@ import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPaginationMeta } from "../../utils/pagination"
 import { findPage } from "../../utils/sorting"
+import { nextDay } from "../../utils/thai-day"
 import {
   CreateVariantAttribute,
   GetVariantAttribute,
@@ -194,7 +195,7 @@ export const variantAttributeService = {
         ? {
             [dateType]: {
               gte: startDate,
-              lte: endDate,
+              lt: nextDay(endDate),
             },
           }
         : {}),

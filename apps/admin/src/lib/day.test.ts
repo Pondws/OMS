@@ -8,6 +8,7 @@ import {
   toThaiDateTime,
   toThaiDay,
   validDayRange,
+  withValidDayRange,
 } from "./day"
 
 describe("วันที่แบบ YYYY-MM-DD", () => {
@@ -63,5 +64,15 @@ describe("วันและเวลาไทย", () => {
     const value = toThaiDateTime("2026-03-11", "00:30")
     expect(value).toBe("2026-03-11T00:30:00+07:00")
     expect(formatThaiDateTime(value)).toBe("11/03/2026 00:30")
+  })
+})
+
+it("ลิงก์เก่าที่ช่วงวันมีเวลาติดมา ไม่กรองตามวันที่ แต่ค่าอื่นยังอยู่", () => {
+  const values = { page: 2, dateType: "updatedAt", startDate: "2026-12-01", endDate: "2026-12-02" }
+  expect(withValidDayRange(values)).toEqual(values)
+  expect(withValidDayRange({ ...values, endDate: "2026-12-02T16:59:59.999Z" })).toEqual({
+    ...values,
+    startDate: "",
+    endDate: "",
   })
 })

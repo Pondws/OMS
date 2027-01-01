@@ -8,6 +8,7 @@ import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortedPageIds } from "../../utils/sorting"
+import { nextDay } from "../../utils/thai-day"
 import {
   CreateProductCategory,
   DeleteProductCategory,
@@ -146,7 +147,7 @@ export const productCategoryService = {
         ? {
             [dateType]: {
               gte: startDate,
-              lte: endDate,
+              lt: nextDay(endDate),
             },
           }
         : {}),

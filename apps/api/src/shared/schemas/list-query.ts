@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { thaiDaySchema } from "./thai-day"
+
 const MAX_PAGE = 1_000_000
 
 export const listQuerySchema = z.object({
@@ -8,8 +10,8 @@ export const listQuerySchema = z.object({
 
   dateType: z.enum(["createdAt", "updatedAt"]).default("createdAt"),
 
-  startDate: z.coerce.date().optional(),
-  endDate: z.coerce.date().optional(),
+  startDate: thaiDaySchema.optional(),
+  endDate: thaiDaySchema.optional(),
 })
 
 export const checkDateRange = (
