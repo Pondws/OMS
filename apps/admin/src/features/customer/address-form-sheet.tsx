@@ -10,6 +10,7 @@ import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-me"
+import { useSendOnce } from "@/hooks/use-send-once"
 import { cleanDigits, cleanPhone } from "@/lib/clean-input"
 import { handleError } from "@/lib/handle-error"
 
@@ -47,9 +48,10 @@ function AddressForm({ customer, address, save, onDone }: FormProps) {
 
   useSheetGuard({ isDirty, isBusy: save.isPending })
 
+  const send = useSendOnce(save.mutate)
   const onSubmit = handleSubmit((values) => {
-    if (!canEdit || save.isPending) return
-    save.mutate(
+    if (!canEdit) return
+    send(
       { values, addressId: address?.id },
       {
         onSuccess: (saved) => {

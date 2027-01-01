@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useCan } from "@/hooks/use-me"
+import { useSendOnce } from "@/hooks/use-send-once"
 import {
   getFieldError,
   handleError,
@@ -340,6 +341,8 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   const { data, isFetching, refetch } = useQuery(variantAttributeQueries.detail(id))
   const { mutate, isPending, error: saveError, reset: clearSaveError } = useSaveVariantAttribute(id)
 
+  const send = useSendOnce(mutate)
+
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !isEdit || !!data
   const hasConflict = isEdit && isReloadableConflict(saveError)
@@ -372,7 +375,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
 
   const onSubmit = (values: VariantAttributeFormValues) => {
     if (!canEdit) return
-    mutate(toPayload(values), {
+    send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
         backToList()

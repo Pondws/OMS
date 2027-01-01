@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useCan } from "@/hooks/use-me"
+import { useSendOnce } from "@/hooks/use-send-once"
 import { cleanPhone } from "@/lib/clean-input"
 import { getFieldError, handleError } from "@/lib/handle-error"
 
@@ -85,9 +86,10 @@ function CustomerForm({ customer, initial, save, onDone }: FormProps) {
     onError: (error) => toast.error(handleError(error)),
   })
 
+  const send = useSendOnce(save.mutate)
   const onSubmit = handleSubmit((values) => {
-    if (!canEdit || save.isPending) return
-    save.mutate(
+    if (!canEdit) return
+    send(
       { values, customer: loaded },
       {
         onSuccess: (saved) => {
