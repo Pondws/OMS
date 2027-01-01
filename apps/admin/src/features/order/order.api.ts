@@ -3,7 +3,6 @@ import { toQueryParams } from "@/lib/list-sort"
 import { postImages } from "@/lib/upload-image-api"
 
 import { orderResponse as response } from "./order.response"
-import type { OrderNoteValues } from "./order.schema"
 import type { OrderType } from "./order.types"
 
 const PREFIX_ORDER = "/orders"
@@ -43,7 +42,7 @@ export const orderApi = {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/status`, body)
     return response.changed.parse(res.data).data
   },
-  addNote: async (id: string, body: OrderNoteValues) => {
+  addNote: async (id: string, body: OrderType.NoteBody) => {
     const res = await apiClient.post(`${PREFIX_ORDER}/${id}/notes`, body)
     return response.activity.parse(res.data).data
   },

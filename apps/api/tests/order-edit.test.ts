@@ -163,8 +163,13 @@ const editsOf = async (orderId: string) =>
     where: { orderId, type: "EDITED" },
     orderBy: { createdAt: "asc" },
   })
-const sendNote = async (id: string) =>
-  (await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "สมใจแพ้ถั่ว" })) as Answer
+/** ส่งจากหน้าที่เพิ่งโหลด ระบุ `shownCustomerId` เมื่อหน้ายังแสดงลูกค้าเดิม */
+const sendNote = async (id: string, shownCustomerId?: string | null) => {
+  const order = await prisma.order.findUniqueOrThrow({ where: { id } })
+  const customerId = shownCustomerId === undefined ? order.customerId : shownCustomerId
+  const body = { note: "สมใจแพ้ถั่ว", customerId }
+  return (await staff.agent.post(`${PATH}/${id}/notes`).send(body)) as Answer
+}
 const notesOf = async (orderId: string) => {
   const notes = await prisma.orderActivity.findMany({ where: { orderId, type: "NOTE" } })
   return notes.map(({ note }) => note)
@@ -577,6 +582,27 @@ describe("เปลี่ยนลูกค้า", () => {
     expect(await snapshot(id)).toEqual(before)
   })
 
+  it("บันทึกจากหน้าที่ยังแสดงลูกค้าเดิมตอบ 409 และไม่ไปอยู่กับลูกค้าใหม่", async () => {
+    const [from, to] = [await createCustomer(), await createNext()]
+    const id = await create({ customerId: from.id })
+    await editOk(id, { customerId: to.id })
+
+    for (const shownCustomerId of [from.id, null]) {
+      const res = await sendNote(id, shownCustomerId)
+      expect(res.status).toBe(409)
+      expect(res.body.message).toContain("ลูกค้าของออเดอร์นี้เพิ่งถูกเปลี่ยน")
+    }
+    expect(await notesOf(id)).toEqual([])
+    expect((await sendNote(id, to.id)).status).toBe(201)
+  })
+
+  it("บันทึกจากหน้าที่แสดงลูกค้า แต่ออเดอร์กลายเป็นลูกค้าหน้าร้านแล้ว ตอบ 409", async () => {
+    const from = await createCustomer()
+    const id = await create()
+    expect((await sendNote(id, from.id)).status).toBe(409)
+    expect(await notesOf(id)).toEqual([])
+  })
+
   it("ลูกค้าที่ถูกลบหรือไม่มีอยู่ ตอบ 404", async () => {
     const id = await create()
     const erased = await createCustomer({ phone: null, deletedAt: new Date() })
@@ -621,7 +647,7 @@ describe("เวอร์ชันและการส่งซ้ำ", () => {
       .post("/api/v1/payments")
       .send({ requestId: randomUUID(), orderId: id, method: "CASH", amount: "500" })
       .expect(201)
-    await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ก" }).expect(201)
+    expect((await sendNote(id)).status).toBe(201)
     expect((await put(id, body)).status).toBe(200)
 
     const stale = { ...(await formBody(id)), channel: "OTHER" }
@@ -813,8 +839,8 @@ describe("คำขอพร้อมกัน", () => {
         // สลับลูกค้ากันพร้อมกัน
         put(first, { ...one, customerId: b.id, items: [...raised(one), ...lines] }),
         put(second, { ...two, customerId: a.id, items: raised(two).reverse() }),
-        send("post", `/orders/${first}/notes`, { note: "ก" }),
-        send("post", `/orders/${second}/notes`, { note: "ก" }),
+        send("post", `/orders/${first}/notes`, { note: "ก", customerId: a.id }),
+        send("post", `/orders/${second}/notes`, { note: "ก", customerId: b.id }),
         send("post", "/payments", {
           requestId: randomUUID(),
           orderId: second,

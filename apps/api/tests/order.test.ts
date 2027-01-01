@@ -767,8 +767,8 @@ describe("GET /orders/:id", () => {
 })
 
 describe("POST /orders/:id/notes", () => {
-  const addNote = (id: string, body: Body = { note: "ลูกค้าโทรมา" }) =>
-    staff.agent.post(`${PATH}/${id}/notes`).send(body)
+  const addNote = (id: string, body: Body = {}) =>
+    staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ลูกค้าโทรมา", customerId: null, ...body })
   const notesOf = async (id: string) =>
     (await detail(id)).activities.map(({ note }: { note: string | null }) => note)
 
@@ -795,14 +795,18 @@ describe("POST /orders/:id/notes", () => {
     )
   })
 
-  it.each([{}, { note: " \n " }, { note: "ก".repeat(1001) }, { note: "ก", type: "EDITED" }])(
-    "ข้อความใช้ไม่ได้ตอบ 400 (%#)",
-    async (body) => {
-      const { id } = await seedOrder()
-      await addNote(id, body).expect(400)
-      expect(await prisma.orderActivity.count()).toBe(0)
-    },
-  )
+  it.each([
+    { note: undefined },
+    { note: " \n " },
+    { note: "ก".repeat(1001) },
+    { type: "EDITED" },
+    { customerId: undefined },
+    { customerId: "ไม่ใช่ uuid" },
+  ])("คำขอใช้ไม่ได้ตอบ 400 (%#)", async (body) => {
+    const { id } = await seedOrder()
+    await addNote(id, body).expect(400)
+    expect(await prisma.orderActivity.count()).toBe(0)
+  })
 
   it("ไม่พบออเดอร์ตอบ 404", async () => {
     const res = await addNote(randomUUID()).expect(404)
@@ -820,7 +824,7 @@ describe("POST /orders/:id/notes", () => {
     const customer = await createCustomer({ phone: null, deletedAt: new Date() })
     const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await addNote(id).expect(409)
+      const res = await addNote(id, { customerId: customer.id }).expect(409)
       expect(res.body.message).toBe("ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึงเพิ่มบันทึกไม่ได้")
     }
     expect(await prisma.orderActivity.count()).toBe(0)
@@ -844,7 +848,7 @@ describe("POST /orders/:id/notes", () => {
         where: { id: customer.id },
         data: { phone: null, deletedAt: new Date() },
       })
-      sent = Promise.resolve(addNote(id))
+      sent = Promise.resolve(addNote(id, { customerId: customer.id }))
       await waitUntilBlocked()
     })
 
@@ -860,7 +864,7 @@ describe("POST /orders/:id/notes", () => {
 
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customer.id}::uuid FOR UPDATE`
-      const note = Promise.resolve(addNote(id))
+      const note = Promise.resolve(addNote(id, { customerId: customer.id }))
       await waitUntilBlocked(1)
       const erase = Promise.resolve(
         manager.agent.delete(`/api/v1/customers/${customer.id}`).send({ shownOrderIds: [id] }),
