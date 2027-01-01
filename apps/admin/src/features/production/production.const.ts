@@ -11,6 +11,8 @@ export const PRODUCTION = defineModule(MODULE_PAGES.production.name, {
 
 export const getTicketPath = (id: string) => `${PRODUCTION.path.list}/${id}`
 
+export const getTicketPrintPath = (id: string) => `${getTicketPath(id)}/print`
+
 export const VIEW_TEXT: Record<ProductionType.View, string> = {
   today: "วันนี้",
   week: "7 วัน",

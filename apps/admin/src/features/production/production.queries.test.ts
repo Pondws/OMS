@@ -14,6 +14,7 @@ import {
   getTicketRefetchInterval,
   PRODUCTION_REFETCH_MS,
   productionQueries,
+  ticketPrintQuery,
 } from "./production.queries"
 import type { ProductionType } from "./production.types"
 
@@ -40,6 +41,16 @@ it("รายการและใบงานโหลดใหม่เอง�
   // เปิดครั้งแรกไม่สำเร็จ ต้องลองต่อเอง
   expect(getTicketRefetchInterval(undefined)).toBe(30_000)
   expect(getTicketRefetchInterval(null)).toBe(false)
+})
+
+it("หน้าพิมพ์โหลดใหม่ทุกครั้งที่เปิด แต่ไม่โหลดเองระหว่างที่กำลังพิมพ์", () => {
+  expect(ticketPrintQuery("a")).toMatchObject({
+    queryKey: productionQueries.detail("a").queryKey,
+    refetchOnMount: "always",
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
 })
 
 describe("ใบงานเดียว", () => {
