@@ -92,15 +92,24 @@ export const getStockLines = async (
 
 type Move = "CUT" | "RETURN" | "DAMAGED"
 
-/** `lines` ต้องได้มาจาก `getStockLines` ที่ล็อกแล้วใน transaction เดียวกัน */
+/**
+ * `lines` ต้องได้มาจาก `getStockLines` ที่ล็อกแล้วใน transaction เดียวกัน
+ * `movedAt` คือ `updatedAt` ใหม่ของออเดอร์ การตรวจคำขอซ้ำเทียบเวลานี้กับเวอร์ชันที่หน้าเว็บเห็น
+ */
 export const moveStock = async (
   tx: Tx,
   actor: Actor,
   order: { id: string; number: number },
   lines: StockLine[],
   move: Move,
+  movedAt: Date,
 ) => {
-  const base = { note: `ออเดอร์ #${order.number}`, userId: actor.id, orderId: order.id }
+  const base = {
+    note: `ออเดอร์ #${order.number}`,
+    userId: actor.id,
+    orderId: order.id,
+    createdAt: movedAt,
+  }
   for (const { skuId, quantity, stock, isDeleted } of lines) {
     if (isDeleted) continue
     if (move === "CUT") {
@@ -120,6 +129,8 @@ export const moveStock = async (
         skuId,
         reason: "DAMAGED",
         delta: -quantity,
+        // ประวัติเรียงตามเวลา ถ้าเท่ากับรายการคืน สองรายการนี้อาจสลับกัน
+        createdAt: new Date(movedAt.getTime() + 1),
       })
     }
   }

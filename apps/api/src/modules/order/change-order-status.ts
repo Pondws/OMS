@@ -125,9 +125,9 @@ export const changeOrderStatus = (actor: Actor, id: string, body: ChangeOrderSta
         select: { id: true },
       })
       if (transition.stock === "CUT") {
-        await moveStock(tx, actor, order, stockLines, "CUT")
+        await moveStock(tx, actor, order, stockLines, "CUT", updatedAt)
       } else if (transition.stock) {
-        await moveStock(tx, actor, order, stockLines, body.stock ?? "RETURN")
+        await moveStock(tx, actor, order, stockLines, body.stock ?? "RETURN", updatedAt)
       }
       return saved
     },

@@ -541,6 +541,41 @@ describe("ข้อมูลที่หน้าเว็บเห็นเก�
   })
 })
 
+it("เวอร์ชันของออเดอร์นำหน้านาฬิกาเครื่องนี้ ส่งยกเลิกซ้ำด้วยตัวเลือกสต็อกอีกแบบยังได้ 409", async () => {
+  const sku = await createSku(5)
+  const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
+  await ok(id, "READY")
+  // เครื่องที่นาฬิกาเร็วกว่าเป็นคนแก้ออเดอร์ครั้งล่าสุด
+  const ahead = new Date(Date.now() + 60_000)
+  await prisma.order.update({ where: { id }, data: { updatedAt: ahead } })
+  const body = { ...(await versionOf(id)), to: "CANCELLED", reason: "เค้กล้ม", stock: "DAMAGED" }
+  expect((await post(id, body)).status).toBe(200)
+
+  expect((await post(id, { ...body, stock: "RETURN" })).status).toBe(409)
+  expect((await post(id, body)).status).toBe(200)
+  // ประวัติเรียงตามเวลา การคืนจึงต้องมาก่อนของเสียเสมอ
+  expect(await movementsOf(id)).toEqual([
+    ["SALE", -2],
+    ["RETURN", 2],
+    ["DAMAGED", -2],
+  ])
+  await expectHistoryMatches(sku.id, 5)
+})
+
+it("รายการสต็อกใช้เวลาเดียวกับเวอร์ชันของออเดอร์", async () => {
+  const sku = await createSku(5)
+  const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
+  const timeOf = async (reason: "SALE" | "RETURN") =>
+    (await prisma.stockMovement.findFirstOrThrow({ where: { orderId: id, reason } })).createdAt
+  const versionTime = async () =>
+    (await prisma.order.findUniqueOrThrow({ where: { id } })).updatedAt
+
+  await ok(id, "READY")
+  expect(await timeOf("SALE")).toEqual(await versionTime())
+  await ok(id, "IN_PRODUCTION", { reason: "ก" })
+  expect(await timeOf("RETURN")).toEqual(await versionTime())
+})
+
 it("เลือกของเสียแต่ SKU ถูกลบก่อนส่ง จึงไม่มีของให้ย้าย ส่งซ้ำยังได้คำตอบว่าสำเร็จ", async () => {
   const sku = await createSku(5)
   const { id } = await seedOrder([{ sku, quantity: 2 }], { status: "CONFIRMED" })
