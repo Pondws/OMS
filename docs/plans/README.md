@@ -12,6 +12,7 @@
 | 6 | งานผลิตและใบงานครัว | [production.md](./production.md) เขียนโค้ดครบทุก PR แล้ว ยังไม่ปิดเฟส |
 | 7 | ตารางนัดและเลื่อนนัด | [schedule.md](./schedule.md) เขียนโค้ดครบ PR 1–2 แล้ว ยังไม่ปิดเฟส |
 | 8 | แดชบอร์ด | [dashboard.md](./dashboard.md) กำลังทำ |
+| 9 | รายงาน | [reports.md](./reports.md) รออนุมัติแผน |
 
 เรื่องที่รอร้านตอบหรือรอตัดสินใจ พร้อมคำแนะนำ: [questions.md](./questions.md)
 
