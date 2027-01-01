@@ -66,6 +66,7 @@ describe("getPageAccess", () => {
     ["/production/abc", "production", "view"],
     ["/payments", "payment", "view"],
     ["/reports/sales", "report", "view"],
+    ["/reports/payments", "report", "view"],
     ["/customers", "customer", "view"],
     ["/customers/abc", "customer", "view"],
   ])("%s ต้องมีสิทธิ์ %s ระดับ %s", (pathname, feature, level) => {

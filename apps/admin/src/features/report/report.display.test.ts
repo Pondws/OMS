@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  formatNet,
   getAxisTicks,
   getChangeText,
   getComparisonText,
@@ -15,7 +16,7 @@ describe("getChangeText", () => {
     ["ลด", { difference: "-50.50", percent: -33.3 }, "ลดลง ฿50.50 (33.3%)"],
     ["เท่าเดิม", { difference: "0.00", percent: 0 }, "เท่ากับช่วงก่อน"],
     ["เป็น 0 ทั้งคู่", { difference: "0.00", percent: null }, "เท่ากับช่วงก่อน"],
-    ["ช่วงก่อนเป็น 0", { difference: "80.00", percent: null }, "เพิ่มขึ้น ฿80 จากช่วงก่อนที่เป็น 0"],
+    ["ช่วงก่อนเป็น 0 หรือติดลบ", { difference: "80.00", percent: null }, "เพิ่มขึ้น ฿80 จากช่วงก่อน"],
     ["ไม่มีให้เทียบ", null, "เทียบกับช่วงก่อนไม่ได้"],
   ])("%s", (_name, change, expected) => {
     expect(getChangeText(change, "baht")).toBe(expected)
@@ -57,6 +58,11 @@ it("ช่วงที่เลือกเลยวันนี้ไป บอ
       until: "2026-12-02T05:30:00.000Z",
     }),
   ).toBe("เทียบกับ 01/12/2026 - 02/12/2026 ถึง 12:30 น. ของวันสุดท้าย เพราะวันนี้ยังไม่จบ")
+})
+
+it("ยอดติดลบใส่เครื่องหมายหน้า ฿ เหมือนยอดคืนในหน้ารายการเงิน", () => {
+  expect(formatNet("-20.50")).toBe("−฿20.50")
+  expect(formatNet("20.50")).toBe("฿20.50")
 })
 
 describe("กราฟ", () => {

@@ -9,6 +9,15 @@ type Props<TView extends string> = {
   isLarge?: boolean
 }
 
+/** ใช้กับลิงก์ที่หน้าตาเป็นแท็บด้วย */
+export const getViewTabClass = (isSelected: boolean) =>
+  cn(
+    "-mb-px flex cursor-pointer items-center gap-2 rounded-t-sm border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    isSelected
+      ? "border-selected-border bg-selected text-link hover:bg-selected"
+      : "text-muted-foreground-strong",
+  )
+
 export function ViewTabs<TView extends string>({ views, value, onChange, isLarge }: Props<TView>) {
   return (
     <div role="group" aria-label="มุมมอง" className="flex flex-wrap gap-1 border-b">
@@ -20,13 +29,7 @@ export function ViewTabs<TView extends string>({ views, value, onChange, isLarge
             type="button"
             aria-pressed={isSelected}
             onClick={() => onChange(view.value)}
-            className={cn(
-              "-mb-px flex cursor-pointer items-center gap-2 rounded-t-sm border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-              isLarge && "min-h-12 px-4",
-              isSelected
-                ? "border-selected-border bg-selected text-link hover:bg-selected"
-                : "text-muted-foreground-strong",
-            )}
+            className={cn(getViewTabClass(isSelected), isLarge && "min-h-12 px-4")}
           >
             {view.label}
             {view.count !== undefined && (

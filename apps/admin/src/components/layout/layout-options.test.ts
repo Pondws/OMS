@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { findActiveUrl } from "@/lib/find-active-url"
 import type { Permissions } from "@/lib/permissions"
 
-import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
+import { getActiveMenuUrl, getVisibleMenus, SIDEBAR_MENUS } from "./layout-options"
 
 describe("เมนูหลัก", () => {
   it("คงเมนูย่อยแบบเดิม และมีเฉพาะหน้าที่เปิดได้จริง", () => {
@@ -13,7 +12,7 @@ describe("เมนูหลัก", () => {
       ["ลูกค้า", ["ลูกค้า"]],
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
-      ["รายงาน", ["รายงานยอดขาย"]],
+      ["รายงาน", ["รายงาน"]],
       ["พนักงาน", ["พนักงาน"]],
     ])
   })
@@ -34,9 +33,10 @@ describe("เมนูหลัก", () => {
     ["/payments", "/payments"],
     ["/customers/abc", "/customers"],
     ["/reports/sales", "/reports/sales"],
+    ["/reports/payments", "/reports/sales"],
     ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
-    expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
+    expect(getActiveMenuUrl(pathname)).toBe(expected)
   })
 })
 

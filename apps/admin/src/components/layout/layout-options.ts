@@ -20,6 +20,7 @@ import {
   Warehouse,
 } from "lucide-react"
 
+import { findActiveUrl } from "@/lib/find-active-url"
 import { MODULE_PAGES } from "@/lib/module-pages"
 import { hasPermission, type Feature, type Permissions } from "@/lib/permissions"
 
@@ -77,7 +78,7 @@ export const SIDEBAR_MENUS = [
     id: "report-group",
     title: "รายงาน",
     icon: ChartColumn,
-    items: [{ ...toItem(MODULE_PAGES.salesReport), icon: ChartColumn }],
+    items: [{ ...toItem(MODULE_PAGES.salesReport), title: "รายงาน", icon: ChartColumn }],
   },
   {
     id: "staff-group",
@@ -95,4 +96,14 @@ export const getVisibleMenus = (permissions: Permissions | undefined) =>
     items: menu.items.filter((item) => hasPermission(permissions, item.feature, "view")),
   })).filter((menu) => menu.items.length > 0)
 
-export const MENU_URLS = SIDEBAR_MENUS.flatMap((menu) => menu.items).map((item) => item.url)
+const MENU_URLS = SIDEBAR_MENUS.flatMap((menu) => menu.items).map((item) => item.url)
+
+/** หน้าที่เปิดจากแท็บในหน้าอื่น ไม่มีเมนูของตัวเอง */
+const TAB_PAGES: Record<string, string> = {
+  [MODULE_PAGES.paymentReport.path]: MODULE_PAGES.salesReport.path,
+}
+
+export const getActiveMenuUrl = (pathname: string) => {
+  const url = findActiveUrl([...MENU_URLS, ...Object.keys(TAB_PAGES)], pathname)
+  return url && (TAB_PAGES[url] ?? url)
+}

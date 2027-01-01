@@ -36,6 +36,27 @@ export const salesReport: ReportType.Sales = {
   ],
 }
 
+export const paymentReport: ReportType.Payments = {
+  range: { startDate: "2026-12-04", endDate: "2026-12-05" },
+  previousRange: { startDate: "2026-12-02", endDate: "2026-12-03", until: null },
+  current: { received: "1000.50", refunded: "1200.75", net: "-200.25" },
+  previous: { received: "800.50", refunded: "0.00", net: "800.50" },
+  changes: {
+    received: { difference: "200.00", percent: 25 },
+    refunded: { difference: "1200.75", percent: null },
+    net: { difference: "-1000.75", percent: -125 },
+  },
+  methods: [
+    { method: "CASH", received: "1000.50", refunded: "0.00", net: "1000.50" },
+    { method: "TRANSFER", received: "0.00", refunded: "1200.75", net: "-1200.75" },
+  ],
+  pending: { count: 2, amount: "350.00" },
+  days: [
+    { day: "2026-12-04", received: "0.00", refunded: "0.00", net: "0.00" },
+    { day: "2026-12-05", received: "1000.50", refunded: "1200.75", net: "-200.25" },
+  ],
+}
+
 export const emptySalesReport: ReportType.Sales = {
   ...salesReport,
   current: {
