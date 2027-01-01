@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { Prisma } from "../../../generated/prisma/client"
-import { AppError } from "../../errors/app-error"
+import { AppError, staleError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
@@ -179,7 +179,7 @@ export const productService = {
       await lockReferences(tx, body)
       const current = await lockProduct(tx, id)
       if (current.updatedAt.getTime() !== body.updatedAt.getTime()) {
-        throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+        throw staleError("มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
       }
       const productId = current.id
       const currentSkus = await lockSkus(tx, productId)

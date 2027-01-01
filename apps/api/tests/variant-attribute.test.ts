@@ -209,7 +209,7 @@ describe("PUT /variant-attributes/:id", () => {
         ],
       }).expect(409)
 
-      expect(res.body.message).toBe(message)
+      expect(res.body).toEqual({ message, code: "STALE" })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
   })
@@ -245,7 +245,7 @@ describe("PUT /variant-attributes/:id", () => {
 
     const res = await put(attribute, { name: "คนที่สอง" }).expect(409)
 
-    expect(res.body.message).toBe(STALE_MESSAGE)
+    expect(res.body).toEqual({ message: STALE_MESSAGE, code: "STALE" })
     expect((await detailOf(attribute.id)).name).toBe("คนแรก")
   })
 
@@ -323,7 +323,7 @@ describe("PUT /variant-attributes/:id", () => {
     await createAttribute(["แดง"], "Color", "COLOR")
 
     const res = await put(attribute, { name: "color" }).expect(409)
-    expect(res.body.message).toBe("ชื่อนี้ถูกใช้แล้ว")
+    expect(res.body).toEqual({ message: "ชื่อนี้ถูกใช้แล้ว" })
     await put({ ...attribute, id: randomUUID() }).expect(404)
   })
 
@@ -455,7 +455,10 @@ describe("รหัสของคุณลักษณะและตัวเ�
 
       const res = await put(attribute, { name: "ชื่อใหม่", code: "OTHER" }).expect(409)
 
-      expect(res.body.message).toBe('เปลี่ยนรหัสของ "ขนาด" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(res.body).toEqual({
+        message: 'เปลี่ยนรหัสของ "ขนาด" ไม่ได้ เพราะมีสินค้าใช้อยู่',
+        code: "STALE",
+      })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
 
@@ -467,7 +470,10 @@ describe("รหัสของคุณลักษณะและตัวเ�
         options: attribute.options.map((o) => ({ ...keep(o), code: `${o.code}X` })),
       }).expect(409)
 
-      expect(res.body.message).toBe('เปลี่ยนรหัสของตัวเลือก "S", "M" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(res.body).toEqual({
+        message: 'เปลี่ยนรหัสของตัวเลือก "S", "M" ไม่ได้ เพราะมีสินค้าใช้อยู่',
+        code: "STALE",
+      })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
 

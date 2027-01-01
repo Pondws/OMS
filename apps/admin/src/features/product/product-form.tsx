@@ -28,7 +28,7 @@ import { PRODUCT_CATEGORY, productCategoryApi } from "@/features/product-categor
 import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
 import { useCan } from "@/hooks/use-me"
-import { handleError, isConflictError } from "@/lib/handle-error"
+import { handleError, isReloadableConflict } from "@/lib/handle-error"
 import { MAX_SLUG_LENGTH } from "@/lib/slug"
 import { slugFromName } from "@/lib/slug-from-name"
 import { cn } from "@/lib/utils"
@@ -95,7 +95,7 @@ export function ProductForm({ id }: { id?: string }) {
   const isLocked = !canEdit || isPending
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !isEdit || !!data
-  const hasConflict = isEdit && isConflictError(saveError)
+  const hasConflict = isEdit && isReloadableConflict(saveError)
   const conflictRef = useRef<HTMLDivElement>(null)
 
   // เทียบกับชุดที่ฟอร์มโหลดไป ไม่ใช่ data ซึ่งอาจถูกโหลดใหม่ระหว่างที่กำลังแก้
@@ -171,7 +171,7 @@ export function ProductForm({ id }: { id?: string }) {
         backToList()
       },
       onError: (error) => {
-        if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
+        if (!isEdit || !isReloadableConflict(error)) toast.error(handleError(error))
       },
     })
   }

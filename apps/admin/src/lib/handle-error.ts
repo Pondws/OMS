@@ -17,6 +17,12 @@ const getAuthErrorMessage = (error: unknown) => {
 export const isConflictError = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 409
 
+/** 409 ที่โหลดข้อมูลล่าสุดแล้วแก้ต่อได้ ต่างจากค่าซ้ำซึ่งโหลดใหม่ไม่ช่วยอะไร */
+export const isReloadableConflict = (error: unknown) =>
+  axios.isAxiosError<{ code?: string }>(error) &&
+  isConflictError(error) &&
+  error.response?.data?.code === "STALE"
+
 /** ใช้กับหน้าที่ id มาจาก URL ซึ่งแก้เองได้ ถ้าไม่ใช่ uuid API จะตอบ 400 */
 export const isNotFoundError = (error: unknown) =>
   axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)

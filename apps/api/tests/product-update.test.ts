@@ -149,12 +149,13 @@ const movementsOf = (skuId: string) =>
   })
 
 const expectRejected = async (
-  request: PromiseLike<{ status: number; body: { message: string } }>,
+  request: PromiseLike<{ status: number; body: { message: string; code?: string } }>,
   status: number,
   message: string,
+  code?: string,
 ) => {
   const res = await request
-  expect([res.status, res.body.message]).toEqual([status, message])
+  expect([res.status, res.body.message, res.body.code]).toEqual([status, message, code])
 }
 
 describe("GET /products/:id", () => {
@@ -526,7 +527,7 @@ describe("PUT /products/:id", () => {
     expect(Date.parse(imageOnly.updatedAt)).toBeGreaterThan(Date.parse(skuOnly.updatedAt))
 
     const before = await snapshot()
-    await expectRejected(put(skuOnly, { name: "ทับ" }), 409, STALE_MESSAGE)
+    await expectRejected(put(skuOnly, { name: "ทับ" }), 409, STALE_MESSAGE, "STALE")
     expect(await snapshot()).toEqual(before)
   })
 

@@ -27,7 +27,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useCan } from "@/hooks/use-me"
-import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
+import {
+  getFieldError,
+  handleError,
+  isConflictError,
+  isReloadableConflict,
+} from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
 import { STATUS } from "@/lib/options"
 
@@ -337,8 +342,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
 
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !isEdit || !!data
-  // รหัสซ้ำแสดงที่ช่องรหัส โหลดข้อมูลล่าสุดไม่ช่วยอะไร
-  const hasConflict = isEdit && isConflictError(saveError) && !getFieldError(saveError, "code")
+  const hasConflict = isEdit && isReloadableConflict(saveError)
   const codeLock = getCodeLock(data, useWatch({ control, name: "code" }))
 
   useEffect(() => {
@@ -379,7 +383,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
           setError("code", { message: codeError }, { shouldFocus: true })
           return
         }
-        if (!isEdit || !isConflictError(error)) toast.error(handleError(error))
+        if (!isEdit || !isReloadableConflict(error)) toast.error(handleError(error))
       },
     })
   }

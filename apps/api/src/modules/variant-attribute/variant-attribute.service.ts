@@ -1,5 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client"
-import { AppError } from "../../errors/app-error"
+import { AppError, staleError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
@@ -89,7 +89,7 @@ const assertCodesUnlocked = (
   { code, options }: Pick<UpdateVariantAttribute, "code" | "options">,
 ) => {
   if (isAttributeInUse(current) && isCodeChanged(current, code)) {
-    throw new AppError(409, `เปลี่ยนรหัสของ "${current.name}" ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`เปลี่ยนรหัสของ "${current.name}" ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
 
   const newCodes = new Map(options.map((option) => [option.id, option.code]))
@@ -99,7 +99,7 @@ const assertCodesUnlocked = (
   })
   if (locked.length) {
     const names = locked.map(({ name }) => `"${name}"`).join(", ")
-    throw new AppError(409, `เปลี่ยนรหัสของตัวเลือก ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`เปลี่ยนรหัสของตัวเลือก ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
 }
 
@@ -121,7 +121,7 @@ const saveOptions = async (
   const blocked = removed.filter(isInUse)
   if (blocked.length) {
     const names = blocked.map(({ name }) => `"${name}"`).join(", ")
-    throw new AppError(409, `ลบ ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
+    throw staleError(`ลบ ${names} ไม่ได้ เพราะมีสินค้าใช้อยู่`)
   }
   await tx.variantOption.deleteMany({ where: { id: { in: removed.map(({ id }) => id) } } })
 
@@ -259,7 +259,7 @@ export const variantAttributeService = {
     const result = await prisma.$transaction(async (tx) => {
       const current = await lockForUpdate(tx, id)
       if (current.updatedAt.getTime() !== updatedAt.getTime()) {
-        throw new AppError(409, "มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+        throw staleError("มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
       }
       assertCodesUnlocked(current, payload)
       await assertNameAvailable(name, id, tx)
