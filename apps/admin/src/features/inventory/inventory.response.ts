@@ -12,6 +12,8 @@ const item = z.object({
   id: z.string(),
   sku: z.string(),
   stock: z.number(),
+  /** จำนวนในออเดอร์ที่ยังไม่ได้ตัดสต็อก มากกว่าสต็อกได้ */
+  reserved: z.number(),
   stockStatus,
   /** สถานะขาย เป็น ACTIVE เมื่อทั้งสินค้าและ SKU เปิดขาย */
   status: z.enum(["ACTIVE", "INACTIVE"]),

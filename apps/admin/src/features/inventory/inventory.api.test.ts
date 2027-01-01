@@ -8,6 +8,7 @@ const item = {
   id: "k",
   sku: "CHOC-1",
   stock: 3,
+  reserved: 5,
   stockStatus: "LOW_STOCK",
   status: "ACTIVE",
   product: { id: "p", name: "เค้ก", coverUrl: null },
@@ -37,6 +38,7 @@ describe("getAll", () => {
 
   it.each([
     ["ไม่มีสต็อก", { data: [{ ...item, stock: undefined }], meta }],
+    ["ไม่มียอดจอง", { data: [{ ...item, reserved: undefined }], meta }],
     ["ไม่มี meta", { data: [item] }],
     ["ไม่ใช่ JSON ของ API", "<html></html>"],
   ])("รูปแบบผิด (%s) เป็น error", async (_label, body) => {

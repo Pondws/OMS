@@ -5,6 +5,7 @@ import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { Thumbnail } from "@/components/shared/thumbnail"
 
+import { AvailableStock } from "./available-stock"
 import { InventoryType } from "./inventory.types"
 import { StockStatusBadge } from "./stock-status-badge"
 
@@ -33,6 +34,18 @@ export const inventoryColumns: ColumnDef<DataTableFeatures, InventoryType.Item>[
   {
     accessorKey: "stock",
     header: "สต็อก",
+    meta: { ...NUMBER_COLUMN, cellClassName: "font-semibold" },
+  },
+  {
+    accessorKey: "reserved",
+    header: "จอง",
+    cell: ({ row }) => row.original.reserved.toLocaleString(),
+    meta: NUMBER_COLUMN,
+  },
+  {
+    id: "available",
+    header: "เหลือขาย",
+    cell: ({ row: { original: r } }) => <AvailableStock stock={r.stock} reserved={r.reserved} />,
     meta: { ...NUMBER_COLUMN, cellClassName: "font-semibold" },
   },
   {

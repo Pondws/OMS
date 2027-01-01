@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma"
 import type { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { containsInsensitive } from "../../utils/contains-insensitive"
 import { inventorySelect } from "../inventory/inventory.select"
+import { getReservedQuantities } from "../inventory/reserved-stock"
 import { variantLabel } from "../inventory/variant-label"
 
 type SaleState = { status: Status; deletedAt: Date | null }
@@ -20,19 +21,6 @@ const sellableWhere = ({ search }: GetSearchOptions): Prisma.ProductSkuWhereInpu
     OR: [{ sku: containsInsensitive(search) }, { product: { name: containsInsensitive(search) } }],
   }),
 })
-
-/** ยอดจองต่อ SKU คือจำนวนในออเดอร์ที่ยังไม่ได้ตัดสต็อก SKU ที่ไม่มีใครจองจะไม่มีใน Map */
-export const getReservedQuantities = async (skuIds: string[]) => {
-  const rows = await prisma.orderItem.groupBy({
-    by: ["skuId"],
-    where: {
-      skuId: { in: skuIds },
-      order: { status: { in: ["PENDING", "CONFIRMED", "IN_PRODUCTION"] } },
-    },
-    _sum: { quantity: true },
-  })
-  return new Map(rows.map((row) => [row.skuId, row._sum.quantity ?? 0]))
-}
 
 type SavedItem = { id: string; skuId: string | null; quantity: number }
 

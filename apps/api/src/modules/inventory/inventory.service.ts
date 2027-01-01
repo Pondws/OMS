@@ -17,6 +17,7 @@ import {
   skuLabelSelect,
 } from "./inventory.select"
 import { inventorySort, movementSort } from "./inventory.sort"
+import { getReservedQuantities } from "./reserved-stock"
 import { changeStock, StockChange } from "./stock"
 import { LOW_STOCK_THRESHOLD } from "./stock-status"
 import { variantLabel } from "./variant-label"
@@ -36,10 +37,12 @@ const coverUrl = (row: InventoryRow) => {
 const saleStatusOf = (row: InventoryRow) =>
   row.product.status === "ACTIVE" ? row.status : row.product.status
 
-const toInventoryItem = (row: InventoryRow) => ({
+const toInventoryItem = (row: InventoryRow, reserved: Map<string | null, number>) => ({
   id: row.id,
   sku: row.sku,
   stock: row.stock,
+  /** จำนวนในออเดอร์ที่ยังไม่ได้ตัดสต็อก มากกว่าสต็อกได้ */
+  reserved: reserved.get(row.id) ?? 0,
   stockStatus: stockStatusOf(row.stock),
   status: saleStatusOf(row),
   product: {
@@ -149,8 +152,10 @@ export const inventoryService = {
       prisma.productSku.count({ where }),
     ])
 
+    const reserved = await getReservedQuantities(data.map(({ id }) => id))
+
     return {
-      data: data.map(toInventoryItem),
+      data: data.map((row) => toInventoryItem(row, reserved)),
       meta: getPaginationMeta(query.page, query.limit, total),
     }
   },
@@ -198,7 +203,7 @@ export const inventoryService = {
     if (!data) throw new AppError(404, "ไม่พบ SKU นี้")
 
     return {
-      ...toInventoryItem(data),
+      ...toInventoryItem(data, await getReservedQuantities([id])),
       recentMovement: data.stockMovements.map((movement) => {
         const { order: _, ...fields } = hideOrder(role, movement)
         return fields
