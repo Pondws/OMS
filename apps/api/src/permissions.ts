@@ -5,7 +5,7 @@ const PERMISSION_LEVELS = ["none", "view", "edit", "manage"] as const
 
 export type PermissionLevel = (typeof PERMISSION_LEVELS)[number]
 export type Feature =
-  "product" | "inventory" | "staff" | "customer" | "order" | "payment" | "production"
+  "product" | "inventory" | "staff" | "customer" | "order" | "payment" | "production" | "report"
 
 export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>> = {
   ADMIN: {
@@ -16,6 +16,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     order: "manage",
     payment: "manage",
     production: "manage",
+    report: "manage",
   },
   MANAGER: {
     product: "manage",
@@ -25,6 +26,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     order: "manage",
     payment: "manage",
     production: "manage",
+    report: "manage",
   },
   STAFF: {
     product: "view",
@@ -34,6 +36,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     order: "edit",
     payment: "edit",
     production: "view",
+    report: "none",
   },
   KITCHEN: {
     product: "view",
@@ -43,6 +46,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<Feature, PermissionLevel>
     order: "none",
     payment: "none",
     production: "edit",
+    report: "none",
   },
 }
 

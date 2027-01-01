@@ -18,6 +18,7 @@ const ME = {
     order: "edit",
     payment: "edit",
     production: "view",
+    report: "none",
   },
 }
 

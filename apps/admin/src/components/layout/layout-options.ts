@@ -2,6 +2,7 @@ import {
   Box,
   Boxes,
   CalendarClock,
+  ChartColumn,
   ChefHat,
   ClipboardList,
   Contact,
@@ -71,6 +72,12 @@ export const SIDEBAR_MENUS = [
       { ...toItem(MODULE_PAGES.inventory), icon: Boxes },
       { ...toItem(MODULE_PAGES.movement), icon: History },
     ],
+  },
+  {
+    id: "report-group",
+    title: "รายงาน",
+    icon: ChartColumn,
+    items: [{ ...toItem(MODULE_PAGES.salesReport), icon: ChartColumn }],
   },
   {
     id: "staff-group",

@@ -6,9 +6,9 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { parseDay, toDay } from "@/lib/day"
+import { parseDay, shiftDay, toDay } from "@/lib/day"
 
-import { getDayText, shiftDay } from "./schedule.display"
+import { getDayText } from "./schedule.display"
 
 type Props = {
   day: string

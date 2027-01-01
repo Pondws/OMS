@@ -12,6 +12,7 @@ import { productCategoryRouter } from "./modules/product-category/product-catego
 import { productTagRouter } from "./modules/product-tag/product-tag.route"
 import { productRouter } from "./modules/product/product.route"
 import { productionRouter } from "./modules/production/production.route"
+import { reportRouter } from "./modules/report/report.route"
 import { staffRouter } from "./modules/staff/staff.route"
 import { uploadImageRouter } from "./modules/upload-image/upload-image.route"
 import { variantAttributeRouter } from "./modules/variant-attribute/variant-attribute.route"
@@ -42,6 +43,7 @@ export const featureRouters: {
   { path: "/orders", feature: "order", router: orderRouter },
   { path: "/production", feature: "production", router: productionRouter },
   { path: "/payments", feature: "payment", router: paymentRouter },
+  { path: "/reports", feature: "report", router: reportRouter },
   // ต้องอยู่ก่อน /customers ไม่งั้นการลบที่อยู่จะถูกตรวจด้วยระดับของการลบลูกค้า
   {
     path: "/customers/:id/addresses",

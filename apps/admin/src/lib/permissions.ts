@@ -19,6 +19,7 @@ export const permissionsSchema = z.object({
   order: level,
   payment: level,
   production: level,
+  report: level,
 })
 
 export type Permissions = z.infer<typeof permissionsSchema>

@@ -10,6 +10,7 @@ const STAFF: Permissions = {
   order: "edit",
   payment: "edit",
   production: "view",
+  report: "none",
 }
 const KITCHEN: Permissions = {
   product: "view",
@@ -19,6 +20,7 @@ const KITCHEN: Permissions = {
   order: "none",
   payment: "none",
   production: "edit",
+  report: "none",
 }
 
 describe("hasPermission", () => {
@@ -63,6 +65,7 @@ describe("getPageAccess", () => {
     ["/production", "production", "view"],
     ["/production/abc", "production", "view"],
     ["/payments", "payment", "view"],
+    ["/reports/sales", "report", "view"],
     ["/customers", "customer", "view"],
     ["/customers/abc", "customer", "view"],
   ])("%s ต้องมีสิทธิ์ %s ระดับ %s", (pathname, feature, level) => {

@@ -1,6 +1,5 @@
-import { validDayRange } from "@/lib/day"
+import { shiftDay, validDayRange } from "@/lib/day"
 
-import { shiftDay } from "./schedule.display"
 import type { ScheduleType } from "./schedule.types"
 
 type Params = ScheduleType.Params

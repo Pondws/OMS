@@ -33,6 +33,7 @@ describe("getStartPage", () => {
       order: "none",
       payment: "none",
       production: "none",
+      report: "none",
     }
 
     expect(getStartPage(permissions)).toBe("/inventory")
