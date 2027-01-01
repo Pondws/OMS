@@ -103,6 +103,32 @@ const assertCodesUnlocked = (
   }
 }
 
+type OptionRow = {
+  id: string
+  data: { name: string; code: string; colorHex: string | null; sortOrder: number }
+}
+
+/** แก้ทุกแถวในคำสั่งเดียว ถ้าแก้ทีละแถวแล้วฐานข้อมูลตอบช้า อาจเกินเวลาของ transaction */
+const updateOptions = async (tx: Prisma.TransactionClient, rows: OptionRow[]) => {
+  if (!rows.length) return
+
+  const values = rows.map(
+    ({ id, data: { name, code, colorHex, sortOrder } }) =>
+      Prisma.sql`(${id}::uuid, ${name}::text, ${code}::text, ${colorHex}::text, ${sortOrder}::int)`,
+  )
+  // SQL ตรงไม่ผ่าน @updatedAt ของ Prisma จึงต้องใส่ updated_at เอง
+  await tx.$executeRaw`
+    UPDATE variant_option AS o
+    SET name = v.name,
+        code = v.code,
+        color_hex = v.color_hex,
+        sort_order = v.sort_order,
+        updated_at = ${new Date()}::timestamp
+    FROM (VALUES ${Prisma.join(values)}) AS v(id, name, code, color_hex, sort_order)
+    WHERE o.id = v.id
+  `
+}
+
 const saveOptions = async (
   tx: Prisma.TransactionClient,
   current: AttributeDetail,
@@ -134,9 +160,10 @@ const saveOptions = async (
     id,
     data: { name, code, colorHex, sortOrder: index + 1 },
   }))
-  for (const { id, data } of rows) {
-    if (id) await tx.variantOption.update({ where: { id }, data })
-  }
+  await updateOptions(
+    tx,
+    rows.flatMap(({ id, data }) => (id ? [{ id, data }] : [])),
+  )
   await tx.variantOption.createMany({
     data: rows.filter(({ id }) => !id).map(({ data }) => ({ ...data, attributeId })),
   })
