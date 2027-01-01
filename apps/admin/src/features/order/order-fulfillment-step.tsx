@@ -32,7 +32,7 @@ export function OrderFulfillmentStep({ form, values, customer, saved }: OrderSte
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       <div className="flex flex-wrap gap-6">
         <div className="space-y-2">
           <p id="order-due-day" className="text-sm font-medium">
@@ -41,7 +41,8 @@ export function OrderFulfillmentStep({ form, values, customer, saved }: OrderSte
           <Calendar
             mode="single"
             aria-labelledby="order-due-day"
-            className="rounded-md border"
+            // ช่องวันหดเมื่อการ์ดแคบกว่าปฏิทิน 1rem + 2px คือระยะขอบและเส้นกรอบของปฏิทิน
+            className="rounded-md border [--cell-size:min(--spacing(7),calc((100cqw-1rem-2px)/7))]"
             today={today}
             disabled={today && ((date) => date < today && toDay(date) !== saved?.dueDay)}
             defaultMonth={parseDay(values.dueDay) ?? today}

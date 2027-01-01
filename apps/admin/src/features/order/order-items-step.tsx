@@ -57,9 +57,10 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
   }
 
   return (
-    <div className="space-y-6">
+    // OrderFormItemCard วัดความกว้างจากกล่องนี้
+    <div className="@container space-y-6">
       <section aria-label="เพิ่มรายการ" className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h5 className="text-sm font-medium">เพิ่มสินค้า</h5>
           <Button variant="outline" onClick={() => openCake()}>
             <CakeSlice />

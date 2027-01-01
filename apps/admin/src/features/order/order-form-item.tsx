@@ -72,8 +72,8 @@ export function OrderFormItemCard({
 
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
-      <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1 text-sm wrap-anywhere">
+      <div className="flex flex-wrap items-start gap-4 @min-[26rem]:flex-nowrap">
+        <div className="min-w-0 flex-1 basis-full text-sm wrap-anywhere @min-[26rem]:basis-0">
           <p className="text-base font-semibold">{item.name}</p>
           <p className="text-muted-foreground-strong">
             {item.type === "CUSTOM" ? "เค้กสั่งทำ" : item.variantLabel}
@@ -91,7 +91,7 @@ export function OrderFormItemCard({
           error={quantityError}
           onChange={onQuantityChange}
         />
-        <p className="w-28 shrink-0 pt-2 text-right font-semibold tabular-nums">
+        <p className="shrink-0 pt-2 text-right font-semibold tabular-nums @min-[26rem]:w-28">
           {formatBaht(lineTotal)}
         </p>
         <div className="flex shrink-0">

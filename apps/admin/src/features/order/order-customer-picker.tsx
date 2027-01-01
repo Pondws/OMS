@@ -56,8 +56,8 @@ function CustomerSearch({ onSelect }: SearchProps) {
   }
 
   return (
-    <div className="flex gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap gap-2">
+      <div className="min-w-0 flex-1 basis-48">
         <Autocomplete
           clearOnSelect
           showRetry
@@ -156,8 +156,8 @@ export function OrderCustomerPicker({
   const { name, phone, allergies } = customer.data
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-4 rounded-md border border-primary p-3 ring-1 ring-primary">
-        <div className="min-w-0 text-sm wrap-anywhere">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-primary p-3 ring-1 ring-primary">
+        <div className="min-w-0 flex-1 basis-40 text-sm wrap-anywhere">
           <p className="text-base font-semibold">{name}</p>
           {savedNameText && <p className="text-muted-foreground-strong">{savedNameText}</p>}
           <p className="tabular-nums">{formatPhone(phone)}</p>

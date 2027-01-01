@@ -32,7 +32,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       <ChoiceGroup
         legend="ลูกค้า"
         choices={CUSTOMER_TYPES}
@@ -49,7 +49,7 @@ export function OrderCustomerStep({ form, values, customer, saved }: OrderStepPr
           onSelect={(id) => applyCustomer(chooseCustomer(getValues(), id))}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:@sm:grid-cols-2">
           <Input
             {...register("walkInName")}
             label="ชื่อ (ไม่บังคับ)"
