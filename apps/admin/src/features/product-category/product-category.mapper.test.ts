@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { toFormValues, toParentOption, toPayload } from "./product-category.mapper"
+import { toCategoryOption, toFormValues, toPayload } from "./product-category.mapper"
 
 const image = { path: "product-categories/a.webp", url: "https://x.test/a.webp" }
 const category = {
@@ -35,8 +35,8 @@ describe("product-category.mapper", () => {
 
   it("หมวดหลักที่ปิดอยู่เลือกได้ แต่บอกว่าปิดใช้งาน", () => {
     const option = { value: "main", label: "หลัก" }
-    expect(toParentOption({ ...option, status: "INACTIVE" }).description).toBe("ปิดใช้งาน")
-    expect(toParentOption({ ...option, status: "ACTIVE" }).description).toBeUndefined()
+    expect(toCategoryOption({ ...option, status: "INACTIVE" }).description).toBe("ปิดใช้งาน")
+    expect(toCategoryOption({ ...option, status: "ACTIVE" }).description).toBeUndefined()
   })
 
   it("เอารูปออกส่ง null ไม่ใช่ไม่ส่ง เพราะ API จะใช้รูปเดิม", () => {

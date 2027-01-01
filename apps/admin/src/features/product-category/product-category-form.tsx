@@ -17,7 +17,7 @@ import { MAX_IMAGE_MB } from "@/lib/upload-image-api"
 
 import { productCategoryApi } from "./product-category.api"
 import { PRODUCT_CATEGORY } from "./product-category.const"
-import { toFormValues, toParentOption } from "./product-category.mapper"
+import { toCategoryOption, toFormValues } from "./product-category.mapper"
 import {
   productCategoryQueries,
   useSaveProductCategory,
@@ -39,7 +39,7 @@ const defaultValues: ProductCategoryFormValues = {
 }
 
 const loadParentOptions = async (search: string) =>
-  (await productCategoryApi.getParentOptions({ search })).map(toParentOption)
+  (await productCategoryApi.getParentOptions({ search })).map(toCategoryOption)
 
 export function ProductCategoryForm({ id }: { id?: string }) {
   const detail = useQuery({ ...productCategoryQueries.detail(id), select: toFormValues })

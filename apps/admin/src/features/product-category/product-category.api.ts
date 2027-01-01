@@ -10,7 +10,7 @@ import { ProductCategoryType } from "./product-category.types"
 const PREFIX_PRODUCT_CATEGORY = "/product-categories"
 
 type ItemResponse = { data: ProductCategoryType.ProductCategory }
-type OptionsResponse = { data: { value: string; label: string }[] }
+type OptionsResponse = { data: ProductCategoryType.CategoryOption[] }
 
 export const productCategoryApi = {
   getAll: async (params: ProductCategoryType.ListParams = {}) => {
@@ -24,17 +24,17 @@ export const productCategoryApi = {
     const res = await apiClient.get<ItemResponse>(`${PREFIX_PRODUCT_CATEGORY}/${id}`)
     return res.data.data
   },
-  getOptions: async (query: GetSearchOptions) => {
+  /** includeInactive ใช้กับตัวกรองเท่านั้น เพราะหมวดที่ปิดเลือกให้สินค้าไม่ได้ */
+  getOptions: async (query: GetSearchOptions & { includeInactive?: boolean }) => {
     const res = await apiClient.get<OptionsResponse>(`${PREFIX_PRODUCT_CATEGORY}/options`, {
       params: query,
     })
     return res.data.data
   },
   getParentOptions: async (query: GetSearchOptions) => {
-    const res = await apiClient.get<{ data: ProductCategoryType.ParentOption[] }>(
-      `${PREFIX_PRODUCT_CATEGORY}/parent-options`,
-      { params: query },
-    )
+    const res = await apiClient.get<OptionsResponse>(`${PREFIX_PRODUCT_CATEGORY}/parent-options`, {
+      params: query,
+    })
     return res.data.data
   },
   create: async (data: ProductCategoryType.ProductCategoryForm) => {

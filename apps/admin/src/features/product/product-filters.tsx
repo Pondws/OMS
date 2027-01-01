@@ -6,8 +6,9 @@ import { useQuery } from "@tanstack/react-query"
 import { Autocomplete, type AutocompleteOption } from "@/components/shared/autocomplete"
 import { FormSelect } from "@/components/shared/form-select"
 import { SearchInput } from "@/components/shared/search-input"
-import { productCategoryApi, productCategoryQueries } from "@/features/product-category"
+import { productCategoryQueries } from "@/features/product-category"
 
+import { loadCategoryFilterOptions } from "./product.category-filter"
 import { MAX_SEARCH_LENGTH, SALE_STATUS_FILTER } from "./product.const"
 
 type Filters = { search: string; categoryId: string; status: string }
@@ -39,7 +40,7 @@ function CategoryFilter({ value, onChange }: { value: string; onChange: (id: str
     <Autocomplete
       ariaLabel="หมวดหมู่"
       placeholder="ทุกหมวดหมู่"
-      options={(search) => productCategoryApi.getOptions({ search })}
+      options={loadCategoryFilterOptions}
       value={getSelected()}
       onChange={(option) => {
         setPicked(option)

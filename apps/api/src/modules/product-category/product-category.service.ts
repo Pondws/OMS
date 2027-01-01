@@ -4,13 +4,16 @@ import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
+import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortedPageIds } from "../../utils/sorting"
+import { nextDay } from "../../utils/thai-day"
 import {
   CreateProductCategory,
   DeleteProductCategory,
   GetProductCategory,
+  GetProductCategoryOptions,
   MoveProductCategory,
   UpdateProductCategory,
 } from "./product-category.schema"
@@ -133,10 +136,7 @@ export const productCategoryService = {
 
     const where = {
       ...(name && {
-        name: {
-          contains: name,
-          mode: "insensitive" as const,
-        },
+        name: containsInsensitive(name),
       }),
 
       ...(status && {
@@ -147,7 +147,7 @@ export const productCategoryService = {
         ? {
             [dateType]: {
               gte: startDate,
-              lte: endDate,
+              lt: nextDay(endDate),
             },
           }
         : {}),
@@ -186,17 +186,21 @@ export const productCategoryService = {
 
     return toResponse(result)
   },
-  /** หมวดที่เลือกให้สินค้าได้ หมวดหลักที่ปิดอยู่ซ่อนหมวดย่อยด้วย โดยไม่แก้สถานะของหมวดย่อย */
-  getOptions: async ({ search = "", limit }: GetSearchOptions) => {
+  /**
+   * หมวดที่เลือกให้สินค้าได้ ยกเว้นขอรวมหมวดที่ปิด
+   * หมวดหลักที่ปิดอยู่นับว่าปิดหมวดย่อยด้วย โดยไม่แก้สถานะของหมวดย่อย
+   */
+  getOptions: async ({ search = "", limit, includeInactive }: GetProductCategoryOptions) => {
     const tree = await readTree()
 
     return (
       tree
-        .filter(({ status, parent }) => status === "ACTIVE" && parent?.status !== "INACTIVE")
-        .map(({ id, name, parent }) => ({
+        .map(({ id, name, status, parent }) => ({
           value: id,
           label: parent ? `${parent.name} › ${name}` : name,
+          status: parent?.status === "INACTIVE" ? parent.status : status,
         }))
+        .filter(({ status }) => includeInactive || status === "ACTIVE")
         // ค้นจากข้อความเต็ม จึงเจอทั้งชื่อตัวเองและชื่อหมวดหลัก
         .filter(({ label }) => includesText(label, search))
         .slice(0, limit)

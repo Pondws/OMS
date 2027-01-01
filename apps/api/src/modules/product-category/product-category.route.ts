@@ -21,7 +21,7 @@ productCategoryRouter.get(
 )
 productCategoryRouter.get(
   "/options",
-  validate({ query: getSearchOptionsSchema }),
+  validate({ query: productCategorySchema.getOptions }),
   productCategoryController.getOptions,
 )
 productCategoryRouter.get(

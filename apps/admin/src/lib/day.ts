@@ -42,6 +42,12 @@ export const validDayRange = ({ startDate, endDate }: DayRange): DayRange =>
     ? { startDate, endDate }
     : { startDate: "", endDate: "" }
 
+/** ใช้เป็น `normalize` ของตารางที่กรองตามช่วงวัน */
+export const withValidDayRange = <T extends DayRange>(values: T): T => ({
+  ...values,
+  ...validDayRange(values),
+})
+
 export const formatThaiDateTime = (value: string) =>
   thaiDateTime.format(new Date(value)).replace(",", "")
 
