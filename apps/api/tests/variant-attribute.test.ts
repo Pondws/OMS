@@ -144,6 +144,67 @@ describe("PUT /variant-attributes/:id", () => {
     ])
   })
 
+  it("แก้ 50 ตัวเลือกด้วยคำสั่งเดียว ทั้งสลับชื่อ รหัส และลำดับ โดย SKU ยังผูกกับ id เดิม", async () => {
+    const attribute = await createAttribute(Array.from({ length: 50 }, (_, i) => `ตัวเลือก ${i + 1}`))
+    const productId = await createProductUsing(attribute)
+    const before = await productSnapshot(productId)
+    const past = new Date("2026-01-01T00:00:00.000Z")
+    await prisma.variantOption.updateMany({ data: { createdAt: past, updatedAt: past } })
+
+    // สองตัวแรกมีสินค้าใช้อยู่ จึงสลับได้เฉพาะชื่อ
+    const { options } = attribute
+    const edited = options
+      .map((option, index) => ({
+        ...keep(option),
+        name: options[49 - index].name,
+        code: index < 2 || index > 47 ? option.code : options[49 - index].code,
+        colorHex: index % 2 ? "#FF0000" : "#00ff00",
+      }))
+      .reverse()
+    const startedAt = Date.now()
+    const res = await put(attribute, { type: "CIRCLE", options: edited }).expect(200)
+
+    expect(res.body.data.options.map(keep)).toEqual(edited)
+    expect(res.body.data.options.map((o: Option) => o.sortOrder)).toEqual(
+      edited.map((_, index) => index + 1),
+    )
+    expect(await productSnapshot(productId)).toEqual(before)
+
+    const rows = await prisma.variantOption.findMany()
+    for (const { createdAt, updatedAt } of rows) {
+      expect(createdAt).toEqual(past)
+      expect(updatedAt.getTime()).toBeGreaterThanOrEqual(startedAt)
+      expect(updatedAt.getTime()).toBeLessThanOrEqual(Date.now())
+    }
+    // cmin คือลำดับคำสั่งใน transaction ที่เขียนแถวนั้น
+    const [{ statements }] = await prisma.$queryRaw<{ statements: number }[]>`
+      SELECT count(DISTINCT cmin::text)::int AS statements FROM variant_option
+    `
+    expect(statements).toBe(1)
+  })
+
+  it("สลับชื่อและรหัสพร้อมกัน ล้างสี และเพิ่มตัวใหม่ โดยไม่แตะคุณลักษณะอื่น", async () => {
+    const other = await createAttribute(["S", "M"], "อื่น", "OTHER")
+    const created = await createAttribute(["S", "M"])
+    const colored = await put(created, {
+      type: "CIRCLE",
+      options: created.options.map((option) => ({ ...keep(option), colorHex: "#FF0000" })),
+    }).expect(200)
+    const attribute: Attribute = colored.body.data
+    const [s, m] = attribute.options
+    const otherBefore = await detailOf(other.id)
+
+    const options = [
+      { ...keep(s), name: m.name, code: m.code, colorHex: null },
+      { name: "L", code: "L", colorHex: null },
+      { ...keep(m), name: s.name, code: s.code, colorHex: null },
+    ]
+    const res = await put(attribute, { type: "TEXT", options }).expect(200)
+
+    expect(res.body.data.options).toMatchObject(options)
+    expect(await detailOf(other.id)).toEqual(otherBefore)
+  })
+
   it("เปลี่ยนแค่ตัวพิมพ์ของชื่อคุณลักษณะและตัวเลือกได้", async () => {
     const attribute = await createAttribute(["s"], "size")
     const [option] = attribute.options
@@ -209,7 +270,7 @@ describe("PUT /variant-attributes/:id", () => {
         ],
       }).expect(409)
 
-      expect(res.body.message).toBe(message)
+      expect(res.body).toEqual({ message, code: "STALE" })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
   })
@@ -245,7 +306,7 @@ describe("PUT /variant-attributes/:id", () => {
 
     const res = await put(attribute, { name: "คนที่สอง" }).expect(409)
 
-    expect(res.body.message).toBe(STALE_MESSAGE)
+    expect(res.body).toEqual({ message: STALE_MESSAGE, code: "STALE" })
     expect((await detailOf(attribute.id)).name).toBe("คนแรก")
   })
 
@@ -323,7 +384,7 @@ describe("PUT /variant-attributes/:id", () => {
     await createAttribute(["แดง"], "Color", "COLOR")
 
     const res = await put(attribute, { name: "color" }).expect(409)
-    expect(res.body.message).toBe("ชื่อนี้ถูกใช้แล้ว")
+    expect(res.body).toEqual({ message: "ชื่อนี้ถูกใช้แล้ว" })
     await put({ ...attribute, id: randomUUID() }).expect(404)
   })
 
@@ -455,7 +516,10 @@ describe("รหัสของคุณลักษณะและตัวเ�
 
       const res = await put(attribute, { name: "ชื่อใหม่", code: "OTHER" }).expect(409)
 
-      expect(res.body.message).toBe('เปลี่ยนรหัสของ "ขนาด" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(res.body).toEqual({
+        message: 'เปลี่ยนรหัสของ "ขนาด" ไม่ได้ เพราะมีสินค้าใช้อยู่',
+        code: "STALE",
+      })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
 
@@ -467,7 +531,10 @@ describe("รหัสของคุณลักษณะและตัวเ�
         options: attribute.options.map((o) => ({ ...keep(o), code: `${o.code}X` })),
       }).expect(409)
 
-      expect(res.body.message).toBe('เปลี่ยนรหัสของตัวเลือก "S", "M" ไม่ได้ เพราะมีสินค้าใช้อยู่')
+      expect(res.body).toEqual({
+        message: 'เปลี่ยนรหัสของตัวเลือก "S", "M" ไม่ได้ เพราะมีสินค้าใช้อยู่',
+        code: "STALE",
+      })
       expect(await detailOf(attribute.id)).toEqual(before)
     })
 
