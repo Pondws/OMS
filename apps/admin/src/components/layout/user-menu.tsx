@@ -26,6 +26,7 @@ import { useMe } from "@/hooks/use-me"
 import { authApi } from "@/lib/auth-api"
 import { getInitial } from "@/lib/get-initial"
 import { clearSession } from "@/lib/me-query"
+import { clearPendingRequests } from "@/lib/pending-request"
 
 export function UserMenu() {
   const router = useRouter()
@@ -41,6 +42,7 @@ export function UserMenu() {
     mutationFn: authApi.logout,
     onSuccess: async () => {
       await clearSession(queryClient)
+      if (data) clearPendingRequests(data.id)
       toast.success("ออกจากระบบเรียบร้อย")
       router.replace("/login")
     },

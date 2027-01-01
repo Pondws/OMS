@@ -3,7 +3,7 @@ import { CircleHelp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
 
-import { METHOD_TEXT, RESEND_REFUSED_TEXT } from "./payment.const"
+import { FORGET_TEXT, METHOD_TEXT, RESEND_REFUSED_TEXT } from "./payment.const"
 import type { PaymentType } from "./payment.types"
 
 type Props = {
@@ -13,10 +13,12 @@ type Props = {
   /** เหตุผลที่ส่งซ้ำแล้วถูกปฏิเสธ */
   error?: string
   onResend: () => void
+  /** มีค่าเมื่อเลิกติดตามได้ */
+  onForget?: () => void
 }
 
 /** อยู่ในรายการเงินจนกว่าจะรู้ผล แม้ปิดกล่องไปแล้ว */
-export function UnknownPaymentMarker({ title, body, isSending, error, onResend }: Props) {
+export function UnknownPaymentMarker({ title, body, isSending, error, onResend, onForget }: Props) {
   const name = `${title} ${formatBaht(body.amount)} · ${METHOD_TEXT[body.method]}`
 
   return (
@@ -39,14 +41,21 @@ export function UnknownPaymentMarker({ title, body, isSending, error, onResend }
           <p>อาจบันทึกไปแล้ว กดส่งอีกครั้งเพื่อตรวจสอบ จะไม่เกิดรายการซ้ำ</p>
         )}
       </div>
-      <Button
-        variant="outline"
-        disabled={isSending}
-        aria-label={`ส่งอีกครั้ง ${name}`}
-        onClick={onResend}
-      >
-        {isSending ? "กำลังส่ง..." : "ส่งอีกครั้ง"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {onForget && (
+          <Button variant="outline" aria-label={`${FORGET_TEXT} ${name}`} onClick={onForget}>
+            {FORGET_TEXT}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          disabled={isSending}
+          aria-label={`ส่งอีกครั้ง ${name}`}
+          onClick={onResend}
+        >
+          {isSending ? "กำลังส่ง..." : "ส่งอีกครั้ง"}
+        </Button>
+      </div>
     </div>
   )
 }

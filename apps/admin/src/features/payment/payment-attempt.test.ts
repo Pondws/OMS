@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  canForget,
   getUnknownBody,
   isUnresolved,
   NO_ATTEMPT,
   reduceAttempt,
+  restoreAttempt,
+  syncPending,
   type AttemptEvent,
   type AttemptState,
 } from "./payment-attempt"
@@ -90,4 +93,56 @@ it("กดส่งรัวหรือเปิดกล่องใหม่�
     expect(reduceAttempt(sending, event)).toBe(sending)
   }
   expect(isUnresolved(sending)).toBe(true)
+})
+
+describe("คำขอที่เก็บไว้", () => {
+  it("กลับมาเป็นยังไม่รู้ผล ส่งได้เฉพาะเนื้อหาเดิม", () => {
+    expect(restoreAttempt(body("a"))).toEqual(unknown())
+    expect(restoreAttempt<Body>(null)).toBe(NO_ATTEMPT)
+  })
+
+  /** คำขอที่ยังเก็บอยู่หลังเหตุการณ์ทั้งหมด */
+  const keptAfter = (...events: AttemptEvent<Body>[]) => {
+    let kept: Body | null = null
+    const store = {
+      save: (value: Body) => void (kept = value),
+      remove: (requestId: string) => {
+        if (kept?.requestId === requestId) kept = null
+      },
+    }
+    events.reduce<AttemptState<Body>>((state, event) => {
+      const next = reduceAttempt(state, event)
+      syncPending(store, state, next)
+      return next
+    }, NO_ATTEMPT)
+    return kept
+  }
+  const sent = [open("a"), send(body("a"))]
+
+  it.each([
+    ["เปิดกล่องอย่างเดียว", [open("a")], null],
+    ["กำลังส่ง", sent, body("a")],
+    ["ไม่รู้ผล", [...sent, timeout], body("a")],
+    ["ส่งซ้ำแล้วถูกปฏิเสธ", [...sent, timeout, resend, refused], body("a")],
+    ["สำเร็จ", [...sent, saved], null],
+    ["ส่งซ้ำสำเร็จ", [...sent, timeout, resend, saved], null],
+    ["ถูกปฏิเสธตั้งแต่ครั้งแรก", [...sent, refused], null],
+    ["เลิกติดตาม", [...sent, timeout, resend, refused, { type: "forget" } as const], null],
+  ])("%s", (_name, events, kept) => {
+    expect(keptAfter(...events)).toEqual(kept)
+  })
+})
+
+it("เลิกติดตามได้เฉพาะหลังส่งซ้ำแล้วถูกปฏิเสธ แล้วเปิดเป็นเงินก้อนใหม่", () => {
+  const forget = { type: "forget" } as const
+  const sending = run(open("a"), send(body("a")))
+  for (const state of [sending, unknown(), reduceAttempt(unknown(), resend)]) {
+    expect(canForget(state)).toBe(false)
+    expect(reduceAttempt(state, forget)).toBe(state)
+  }
+  const refusedAgain = run(open("a"), send(body("a")), timeout, resend, refused)
+  expect(canForget(refusedAgain)).toBe(true)
+  const state = reduceAttempt(refusedAgain, forget)
+  expect(state).toEqual(NO_ATTEMPT)
+  expect(reduceAttempt(state, open("b"))).toMatchObject({ status: "idle", requestId: "b" })
 })

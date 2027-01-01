@@ -46,8 +46,9 @@ export const PAYMENT_STATUS_TEXT: Record<PaymentType.Status, string> = {
 
 export const REASON_HINT = "เก็บไว้แม้ลบข้อมูลลูกค้าแล้ว ไม่ต้องใส่ชื่อ เบอร์ หรือเลขบัญชี"
 
-export const RESEND_REFUSED_TEXT =
-  "ครั้งก่อนอาจบันทึกไปแล้ว ดูในรายการเงินก่อน ถ้าไม่มีรายการนี้และส่งซ้ำไม่ได้อีก ให้โหลดหน้าใหม่แล้วบันทึกใหม่"
+export const FORGET_TEXT = "ไม่มีรายการนี้"
+
+export const RESEND_REFUSED_TEXT = `ครั้งก่อนอาจบันทึกไปแล้ว ดูในรายการเงินของออเดอร์ก่อน ถ้าไม่มี ให้กด "${FORGET_TEXT}" ที่รายการเงินแล้วบันทึกใหม่`
 
 export const PAYMENT_SORTS = [
   "createdAt",
