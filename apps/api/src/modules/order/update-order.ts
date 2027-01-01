@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"
 
 import { Prisma } from "../../../generated/prisma/client"
@@ -8,6 +8,7 @@ import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { startOfThaiDay } from "../../utils/thai-day"
 import { CUSTOMER_NOT_FOUND, lockCustomerRow } from "../customer/lock-customer"
 import type { Actor } from "../payment/order-ledger"
+import { editIdOf } from "./edit-id"
 import { lockOrder } from "./lock-order"
 import {
   assertSellable,
@@ -26,6 +27,7 @@ import {
   type OrderLine,
 } from "./order.edit"
 import type { UpdateOrder } from "./order.schema"
+import { eraseRescheduleReasons } from "./reschedule-note"
 
 type Tx = Prisma.TransactionClient
 
@@ -70,24 +72,6 @@ const orderSelect = {
 
 type SavedItem = Prisma.OrderItemGetPayload<{ select: typeof lineSelect }>
 type Line = OrderLine & { skuId: string | null; skuCode: string | null }
-
-/**
- * id ของประวัติคำนวณจากคนแก้ เวอร์ชันเดิม และเนื้อหา คำขอเดิมที่คำตอบหายจึงหาเจอว่าสำเร็จไปแล้ว
- * แม้มีคนแก้ต่อจนเนื้อหาในออเดอร์ไม่เหมือนที่ส่งมา
- */
-const editIdOf = (actor: Actor, orderId: string, body: UpdateOrder) => {
-  const hex = createHash("sha256")
-    .update(JSON.stringify([actor.id, orderId, body]))
-    .digest("hex")
-  // รูปแบบ UUID รุ่น 8 ซึ่งใช้กับค่าที่กำหนดเอง
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    `8${hex.slice(13, 16)}`,
-    `8${hex.slice(17, 20)}`,
-    hex.slice(20, 32),
-  ].join("-")
-}
 
 const toSavedLine = ({ images, sortOrder: _, ...item }: SavedItem): Line => ({
   ...item,
@@ -242,6 +226,9 @@ export const updateOrder = (actor: Actor, id: string, body: UpdateOrder) =>
           data: { note: null },
         })
         if (cleared.count > 0) changes.push("ล้างบันทึกภายในของลูกค้าเดิม")
+        if ((await eraseRescheduleReasons(tx, { id })) > 0) {
+          changes.push("ล้างเหตุผลที่เลื่อนนัดของลูกค้าเดิม")
+        }
       }
 
       await saveLines(tx, id, order.items, lines)

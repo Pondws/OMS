@@ -40,6 +40,12 @@ export namespace OrderType {
     stock?: StockChoice
   }
 
+  export type RescheduleBody = {
+    updatedAt: string
+    dueAt: string
+    reason: string
+  }
+
   export type EraseBody = {
     /** คนล้างเห็นแล้วว่าออเดอร์นี้ยังมีเงินค้าง */
     isOpenMoneyShown: boolean

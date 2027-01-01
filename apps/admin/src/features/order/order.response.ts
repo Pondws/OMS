@@ -154,6 +154,8 @@ const detail = z.object({
   }),
   /** null = แก้ไม่ได้อีกแล้ว */
   editing: z.object({ isAllowed: z.boolean(), blocker: z.string().nullable() }).nullable(),
+  /** null = เลื่อนนัดไม่ได้อีกแล้ว */
+  rescheduling: z.object({ isAllowed: z.boolean(), blocker: z.string().nullable() }).nullable(),
   /** null = ไม่มีอะไรให้ล้าง ส่วน canErase เป็น false เมื่อสิทธิ์ไม่ถึง */
   personalData: z.object({ canErase: z.boolean() }).nullable(),
   statusSteps: z.array(statusStep),
@@ -205,6 +207,9 @@ export const orderResponse = {
   activity: z.object({ data: activity }),
   /** ผลของการเปลี่ยนสถานะหรือแก้เนื้อหา */
   changed: z.object({ data: z.object({ id: z.string(), status, updatedAt: dateTime }) }),
+  rescheduled: z.object({
+    data: z.object({ id: z.string(), status, dueAt: dateTime, updatedAt: dateTime }),
+  }),
   created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
   sellableSkus: z.object({ data: z.array(sellableSku) }),
   refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),

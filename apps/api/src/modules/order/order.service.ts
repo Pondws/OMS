@@ -13,7 +13,7 @@ import { eraseWalkInOrder, hasErasableData } from "./erase-walk-in-order"
 import { getSchedule } from "./get-schedule"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
-import { editAccess } from "./order.edit"
+import { editAccess, rescheduleAccess } from "./order.edit"
 import { buildOrderWhere, viewConditions } from "./order.filter"
 import { depositMissingOf, moneySummary } from "./order.money"
 import { toActivity, toImage, toPayment, toStatusStep } from "./order.response"
@@ -21,6 +21,7 @@ import { GetOrders, ORDER_VIEWS, OrderView } from "./order.schema"
 import { orderDetailSelect, orderListSelect } from "./order.select"
 import { orderSort } from "./order.sort"
 import { movesStockNext, statusSteps } from "./order.status"
+import { rescheduleOrder } from "./reschedule-order"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
 import { signImages } from "./sign-images"
 import { updateOrder } from "./update-order"
@@ -85,11 +86,13 @@ export const orderService = {
     const money = moneySummary(order)
     const pendingAmount = pendingAmountOf(payments)
     const { receivable, depositShortfall } = receiptLimits(order, pendingAmount)
-    const { isAllowed, isFinal, blocker } = editAccess({
+    const accessFacts = {
       status: order.status,
       role,
       isCustomerErased: !!customer?.deletedAt,
-    })
+    }
+    const { isAllowed, isFinal, blocker } = editAccess(accessFacts)
+    const reschedule = rescheduleAccess(accessFacts)
     const [urls, users, stockLines, sales] = await Promise.all([
       signImages(id, [
         ...items.flatMap(({ images }) => images.map(({ path }) => path)),
@@ -130,6 +133,9 @@ export const orderService = {
       },
       // null = แก้ไม่ได้อีกแล้ว เหมือน statusSteps ที่ว่าง
       editing: isFinal ? null : { isAllowed, blocker },
+      rescheduling: reschedule.isFinal
+        ? null
+        : { isAllowed: reschedule.isAllowed, blocker: reschedule.blocker },
       // null = ไม่มีอะไรให้ล้าง ส่วนลูกค้าในระบบลบจากหน้าลูกค้า
       personalData: hasErasableData({ ...order, customerId: customer?.id ?? null })
         ? { canErase: hasPermission(role, "order", "manage") }
@@ -158,6 +164,7 @@ export const orderService = {
   update: updateOrder,
   addNote: addOrderNote,
   changeStatus: changeOrderStatus,
+  reschedule: rescheduleOrder,
   erasePersonalData: eraseWalkInOrder,
   getSchedule,
   getSellableSkus,

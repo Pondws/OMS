@@ -83,6 +83,15 @@ export const changeOrderStatusMutation = (queryClient: QueryClient, orderId: str
     },
   })
 
+export const rescheduleOrderMutation = (queryClient: QueryClient, orderId: string) =>
+  mutationOptions({
+    mutationFn: (body: OrderType.RescheduleBody) => orderApi.reschedule(orderId, body),
+    networkMode: "always",
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ORDER.queryKey.all })
+    },
+  })
+
 export const eraseOrderMutation = (queryClient: QueryClient, orderId: string) => {
   const keys = [ORDER.queryKey.all, PAYMENT.queryKey.all]
   const refresh = () =>

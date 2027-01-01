@@ -62,12 +62,14 @@ const editedItemSchema = z.discriminatedUnion("type", [
   customItemSchema.extend({ id: z.uuid().toLowerCase().optional() }),
 ])
 
+const dueAtSchema = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value))
+  .refine((date) => date.getTime() < Date.UTC(2101, 0), "วันรับต้องไม่เกินปี 2100")
+
 const contentFields = z.strictObject({
   channel: z.enum(OrderChannel),
-  dueAt: z.iso
-    .datetime({ offset: true })
-    .transform((value) => new Date(value))
-    .refine((date) => date.getTime() < Date.UTC(2101, 0), "วันรับต้องไม่เกินปี 2100"),
+  dueAt: dueAtSchema,
   discount: moneySchema.default("0"),
   discountReason: optional(textSchema().max(200)),
   allergyNote: optional(multilineTextSchema().max(500)),
@@ -185,6 +187,12 @@ export const orderSchema = {
     note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
   }),
   changeStatus: changeStatusSchema,
+  reschedule: z.strictObject({
+    /** เวอร์ชันที่หน้าเว็บแสดงอยู่ */
+    updatedAt: z.iso.datetime().transform((value) => new Date(value)),
+    dueAt: dueAtSchema,
+    reason: reasonSchema,
+  }),
   erase: z
     .strictObject({
       /** คนล้างเห็นแล้วว่าออเดอร์นี้ยังมีเงินค้าง */
@@ -199,5 +207,6 @@ export type CreateOrder = z.infer<typeof orderSchema.create>
 export type UpdateOrder = z.infer<typeof orderSchema.update>
 export type CreateOrderNote = z.infer<typeof orderSchema.note>
 export type ChangeOrderStatus = z.infer<typeof orderSchema.changeStatus>
+export type RescheduleOrder = z.infer<typeof orderSchema.reschedule>
 export type EraseOrder = z.infer<typeof orderSchema.erase>
 export type OrderItemInput = CreateOrder["items"][number]

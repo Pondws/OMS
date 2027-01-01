@@ -38,34 +38,38 @@ const blocked = (blocker: string, kind: Partial<EditAccess> = {}): EditAccess =>
   ...kind,
 })
 
-export const editAccess = ({
-  status,
-  role,
-  isCustomerErased,
-}: {
-  status: OrderStatus
-  role: UserRole
-  isCustomerErased: boolean
-}): EditAccess => {
+type AccessFacts = { status: OrderStatus; role: UserRole; isCustomerErased: boolean }
+
+const accessOf = (
+  { status, role, isCustomerErased }: AccessFacts,
+  levels: typeof EDIT_LEVELS,
+  action: string,
+): EditAccess => {
   if (status === "COMPLETED" || status === "CANCELLED") {
-    return blocked("ออเดอร์นี้จบแล้ว จึงแก้ไขไม่ได้", { isFinal: true })
+    return blocked(`ออเดอร์นี้จบแล้ว จึง${action}ไม่ได้`, { isFinal: true })
   }
   // ลบลูกค้าซ้ำไม่ได้ ข้อมูลส่วนตัวที่กรอกหลังจากนั้นจึงไม่มีทางถูกล้าง
   if (isCustomerErased) {
-    return blocked("ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึงแก้ไขไม่ได้", { isFinal: true })
+    return blocked(`ข้อมูลลูกค้าของออเดอร์นี้ถูกลบแล้ว จึง${action}ไม่ได้`, { isFinal: true })
   }
-  const level = EDIT_LEVELS[status]
+  const level = levels[status]
   if (!level) {
     return blocked("ตัดสต็อกไปแล้ว ผู้จัดการหรือแอดมินต้องย้อนสถานะเป็นกำลังผลิตก่อนจึงแก้ไขได้")
   }
   if (!hasPermission(role, "order", level)) {
     return blocked(
-      level === "manage" ? "เริ่มผลิตแล้ว ต้องให้ผู้จัดการหรือแอดมินแก้ไข" : "คุณไม่มีสิทธิ์แก้ไขออเดอร์",
+      level === "manage" ? `เริ่มผลิตแล้ว ต้องให้ผู้จัดการหรือแอดมิน${action}` : "คุณไม่มีสิทธิ์แก้ไขออเดอร์",
       { isRoleLow: true },
     )
   }
   return { isAllowed: true, isFinal: false, isRoleLow: false, blocker: null }
 }
+
+export const editAccess = (facts: AccessFacts) => accessOf(facts, EDIT_LEVELS, "แก้ไข")
+
+/** ของที่พร้อมแล้วไม่ต้องทำใหม่ พนักงานจึงเลื่อนได้โดยไม่ต้องย้อนสถานะและคืนสต็อก */
+export const rescheduleAccess = (facts: AccessFacts) =>
+  accessOf(facts, { ...EDIT_LEVELS, READY: "edit" }, "เลื่อนนัด")
 
 export type OrderLine = {
   /** null = รายการใหม่ */
@@ -177,7 +181,7 @@ const itemChanges = (before: OrderLine[], after: OrderLine[]) => {
 
 /**
  * สิ่งที่เปลี่ยนสำหรับประวัติออเดอร์ ไม่มีอะไรเปลี่ยนได้ว่าง ทุกช่องของ `OrderContent` จึงต้องถูกเทียบ
- * ห้ามใส่ข้อมูลส่วนตัว เพราะการลบลูกค้าล้างเฉพาะบันทึกภายใน ไม่ล้างประวัติการแก้ไข
+ * ห้ามใส่ข้อมูลส่วนตัว เพราะการลบลูกค้าล้างเฉพาะบันทึกภายในและเหตุผลที่เลื่อนนัด
  */
 export const describeOrderChanges = (before: OrderContent, after: OrderContent) => {
   const isFulfillmentSame = before.fulfillment === after.fulfillment

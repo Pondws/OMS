@@ -36,6 +36,10 @@ export const orderController = {
     const data = await orderService.changeStatus(req.user!, res.locals.params.id, req.body)
     res.json({ data })
   },
+  reschedule: async (req: Request, res: Response) => {
+    const data = await orderService.reschedule(req.user!, res.locals.params.id, req.body)
+    res.json({ data })
+  },
   addNote: async (req: Request, res: Response) => {
     const data = await orderService.addNote(req.user!.id, res.locals.params.id, req.body)
     res.status(201).json({ data })

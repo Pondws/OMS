@@ -17,6 +17,7 @@ import {
   getImageRefetchInterval,
   orderQueries,
   prependActivity,
+  rescheduleOrderMutation,
   updateOrderMutation,
 } from "./order.queries"
 import type { OrderType } from "./order.types"
@@ -151,6 +152,22 @@ it.each([
 
   const update = new MutationObserver(client, updateOrderMutation(client, "a"))
   await update.mutate({} as OrderType.UpdateBody).catch(() => undefined)
+
+  expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
+})
+
+it("เลื่อนนัดไม่รู้ผล ออเดอร์ รายการ และจำนวนบนแท็บต้องโหลดใหม่", async () => {
+  vi.spyOn(apiClient, "post").mockRejectedValueOnce(new Error("หมดเวลา"))
+  const client = new QueryClient()
+  const keys = [
+    orderQueries.detail("a").queryKey,
+    orderQueries.list({}).queryKey,
+    orderQueries.counts().queryKey,
+  ]
+  for (const key of keys) client.setQueryData<unknown>(key, {})
+
+  const reschedule = new MutationObserver(client, rescheduleOrderMutation(client, "a"))
+  await reschedule.mutate({} as OrderType.RescheduleBody).catch(() => undefined)
 
   expect(keys.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
 })

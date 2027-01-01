@@ -25,6 +25,7 @@ import { DepositMissingNotice, OrderMoney } from "./order-money"
 import { backToListLink, OrderNotFound } from "./order-not-found"
 import { OrderCustomer, OrderDelivery } from "./order-people"
 import { OrderProgress } from "./order-progress"
+import { RESCHEDULE_BLOCKED_ID, RescheduleAction } from "./order-reschedule-dialog"
 import { NextStepNotice, OrderStatusActions } from "./order-status-actions"
 import { OrderStatusBadge } from "./order-status-badge"
 import { CHANNEL_TEXT, getEditOrderPath, ORDER } from "./order.const"
@@ -108,6 +109,7 @@ function OrderContent({
           <>
             {backToListLink}
             <EditAction order={order} />
+            <RescheduleAction key={`reschedule-${order.id}`} order={order} />
             <OrderStatusActions key={order.id} order={order} />
           </>
         }
@@ -120,6 +122,9 @@ function OrderContent({
             </span>
             {order.editing && !order.editing.isAllowed && (
               <span id={EDIT_BLOCKED_ID}>แก้ไขไม่ได้: {order.editing.blocker}</span>
+            )}
+            {order.rescheduling && !order.rescheduling.isAllowed && (
+              <span id={RESCHEDULE_BLOCKED_ID}>เลื่อนนัดไม่ได้: {order.rescheduling.blocker}</span>
             )}
           </div>
         }
