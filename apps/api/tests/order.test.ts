@@ -519,16 +519,16 @@ describe("สร้างออเดอร์สวนกับการแก�
 describe("GET /orders", () => {
   it("ส่งเฉพาะข้อมูลที่ตารางใช้ เรียงตามวันรับแล้วเลขออเดอร์", async () => {
     const sku = await createSku(1)
-    const later = await seedOrder({ dueAt: new Date("2027-02-01T00:00:00Z") })
+    const later = await seedOrder({ dueAt: new Date("2099-02-01T00:00:00Z") })
     const first = await create(
       orderBody({
         customerName: "ปิติ",
         customerPhone: PHONE,
-        dueAt: "2027-01-01T03:00:00Z",
+        dueAt: "2099-01-01T03:00:00Z",
         items: [skuItem(sku.id, { quantity: 2 }), customItem()],
       }),
     )
-    const second = await seedOrder({ dueAt: new Date("2027-01-01T03:00:00Z") })
+    const second = await seedOrder({ dueAt: new Date("2099-01-01T03:00:00Z") })
 
     const { data, meta } = await list()
 
@@ -540,7 +540,7 @@ describe("GET /orders", () => {
       status: "PENDING",
       customerName: "ปิติ",
       fulfillment: "PICKUP",
-      dueAt: "2027-01-01T03:00:00.000Z",
+      dueAt: "2099-01-01T03:00:00.000Z",
       createdAt: expect.any(String),
       total: "1900.00",
       paymentStatus: "UNPAID",
