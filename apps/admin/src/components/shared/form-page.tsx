@@ -14,7 +14,9 @@ export function FormPage({ title, actions, children }: Props) {
     <div className="flex min-h-full flex-col p-4 max-md:pb-0">
       <Header
         title={title}
-        actionButton={<div className="flex gap-2 max-md:hidden">{actions}</div>}
+        actionButton={
+          <div className="flex flex-wrap justify-end gap-2 max-md:hidden">{actions}</div>
+        }
       />
 
       {children}

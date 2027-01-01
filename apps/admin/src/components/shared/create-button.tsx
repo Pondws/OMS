@@ -39,7 +39,7 @@ export function CreateButton({ config, inEmptyState = false, label, onClick }: P
         // ให้ Tab มาถึงและได้ยินเหตุผล
         focusableWhenDisabled
         aria-describedby={canCreate ? undefined : reasonId}
-        className="data-disabled:pointer-events-none data-disabled:opacity-50"
+        className="h-auto min-h-9 shrink py-1 whitespace-normal data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:h-auto pointer-coarse:min-h-11"
         onClick={onClick ?? (() => router.push(config.path.create))}
       >
         <Plus />

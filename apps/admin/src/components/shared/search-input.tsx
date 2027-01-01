@@ -5,6 +5,7 @@ import { Search } from "lucide-react"
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { useDebounce } from "@/hooks/use-debounce"
+import { cn } from "@/lib/utils"
 
 type Props = {
   value: string
@@ -33,7 +34,7 @@ export function SearchInput({ value, onChange, label, maxLength, className }: Pr
   }, [debouncedText, text, value, onChange])
 
   return (
-    <InputGroup className={className}>
+    <InputGroup className={cn("max-w-full", className)}>
       <InputGroupInput
         type="search"
         aria-label={label}

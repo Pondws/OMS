@@ -69,7 +69,7 @@ const DISPLAY_TYPE_OPTIONS: {
     value: "TEXT",
     description: "กรอกแค่ชื่อตัวเลือก เหมาะกับไซส์ วัสดุ",
     preview: (
-      <span className="flex gap-1.5" aria-hidden>
+      <span className="flex flex-wrap gap-1.5" aria-hidden>
         <span className="rounded-md border px-2.5 py-0.5 text-xs">S</span>
         <span className="rounded-md border border-primary bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
           M
@@ -96,7 +96,7 @@ function DisplayTypeField({ disabled }: { disabled: boolean }) {
   const { control } = useFormContext<VariantAttributeFormValues>()
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="@container flex min-w-0 flex-col gap-3">
       <legend className="mb-3 text-sm font-medium">รูปแบบการแสดงในหน้าร้าน</legend>
       <Controller
         control={control}
@@ -106,7 +106,7 @@ function DisplayTypeField({ disabled }: { disabled: boolean }) {
             value={field.value}
             disabled={disabled}
             onValueChange={(value) => field.onChange(value as VariantAttributeType.DisplayType)}
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 @lg:grid-cols-2"
           >
             {DISPLAY_TYPE_OPTIONS.map((opt) => {
               const descId = `${radioId}-${opt.value}-desc`
@@ -120,7 +120,7 @@ function DisplayTypeField({ disabled }: { disabled: boolean }) {
                     aria-describedby={descId}
                     className="mt-0.5 size-5 [&_[data-slot=radio-group-indicator]>span]:size-2.5"
                   />
-                  <div className="grid gap-1.5">
+                  <div className="grid min-w-0 gap-1.5">
                     <span className="text-sm font-medium">{DISPLAY_TYPE_LABEL[opt.value]}</span>
                     <span id={descId} className="text-xs text-muted-foreground">
                       {opt.description}

@@ -14,7 +14,8 @@ export function Header(props: HeaderProps) {
         <h1 className="min-w-0 text-3xl font-bold wrap-anywhere">{title}</h1>
         <div className="ml-auto flex gap-2 flex-wrap justify-end">{actionButton}</div>
       </div>
-      {filterBox && <div>{filterBox}</div>}
+      {/* DatePicker วัดความกว้างจากกล่องนี้ */}
+      {filterBox && <div className="@container">{filterBox}</div>}
     </header>
   )
 }

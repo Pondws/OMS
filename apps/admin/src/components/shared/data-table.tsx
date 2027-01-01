@@ -311,7 +311,7 @@ export function DataTable<TData extends RowData>({
         </span>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">แถวต่อหน้า</span>
             <SelectBase
               value={String(limit)}
@@ -332,7 +332,7 @@ export function DataTable<TData extends RowData>({
 
           {totalPages > 1 && (
             <Pagination className="mx-0 w-auto">
-              <PaginationContent>
+              <PaginationContent className="flex-wrap">
                 <PaginationItem>
                   <PaginationPrevious
                     href="#"
