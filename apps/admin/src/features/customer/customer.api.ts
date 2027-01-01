@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { toQueryParams } from "@/lib/list-sort"
 
 import { customerResponse as response } from "./customer.response"
 import type { AddressFormValues, CustomerFormValues } from "./customer.schema"
@@ -10,7 +11,7 @@ const addressesPath = (customerId: string) => `${PREFIX_CUSTOMER}/${customerId}/
 
 export const customerApi = {
   getAll: async (params: CustomerType.ListParams) => {
-    const res = await apiClient.get(PREFIX_CUSTOMER, { params })
+    const res = await apiClient.get(PREFIX_CUSTOMER, { params: toQueryParams(params) })
     return response.list.parse(res.data)
   },
   getById: async (id: string) => {

@@ -6,12 +6,14 @@ import { sortQuery } from "../../shared/schemas/sort-query"
 import { textSchema } from "../../shared/schemas/text"
 import { staffSort } from "./staff.sort"
 
-export const getStaffQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
-  search: textSchema().max(200).optional(),
-  role: z.enum(UserRole).optional(),
-  status: z.enum(Status).optional(),
-  ...sortQuery(staffSort),
-})
+export const getStaffQuerySchema = listQuerySchema
+  .pick({ page: true, limit: true })
+  .extend({
+    search: textSchema().max(200).optional(),
+    role: z.enum(UserRole).optional(),
+    status: z.enum(Status).optional(),
+  })
+  .and(sortQuery(staffSort))
 
 export const updateRoleSchema = z.strictObject({ role: z.enum(UserRole) })
 

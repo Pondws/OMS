@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { toQueryParams } from "@/lib/list-sort"
 import { postImages } from "@/lib/upload-image-api"
 
 import { orderResponse as response } from "./order.response"
@@ -9,7 +10,7 @@ const PREFIX_ORDER = "/orders"
 
 export const orderApi = {
   getAll: async (params: OrderType.ListParams) => {
-    const res = await apiClient.get(PREFIX_ORDER, { params })
+    const res = await apiClient.get(PREFIX_ORDER, { params: toQueryParams(params) })
     return response.list.parse(res.data)
   },
   getCounts: async () => {

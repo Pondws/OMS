@@ -11,7 +11,7 @@ import omitBy from "lodash/omitBy"
 import { useTableQuery } from "@/hooks/use-table-query"
 import { Helper } from "@/lib/helper-function"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
-import { parseSort, type Sort, type SortParams } from "@/lib/list-sort"
+import { parseSort, toSortQuery, type Sort, type SortParams } from "@/lib/list-sort"
 import { isShowingOldData } from "@/lib/old-data"
 import { parseListParams } from "@/lib/parse-list-params"
 import { ListResponse } from "@/types/pagination-type"
@@ -62,7 +62,7 @@ export function useListQuery<
   // แยกจากตัวกรอง เพราะการเรียงไม่ได้ซ่อนรายการ ล้างตัวกรองแล้วจึงยังเรียงแบบเดิม
   const sort = parseSort(sortKeys, { sortBy, sortDir })
   const values = normalize(parseListParams(defaultValues, filterValues))
-  const params = { ...(omitBy(values, Helper.omitEmptyField) as Partial<TParams>), ...sort }
+  const params = { ...(omitBy(values, Helper.omitEmptyField) as Partial<TParams>), sort }
 
   const result = useQuery({
     ...query(params),
@@ -75,8 +75,7 @@ export function useListQuery<
   const setFilters = (filters: Partial<Omit<TParams, "page" | "limit">>) =>
     updateQuery({ ...filters, page: 1 })
 
-  const changeSort = (next: Sort | undefined) =>
-    updateQuery({ sortBy: next?.sortBy, sortDir: next?.sortDir, page: 1 })
+  const changeSort = (next: Sort[]) => updateQuery({ ...toSortQuery(next), page: 1 })
 
   const changePage = (page: number, limit: number) => updateQuery({ page, limit })
 

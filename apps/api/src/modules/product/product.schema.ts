@@ -214,12 +214,14 @@ export const updateProductBodySchema = productFields
   })
   .superRefine(checkProduct)
 
-export const getProductsQuerySchema = listQuerySchema.pick({ page: true, limit: true }).extend({
-  search: textSchema().max(200).optional(),
-  categoryId: z.uuid().optional(),
-  status: statusSchema.optional(),
-  ...sortQuery(productSort),
-})
+export const getProductsQuerySchema = listQuerySchema
+  .pick({ page: true, limit: true })
+  .extend({
+    search: textSchema().max(200).optional(),
+    categoryId: z.uuid().optional(),
+    status: statusSchema.optional(),
+  })
+  .and(sortQuery(productSort))
 
 export type GetProducts = z.infer<typeof getProductsQuerySchema>
 export type ProductBody = z.infer<typeof productBodySchema>

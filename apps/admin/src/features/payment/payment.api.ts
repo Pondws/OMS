@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { toQueryParams } from "@/lib/list-sort"
 import { postImages } from "@/lib/upload-image-api"
 
 import { paymentResponse as response } from "./payment.response"
@@ -15,7 +16,7 @@ type Reason = { id: string; reason: string }
 
 export const paymentApi = {
   getAll: async (params: PaymentType.ListParams) => {
-    const res = await apiClient.get(PREFIX_PAYMENT, { params })
+    const res = await apiClient.get(PREFIX_PAYMENT, { params: toQueryParams(params) })
     return response.list.parse(res.data)
   },
   getCounts: async () => {

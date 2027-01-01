@@ -100,7 +100,7 @@ const findMovements = async (where: Prisma.Sql, query: GetMovements) => {
     JOIN product ON product.id = product_sku.product_id
     LEFT JOIN "user" AS creator ON creator.id = movement.created_by_id
     WHERE ${where}
-    ORDER BY ${sortFirst(movementSort, query)} movement.created_at DESC, movement.id DESC
+    ORDER BY ${sortFirst(movementSort, query.sort)} movement.created_at DESC, movement.id DESC
     LIMIT ${take} OFFSET ${skip}
   `
   const ids = rows.map(({ id }) => id)

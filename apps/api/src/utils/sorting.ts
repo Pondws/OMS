@@ -2,10 +2,12 @@ import { Prisma } from "../../generated/prisma/client"
 import { prisma } from "../lib/prisma"
 import { getPagination } from "./pagination"
 
-/** ค่าที่ใช้เรียงของแต่ละ `sortBy` เขียนไว้ในโค้ดเท่านั้น ถ้ามีหลายค่า ค่าหลังใช้ตัดสินเมื่อค่าแรกเท่ากัน */
+/** ค่าที่ใช้เรียงของแต่ละ `sortBy` เขียนไว้ในโค้ดเท่านั้น ถ้ามีหลายค่า ค่าหลังใช้ตัดสินเมื่อทุกคอลัมน์ที่เลือกเท่ากัน */
 export type SortColumns<TKey extends string> = Record<TKey, Prisma.Sql | Prisma.Sql[]>
 
-type Sort<TKey extends string> = { sortBy?: TKey; sortDir: "asc" | "desc" }
+export const SORT_DIRS = ["asc", "desc"] as const
+
+export type Sort<TKey extends string> = { sortBy: TKey; sortDir: (typeof SORT_DIRS)[number] }
 
 /** ลำดับของฐานข้อมูลขึ้นกับเครื่องที่ติดตั้ง บางเครื่องเรียง "เค้ก" ไว้หลัง "ฮ" */
 export const thaiText = (column: Prisma.Sql) => Prisma.sql`${column} COLLATE "th-x-icu"`
@@ -19,18 +21,20 @@ const DIRECTION = {
  * ส่วนหน้าของ ORDER BY รวมจุลภาคท้าย ว่างเมื่อไม่ได้เลือกคอลัมน์
  * ต้องต่อด้วยลำดับเริ่มต้นที่จบด้วยค่าไม่ซ้ำ ไม่งั้นแถวที่ค่าเท่ากันอาจซ้ำหรือหายข้ามหน้า
  */
-export const sortFirst = <TKey extends string>(
-  columns: SortColumns<TKey>,
-  { sortBy, sortDir }: Sort<TKey>,
-) => {
-  if (!sortBy) return Prisma.empty
-  const terms = [columns[sortBy]]
-    .flat()
-    .map((column) => Prisma.sql`${column} ${DIRECTION[sortDir]}`)
+export const sortFirst = <TKey extends string>(columns: SortColumns<TKey>, sort: Sort<TKey>[]) => {
+  if (!sort.length) return Prisma.empty
+  const levels = sort.map(({ sortBy, sortDir }) =>
+    [columns[sortBy]].flat().map((column) => Prisma.sql`${column} ${DIRECTION[sortDir]}`),
+  )
+  // ค่าตัดสินไม่ซ้ำกัน ถ้าอยู่ก่อนคอลัมน์ถัดไป คอลัมน์นั้นจะไม่มีผล
+  const terms = [
+    ...levels.map(([column]) => column),
+    ...levels.flatMap(([, ...tieBreakers]) => tieBreakers),
+  ]
   return Prisma.sql`${Prisma.join(terms)},`
 }
 
-type PageQuery<TKey extends string> = Sort<TKey> & { page: number; limit: number }
+type PageQuery<TKey extends string> = { sort: Sort<TKey>[]; page: number; limit: number }
 
 type Source<TKey extends string> = {
   columns: SortColumns<TKey>
@@ -49,7 +53,7 @@ export const sortedPageIds = async <TKey extends string>(
     SELECT matched.id
     FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS matched(id, position)
     ${joins}
-    ORDER BY ${sortFirst(columns, query)} matched.position
+    ORDER BY ${sortFirst(columns, query.sort)} matched.position
     LIMIT ${take} OFFSET ${skip}
   `
   return rows.map(({ id }) => id)
@@ -81,7 +85,7 @@ export const findPage = async <TKey extends string, TRow extends { id: string }>
     take?: number
   }) => Promise<TRow[]>
 }) => {
-  if (!query.sortBy) return findRows({ where: {}, ...getPagination(query.page, query.limit) })
+  if (!query.sort.length) return findRows({ where: {}, ...getPagination(query.page, query.limit) })
 
   const matches = await findIds()
   const ids = await sortedPageIds(

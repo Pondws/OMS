@@ -38,9 +38,9 @@ export const paymentSchema = {
       /** วันที่บันทึกรายการ */
       startDate: thaiDaySchema.optional(),
       endDate: thaiDaySchema.optional(),
-      ...sortQuery(paymentSort),
     })
-    .superRefine(checkDateRange),
+    .superRefine(checkDateRange)
+    .and(sortQuery(paymentSort)),
   receive: z.discriminatedUnion("method", [
     cashFields.extend(requestFields),
     transferFields.extend(requestFields),
