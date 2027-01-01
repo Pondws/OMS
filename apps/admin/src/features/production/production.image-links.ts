@@ -1,4 +1,4 @@
-import { SIGNED_LINK_REFETCH_MS } from "@/lib/signed-link"
+import { canReuseLinks, reuseLinks } from "@/lib/signed-link"
 
 import type { ProductionType } from "./production.types"
 
@@ -11,7 +11,7 @@ export const keepImageLinks = (
   ticket: ProductionType.Ticket,
   now: number,
 ): ProductionType.LoadedTicket => {
-  if (!previous || now - previous.linksLoadedAt >= SIGNED_LINK_REFETCH_MS) {
+  if (!previous || !canReuseLinks(previous.linksLoadedAt, now)) {
     return { ticket, linksLoadedAt: now }
   }
 
@@ -20,10 +20,7 @@ export const keepImageLinks = (
   )
   const items = ticket.items.map((item) => ({
     ...item,
-    images: item.images.map((image) => {
-      const old = saved.get(image.path)
-      return old?.url && old.smallUrl ? old : image
-    }),
+    images: item.images.map((image) => reuseLinks(saved.get(image.path), image)),
   }))
   return { ticket: { ...ticket, items }, linksLoadedAt: previous.linksLoadedAt }
 }
