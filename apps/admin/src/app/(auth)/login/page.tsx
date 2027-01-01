@@ -11,6 +11,7 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useIsHydrated } from "@/hooks/use-is-hydrated"
 import { authApi } from "@/lib/auth-api"
 import { handleError } from "@/lib/handle-error"
 import { meQuery } from "@/lib/me-query"
@@ -31,6 +32,7 @@ const schema = z.object({
 export default function LoginPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const isHydrated = useIsHydrated()
 
   const {
     register,
@@ -56,8 +58,10 @@ export default function LoginPage() {
   // รวมช่วงหลังล็อกอินสำเร็จที่กำลังเปลี่ยนหน้า
   const isSubmitting = handleLogin.isPending || handleLogin.isSuccess
 
+  // ก่อน JavaScript พร้อม เบราว์เซอร์ส่งฟอร์มเอง ถ้าเป็น GET รหัสผ่านจะไปอยู่ใน URL
   return (
     <form
+      method="post"
       className="grid grid-cols-1 md:grid-cols-2 h-screen gap-4 p-4"
       onSubmit={handleSubmit((values) => handleLogin.mutate(values))}
     >
@@ -83,7 +87,7 @@ export default function LoginPage() {
             helperText={errors.password ? errors.password.message : ""}
             error={!!errors.password}
           />
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={!isHydrated || isSubmitting}>
             {isSubmitting && <Spinner />}
             เข้าสู่ระบบ
           </Button>
