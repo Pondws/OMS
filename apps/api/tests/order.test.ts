@@ -884,7 +884,7 @@ describe("GET /orders/sellable-skus", () => {
   const search = async (query: Body = {}) =>
     (await staff.agent.get(`${PATH}/sellable-skus`).query(query).expect(200)).body.data
 
-  it("ยอดจองนับเฉพาะออเดอร์ที่ยังไม่ตัดสต็อก", async () => {
+  it("ยอดจองนับเฉพาะออเดอร์ที่ยังไม่ตัดสต็อก และหน้าสต็อกเห็นเลขเดียวกัน", async () => {
     const sku = await createSku(4)
     const other = await createSku(0, "VANILLA")
     const statuses = [
@@ -915,6 +915,19 @@ describe("GET /orders/sellable-skus", () => {
       },
       expect.objectContaining({ id: other.id, stock: 0, reserved: 0 }),
     ])
+
+    const stock = (await staff.agent.get("/api/v1/inventory").expect(200)).body.data as (Row & {
+      stock: number
+      reserved: number
+    })[]
+    expect(stock.map(({ id, stock, reserved }) => [id, stock, reserved])).toEqual(
+      expect.arrayContaining([
+        [sku.id, 4, 34],
+        [other.id, 0, 0],
+      ]),
+    )
+    const detail = await staff.agent.get(`/api/v1/inventory/${sku.id}`).expect(200)
+    expect(detail.body.data).toMatchObject({ stock: 4, reserved: 34 })
   })
 
   it("ค้นด้วยชื่อสินค้าหรือรหัส SKU จำกัดจำนวน และไม่มีของที่ปิดขายหรือลบแล้ว", async () => {

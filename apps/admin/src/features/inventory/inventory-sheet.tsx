@@ -14,6 +14,7 @@ import { useAllowedSinceOpen } from "@/hooks/use-allowed-since-open"
 import { useCan } from "@/hooks/use-me"
 import { VIEW_ONLY_TEXT } from "@/lib/permissions"
 
+import { AvailableStock } from "./available-stock"
 import { InventoryAdjustForm } from "./inventory-adjust-form"
 import { inventoryQueries } from "./inventory.queries"
 import { RecentMovements } from "./recent-movements"
@@ -77,12 +78,26 @@ export function InventorySheet({ skuId, onClose }: Props) {
 
       {detail && (
         <div className="flex min-h-full flex-col gap-6">
-          <div className="flex items-baseline justify-between rounded-md bg-muted px-4 py-3">
-            <span className="text-sm text-muted-foreground-strong">สต็อกคงเหลือ</span>
-            <span className="text-2xl font-bold tabular-nums">
-              {detail.stock}
-              <span className="ml-1 text-sm font-normal text-muted-foreground-strong">ชิ้น</span>
-            </span>
+          <div className="rounded-md bg-muted px-4 py-3">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-muted-foreground-strong">สต็อกคงเหลือ</span>
+              <span className="text-2xl font-bold tabular-nums">
+                {detail.stock}
+                <span className="ml-1 text-sm font-normal text-muted-foreground-strong">ชิ้น</span>
+              </span>
+            </div>
+            <dl className="mt-2 space-y-1 border-t pt-2 text-sm tabular-nums">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground-strong">จองในออเดอร์ที่ยังไม่ตัดสต็อก</dt>
+                <dd>{detail.reserved.toLocaleString()}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground-strong">เหลือขาย</dt>
+                <dd className="font-semibold">
+                  <AvailableStock stock={detail.stock} reserved={detail.reserved} />
+                </dd>
+              </div>
+            </dl>
           </div>
 
           {showForm ? (
