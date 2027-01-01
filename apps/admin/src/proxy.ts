@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import axios from "axios"
 import { getSessionCookie } from "better-auth/cookies"
 
-import { START_PAGE } from "@/lib/start-page"
+import { START_PATH } from "@/lib/start-page"
 
 const guestOnlyRoutes = ["/login", "/forgot-password"]
 const publicRoutes = [...guestOnlyRoutes, "/reset-password"]
@@ -31,7 +31,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (guestOnlyRoutes.includes(path) && hasCookie && (await hasValidSession(req))) {
-    return NextResponse.redirect(new URL(START_PAGE, req.url))
+    return NextResponse.redirect(new URL(START_PATH, req.url))
   }
 
   return NextResponse.next()
