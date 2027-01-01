@@ -34,6 +34,7 @@ describe("เมนูหลัก", () => {
     ["/customers/abc", "/customers"],
     ["/reports/sales", "/reports/sales"],
     ["/reports/payments", "/reports/sales"],
+    ["/reports/products", "/reports/sales"],
     ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(getActiveMenuUrl(pathname)).toBe(expected)

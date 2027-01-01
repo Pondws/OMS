@@ -101,6 +101,7 @@ const MENU_URLS = SIDEBAR_MENUS.flatMap((menu) => menu.items).map((item) => item
 /** หน้าที่เปิดจากแท็บในหน้าอื่น ไม่มีเมนูของตัวเอง */
 const TAB_PAGES: Record<string, string> = {
   [MODULE_PAGES.paymentReport.path]: MODULE_PAGES.salesReport.path,
+  [MODULE_PAGES.productReport.path]: MODULE_PAGES.salesReport.path,
 }
 
 export const getActiveMenuUrl = (pathname: string) => {
