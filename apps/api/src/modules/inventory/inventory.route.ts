@@ -12,7 +12,8 @@ import {
 export const inventoryRouter = Router()
 
 inventoryRouter.get("/", validate({ query: getInventoryQuerySchema }), inventoryController.getAll)
-// ต้องอยู่ก่อน /:id ไม่งั้น "movements" จะถูกอ่านเป็น id
+// สองเส้นทางนี้ต้องอยู่ก่อน /:id ไม่งั้นชื่อจะถูกอ่านเป็น id
+inventoryRouter.get("/counts", inventoryController.getCounts)
 inventoryRouter.get(
   "/movements",
   validate({ query: getMovementsQuerySchema }),

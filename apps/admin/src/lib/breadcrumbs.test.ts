@@ -4,6 +4,7 @@ import { getBreadcrumbs, getPageTitle } from "./breadcrumbs"
 
 describe("getBreadcrumbs", () => {
   it.each([
+    ["/dashboard", ["แดชบอร์ด"]],
     ["/products", ["สินค้า"]],
     ["/products/categories", ["หมวดหมู่สินค้า"]],
     ["/products/tags", ["แท็กสินค้า"]],

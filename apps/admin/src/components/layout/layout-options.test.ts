@@ -8,6 +8,7 @@ import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
 describe("เมนูหลัก", () => {
   it("คงเมนูย่อยแบบเดิม และมีเฉพาะหน้าที่เปิดได้จริง", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
+      ["แดชบอร์ด", ["แดชบอร์ด"]],
       ["ออเดอร์", ["ออเดอร์", "งานผลิต", "ตารางนัด", "รายการเงิน"]],
       ["ลูกค้า", ["ลูกค้า"]],
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
@@ -17,6 +18,7 @@ describe("เมนูหลัก", () => {
   })
 
   it.each([
+    ["/dashboard", "/dashboard"],
     ["/products", "/products"],
     ["/products/new", "/products"],
     ["/products/categories", "/products/categories"],
@@ -57,10 +59,11 @@ describe("getVisibleMenus", () => {
     expect(titles({ ...NONE, staff: "view" })).toEqual(["พนักงาน"])
   })
 
-  it("ครัวไม่เห็นเมนูออเดอร์และลูกค้า ส่วนพนักงานเห็น", () => {
+  it("ครัวไม่เห็นเมนูแดชบอร์ด ออเดอร์ และลูกค้า ส่วนพนักงานเห็น", () => {
     const kitchen: Permissions = { ...NONE, product: "view", inventory: "edit" }
     expect(titles(kitchen)).not.toContain("ลูกค้า")
     expect(titles(kitchen)).not.toContain("ออเดอร์")
+    expect(titles(kitchen)).not.toContain("แดชบอร์ด")
     expect(titles({ ...kitchen, customer: "edit" })).toContain("ลูกค้า")
     expect(titles({ ...kitchen, order: "edit" })).toContain("ออเดอร์")
   })
@@ -68,8 +71,9 @@ describe("getVisibleMenus", () => {
   it("รายการเงินขึ้นกับสิทธิ์การเงิน ไม่ใช่สิทธิ์ออเดอร์", () => {
     const items = (permissions: Permissions) =>
       getVisibleMenus(permissions).flatMap((menu) => menu.items.map(({ title }) => title))
-    expect(items({ ...NONE, order: "view" })).toEqual(["ออเดอร์", "ตารางนัด"])
+    expect(items({ ...NONE, order: "view" })).toEqual(["แดชบอร์ด", "ออเดอร์", "ตารางนัด"])
     expect(items({ ...NONE, order: "view", payment: "view" })).toEqual([
+      "แดชบอร์ด",
       "ออเดอร์",
       "ตารางนัด",
       "รายการเงิน",

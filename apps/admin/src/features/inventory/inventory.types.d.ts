@@ -3,6 +3,7 @@ import type { PaginationType } from "@/types/pagination-type"
 
 import type { INVENTORY_SORTS, MOVEMENT_SORTS } from "./inventory.const"
 import type {
+  CountsResponse,
   FilteredSkuResponse,
   ItemResponse,
   MovementResponse,
@@ -10,6 +11,7 @@ import type {
 } from "./inventory.response"
 
 export namespace InventoryType {
+  export type Counts = CountsResponse
   export type Item = ItemResponse
   export type StockStatus = Item["stockStatus"]
   export type AdjustType = "RESTOCK" | "DAMAGED" | "COUNT"

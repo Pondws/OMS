@@ -61,6 +61,57 @@ describe("POST /inventory/adjustments", () => {
   })
 })
 
+describe("GET /inventory/counts", () => {
+  const counts = async () => (await agent.get("/api/v1/inventory/counts").expect(200)).body.data
+
+  it("ไม่มี SKU ได้ 0", async () => {
+    expect(await counts()).toEqual({ low: 0, out: 0 })
+  })
+
+  it("นับ 0 เป็นหมด และ 1 ถึง 5 เป็นใกล้หมด เฉพาะที่เปิดขายและยังไม่ถูกลบ", async () => {
+    for (const stock of [0, 1, 5, 6]) await createSku(stock, `STOCK-${stock}`)
+    const closed = await createSku(0, "CLOSED")
+    const closedProduct = await createSku(5, "CLOSED-PRODUCT")
+    const deleted = await createSku(0, "DELETED")
+    const deletedProduct = await createSku(5, "DELETED-PRODUCT")
+    const deletedAt = new Date()
+    await prisma.productSku.update({ where: { id: closed.id }, data: { status: "INACTIVE" } })
+    await prisma.product.update({
+      where: { id: closedProduct.productId },
+      data: { status: "INACTIVE" },
+    })
+    await prisma.productSku.update({ where: { id: deleted.id }, data: { deletedAt } })
+    await prisma.product.update({ where: { id: deletedProduct.productId }, data: { deletedAt } })
+
+    expect(await counts()).toEqual({ low: 2, out: 1 })
+  })
+
+  it("เรียงที่เปิดขายก่อนแล้วสต็อกน้อยก่อน แถวแรก ๆ คือ SKU ที่นับพอดี", async () => {
+    for (const [stock, sku] of [
+      [9, "PLENTY"],
+      [5, "LOW"],
+      [0, "OUT"],
+      [0, "CLOSED"],
+    ] as const) {
+      const { id } = await createSku(stock, sku)
+      if (sku === "CLOSED") {
+        await prisma.productSku.update({ where: { id }, data: { status: "INACTIVE" } })
+      }
+    }
+
+    const { low, out } = await counts()
+    const { data } = (
+      await agent
+        .get("/api/v1/inventory")
+        .query({ sortBy: "status,stock", sortDir: "asc,asc" })
+        .expect(200)
+    ).body
+    const skus = data.map(({ sku }: { sku: string }) => sku)
+    expect(skus).toEqual(["OUT", "LOW", "PLENTY", "CLOSED"])
+    expect(skus.slice(0, low + out)).toEqual(["OUT", "LOW"])
+  })
+})
+
 describe("SKU ที่ลบแล้ว", () => {
   it("ไม่ขึ้นในสต็อก และดูหรือปรับสต็อกตอบ 404 โดยยอดไม่เปลี่ยน", async () => {
     const live = await createSku(1, "LIVE")

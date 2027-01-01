@@ -47,6 +47,16 @@ describe("getAll", () => {
   })
 })
 
+describe("getCounts", () => {
+  it("คืนจำนวนที่ใกล้หมดและหมด ขาดไปเป็น error ไม่ใช่แสดงว่าไม่มี", async () => {
+    respond("get", { data: { low: 2, out: 1 } })
+    await expect(inventoryApi.getCounts()).resolves.toStrictEqual({ low: 2, out: 1 })
+
+    respond("get", { data: { low: 2 } })
+    await expect(inventoryApi.getCounts()).rejects.toThrow()
+  })
+})
+
 describe("getById", () => {
   const detail = { ...item, recentMovement: [movement], movementCount: 4 }
 

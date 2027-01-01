@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { Prisma } from "../generated/prisma/client"
+import { Prisma, type OrderStatus } from "../generated/prisma/client"
 import { storageBucket } from "../src/lib/image-storage"
 import { moneySummary } from "../src/modules/order/order.money"
+import { ORDER_VIEWS } from "../src/modules/order/order.schema"
 import { createSku, login, prisma, resetShop, waitUntilBlocked } from "./helpers/db"
 
 type Session = Awaited<ReturnType<typeof login>>
@@ -656,14 +657,24 @@ describe("GET /orders", () => {
       expect(ids.length).toBeGreaterThan(0)
       expect(await idsOf({ paymentStatus, limit: 100 })).toEqual(ids)
     }
+    const sumOf = (field: "outstanding" | "amountToReturn") =>
+      orders
+        .reduce((sum, order) => sum.plus(moneySummary(order)[field]), new Prisma.Decimal(0))
+        .toFixed(2)
     const owed = expected((money) => money.outstanding.gt(0))
     expect(await idsOf({ view: "outstanding", limit: 100 })).toEqual(owed)
-    expect((await counts()).outstanding).toBe(owed.length)
+    expect(await counts()).toMatchObject({
+      outstanding: owed.length,
+      outstandingAmount: sumOf("outstanding"),
+    })
 
     const toReturn = expected((money) => money.amountToReturn.gt(0))
     expect(toReturn.length).toBeGreaterThan(0)
     expect(await idsOf({ view: "toReturn", limit: 100 })).toEqual(toReturn)
-    expect((await counts()).toReturn).toBe(toReturn.length)
+    expect(await counts()).toMatchObject({
+      toReturn: toReturn.length,
+      toReturnAmount: sumOf("amountToReturn"),
+    })
   })
 
   it("รายการบอกยอดที่ต้องคืน", async () => {
@@ -693,7 +704,93 @@ describe("GET /orders/counts", () => {
       toReturn: 0,
       inProduction: 0,
       completed: 0,
+      confirmed: 0,
+      ready: 0,
+      overdue: 0,
+      outstandingAmount: "0.00",
+      toReturnAmount: "0.00",
     })
+  })
+
+  it("ยอดค้างไม่รวมออเดอร์ที่ยกเลิก และยอดต้องคืนหักส่วนที่คืนไปแล้ว", async () => {
+    await seedOrder({ total: "100.50", receivedAmount: "40", refundedAmount: "10.25" })
+    await seedOrder({ total: "1000", status: "COMPLETED", receivedAmount: "999.99" })
+    await seedOrder({ total: "500", status: "CANCELLED" })
+    await seedOrder({
+      total: "500",
+      status: "CANCELLED",
+      receivedAmount: "50",
+      refundedAmount: "20",
+    })
+    await seedOrder({ total: "100", status: "READY", receivedAmount: "130.50" })
+    await seedOrder({
+      total: "80",
+      status: "CANCELLED",
+      receivedAmount: "80",
+      refundedAmount: "80",
+    })
+
+    expect(await counts()).toMatchObject({
+      outstanding: 2,
+      outstandingAmount: "70.76",
+      toReturn: 2,
+      toReturnAmount: "60.50",
+    })
+  })
+
+  it("จำนวนของแต่ละขั้นตอนตรงกับรายการที่กรองสถานะนั้น", async () => {
+    const amounts = {
+      PENDING: 1,
+      CONFIRMED: 2,
+      IN_PRODUCTION: 3,
+      READY: 4,
+      COMPLETED: 1,
+      CANCELLED: 1,
+    }
+    for (const [status, amount] of Object.entries(amounts)) {
+      for (let n = 0; n < amount; n++) await seedOrder({ status: status as OrderStatus })
+    }
+
+    const { pending, confirmed, inProduction, ready } = await counts()
+    expect({ pending, confirmed, inProduction, ready }).toEqual({
+      pending: 1,
+      confirmed: 2,
+      inProduction: 3,
+      ready: 4,
+    })
+    expect((await list({ status: "CONFIRMED" })).meta.total).toBe(confirmed)
+    expect((await list({ status: "READY" })).meta.total).toBe(ready)
+  })
+
+  it("เลยเวลานัดนับหลังเวลานั้นพอดี เฉพาะที่ยังไม่จบ และตรงกับตารางนัดของวันนี้", async () => {
+    const midnight =
+      Math.floor((Date.now() + 7 * 60 * 60 * 1000) / DAY) * DAY + DAY - 7 * 60 * 60 * 1000
+    const at = (time: number, status: OrderStatus = "READY") =>
+      seedOrder({ dueAt: new Date(time), status })
+    await at(midnight - 1)
+    await at(midnight - 1, "CANCELLED")
+    await at(midnight, "COMPLETED")
+    await at(midnight, "PENDING")
+    await at(midnight + 1)
+
+    for (const [now, expected] of [
+      [midnight - 1, 0],
+      [midnight, 1],
+      [midnight + 1, 2],
+      [midnight + 2, 3],
+    ]) {
+      vi.useFakeTimers({ toFake: ["Date"], now })
+      const { overdue } = await counts()
+      expect(overdue).toBe(expected)
+
+      const day = new Date(now + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      const schedule = (await staff.agent.get(`${PATH}/schedule`).query({ day }).expect(200)).body
+      const late = schedule.data.orders.filter(
+        ({ dueAt, status }: { dueAt: string; status: string }) =>
+          Date.parse(dueAt) < now && status !== "COMPLETED",
+      )
+      expect(schedule.meta.overdueTotal + late.length).toBe(overdue)
+    }
   })
 
   it("ต้องส่งวันนี้ใช้วันของไทย และทุกมุมมองนับตรงกับรายการ ทั้งตอน 00:00 และ 23:59", async () => {
@@ -719,10 +816,15 @@ describe("GET /orders/counts", () => {
         toReturn: 0,
         inProduction: 1,
         completed: 1,
+        confirmed: 0,
+        ready: 1,
+        overdue: now === midnight ? 1 : 2,
+        outstandingAmount: "360.00",
+        toReturnAmount: "0.00",
       })
       expect(await idsOf({ view: "dueToday" })).toEqual([first.id, last.id])
-      for (const [view, count] of Object.entries(result)) {
-        expect((await list({ view })).meta.total).toBe(count)
+      for (const view of ORDER_VIEWS) {
+        expect((await list({ view })).meta.total).toBe(result[view])
       }
     }
   })

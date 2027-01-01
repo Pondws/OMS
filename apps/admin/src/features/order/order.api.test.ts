@@ -121,6 +121,11 @@ const counts = {
   toReturn: 1,
   inProduction: 0,
   completed: 2,
+  confirmed: 1,
+  ready: 1,
+  overdue: 1,
+  outstandingAmount: "360.00",
+  toReturnAmount: "30.00",
 }
 
 const respond = (data: unknown) => vi.spyOn(apiClient, "get").mockResolvedValue({ data })
@@ -156,6 +161,12 @@ describe("orderApi", () => {
     await expect(orderApi.getCounts()).rejects.toThrow()
 
     respond({ data: { ...counts, toReturn: undefined } })
+    await expect(orderApi.getCounts()).rejects.toThrow()
+
+    respond({ data: { ...counts, overdue: undefined } })
+    await expect(orderApi.getCounts()).rejects.toThrow()
+
+    respond({ data: { ...counts, outstandingAmount: 360 } })
     await expect(orderApi.getCounts()).rejects.toThrow()
   })
 

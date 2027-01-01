@@ -11,6 +11,10 @@ export const inventoryApi = {
     const res = await apiClient.get(PREFIX_INVENTORY, { params: toQueryParams(params) })
     return response.list.parse(res.data)
   },
+  getCounts: async () => {
+    const res = await apiClient.get(`${PREFIX_INVENTORY}/counts`)
+    return response.counts.parse(res.data).data
+  },
   getById: async (id: string) => {
     const res = await apiClient.get(`${PREFIX_INVENTORY}/${id}`)
     return response.detail.parse(res.data).data

@@ -15,6 +15,7 @@ export const INVENTORY = {
   queryKey: {
     all: ["inventory"] as const,
     list: (params: object) => ["inventory", "list", params] as const,
+    counts: ["inventory", "counts"] as const,
     detail: (id: string) => ["inventory", "detail", id] as const,
     movements: (params: object) => ["inventory", "movements", params] as const,
   },
