@@ -2,6 +2,7 @@ import { Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { hasPermission } from "../../permissions"
+import { withLateRefunds } from "../order/late-refunds"
 import { moneySummary, type MoneyFields } from "../order/order.money"
 import { pendingAmountOf, type PaymentFacts } from "../payment/payment.rules"
 import { CUSTOMER_NOT_FOUND } from "./lock-customer"
@@ -37,7 +38,7 @@ export const findOpenMoneyOrders = async (client: Prisma.TransactionClient, cust
     orderBy: { number: "asc" },
   })
 
-  return orders.flatMap((order) => {
+  return (await withLateRefunds(client, orders)).flatMap((order) => {
     const open = openMoneyOf(order)
     if (!open) return []
     return {

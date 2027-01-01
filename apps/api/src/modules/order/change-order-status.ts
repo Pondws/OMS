@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
 import type { Actor } from "../payment/order-ledger"
 import { pendingAmountOf } from "../payment/payment.rules"
+import { withLateRefund } from "./late-refunds"
 import { lockOrder } from "./lock-order"
 import { getStockLines, moveStock, stockItemSelect } from "./order-stock"
 import type { ChangeOrderStatus } from "./order.schema"
@@ -74,7 +75,10 @@ export const changeOrderStatus = (actor: Actor, id: string, body: ChangeOrderSta
   prisma.$transaction(
     async (tx) => {
       await lockOrder(tx, id)
-      const order = await tx.order.findUniqueOrThrow({ where: { id }, select: orderSelect })
+      const order = await withLateRefund(
+        tx,
+        await tx.order.findUniqueOrThrow({ where: { id }, select: orderSelect }),
+      )
 
       const isStatusChanged = order.status !== body.from
       if (isStatusChanged || order.updatedAt.getTime() !== body.updatedAt.getTime()) {

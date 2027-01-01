@@ -1,6 +1,7 @@
 import { OrderActivityType, Prisma, type UserRole } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { MAX_AMOUNT } from "../../shared/schemas/money"
+import { withLateRefund } from "../order/late-refunds"
 import { lockOrder } from "../order/lock-order"
 
 type Tx = Prisma.TransactionClient
@@ -25,11 +26,16 @@ export const ledgerSelect = {
   updatedAt: true,
 } satisfies Prisma.OrderSelect
 
-export type OrderLedger = Prisma.OrderGetPayload<{ select: typeof ledgerSelect }>
+export type OrderLedger = Prisma.OrderGetPayload<{ select: typeof ledgerSelect }> & {
+  refundedAfterCompletion: Prisma.Decimal
+}
 
 export const lockLedger = async (tx: Tx, orderId: string): Promise<OrderLedger> => {
   await lockOrder(tx, orderId)
-  return tx.order.findUniqueOrThrow({ where: { id: orderId }, select: ledgerSelect })
+  return withLateRefund(
+    tx,
+    await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: ledgerSelect }),
+  )
 }
 
 /** ผู้เรียกต้องล็อกออเดอร์แล้ว */

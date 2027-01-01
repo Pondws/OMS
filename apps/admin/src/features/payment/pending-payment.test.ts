@@ -34,7 +34,14 @@ const money: PaymentType.OrderMoney = {
 const openOrder = (userId = "u1", orderId = "o1") => {
   const client = new QueryClient()
   client.setQueryData(meQuery.queryKey, { id: userId } as never)
-  const props = { orderId, orderName: "ออเดอร์ #1", money, payments: [], onImageError: () => {} }
+  const props = {
+    orderId,
+    orderName: "ออเดอร์ #1",
+    money,
+    isCompleted: false,
+    payments: [],
+    onImageError: () => {},
+  }
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client }, createElement(OrderPayments, props)),
   )

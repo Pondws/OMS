@@ -2,17 +2,19 @@ import { Prisma } from "../../../generated/prisma/client"
 import { escapeLike } from "../../utils/equals-insensitive"
 import { nextDay, startOfThaiDay } from "../../utils/thai-day"
 import { stripPhone } from "../customer/customer.schema"
+import { REFUNDED_AFTER_COMPLETION } from "./late-refunds"
 import type { GetOrders, OrderView } from "./order.schema"
 
 // เขียนเป็น SQL เพราะเงื่อนไขของ Prisma ลบสองคอลัมน์แล้วเทียบกับอีกคอลัมน์ไม่ได้
 const NET_RECEIVED = Prisma.sql`(received_amount - refunded_amount)`
+const CREDITED = Prisma.sql`(${NET_RECEIVED} + ${REFUNDED_AFTER_COMPLETION})`
 
 /** สูตรเดียวกับ paymentStatusOf ใน order.money.ts */
 export const PAYMENT_STATUS = Prisma.sql`
   CASE
     WHEN refunded_amount > 0 AND ${NET_RECEIVED} = 0 THEN 'REFUNDED'
-    WHEN ${NET_RECEIVED} >= total THEN 'PAID'
-    WHEN ${NET_RECEIVED} > 0 THEN 'PARTIAL'
+    WHEN ${CREDITED} >= total THEN 'PAID'
+    WHEN ${CREDITED} > 0 THEN 'PARTIAL'
     ELSE 'UNPAID'
   END
 `
@@ -30,7 +32,7 @@ export const viewConditions = (now = new Date()): Record<OrderView, Prisma.Sql> 
       due_at >= ${today} AND due_at < ${nextDay(today)}
       AND status NOT IN ('COMPLETED', 'CANCELLED')
     `,
-    outstanding: Prisma.sql`${NET_RECEIVED} < total AND status <> 'CANCELLED'`,
+    outstanding: Prisma.sql`${CREDITED} < total AND status <> 'CANCELLED'`,
     toReturn: Prisma.sql`${NET_RECEIVED} > ${PAYABLE}`,
     inProduction: Prisma.sql`status = 'IN_PRODUCTION'`,
     completed: Prisma.sql`status = 'COMPLETED'`,
@@ -49,7 +51,7 @@ export const summaryColumns = (now = new Date()) => {
       )::int AS "overdue"
     `,
     Prisma.sql`
-      COALESCE(SUM(${PAYABLE} - ${NET_RECEIVED}) FILTER (WHERE ${outstanding}), 0)
+      COALESCE(SUM(${PAYABLE} - ${CREDITED}) FILTER (WHERE ${outstanding}), 0)
         AS "outstandingAmount"
     `,
     Prisma.sql`

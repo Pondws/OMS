@@ -151,6 +151,7 @@ function OrderContent({
               orderName={`${ORDER.name} ${formatOrderNumber(order.number)}`}
               money={order.money}
               payments={order.payments}
+              isCompleted={order.status === "COMPLETED"}
               onImageError={onImageError}
             />
             <OrderActivities order={order} />

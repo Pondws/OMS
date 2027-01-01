@@ -628,3 +628,166 @@ it("พนักงานคืนเงินและยกเลิกรา�
   await kitchen.agent.get(`/api/v1/orders/${id}`).expect(403)
   expect(await prisma.payment.count()).toBe(1)
 })
+
+describe("คืนเงินหลังออเดอร์สำเร็จ", () => {
+  const ORDERS = "/api/v1/orders"
+  const DUE_DAY = "2027-01-15"
+
+  const complete = async (id: string) => {
+    const { updatedAt } = await prisma.order.findUniqueOrThrow({ where: { id } })
+    await manager.agent
+      .post(`${ORDERS}/${id}/status`)
+      .send({ from: "READY", to: "COMPLETED", updatedAt, reason: "ลูกค้ารับของแล้ว" })
+      .expect(200)
+  }
+  const ready = async (received: string) => {
+    const customer = await prisma.customer.create({ data: { name: "สมใจ", phone: "0812345678" } })
+    const order = await seedOrder({ total: "1000", status: "READY", customerId: customer.id })
+    await receive(cash(order.id, received))
+    return { id: order.id, customerId: customer.id }
+  }
+  const get = async (path: string) => (await manager.agent.get(path).expect(200)).body.data
+
+  /** ยอดเดียวกันต้องตรงกันทุกที่ที่แสดง */
+  const shownEverywhere = async ({ id, customerId }: { id: string; customerId: string }) => {
+    const [status, , outstanding] = await moneyOf(id)
+    const [row] = await get(ORDERS)
+    const tab = await get(`${ORDERS}?view=outstanding`)
+    const filtered = await get(`${ORDERS}?paymentStatus=${status}`)
+    const counts = await get(`${ORDERS}/counts`)
+    const schedule = await get(`${ORDERS}/schedule?day=${DUE_DAY}`)
+    const openMoney = await get(`/api/v1/customers/${customerId}/open-money`)
+    const isOwed = outstanding !== "0.00"
+
+    expect(row.paymentStatus).toBe(status)
+    expect(filtered).toHaveLength(1)
+    expect(tab).toHaveLength(isOwed ? 1 : 0)
+    expect(counts).toMatchObject({ outstanding: isOwed ? 1 : 0, outstandingAmount: outstanding })
+    expect(schedule.orders).toMatchObject([{ outstanding }])
+    expect(openMoney[0]?.outstanding ?? "0.00").toBe(outstanding)
+  }
+
+  it.each([
+    ["จ่ายครบแล้วคืนบางส่วน", "1000", "200", ["PAID", "800.00", "0.00", "0.00"]],
+    ["จ่ายครบแล้วคืนทั้งหมด", "1000", "1000", ["REFUNDED", "0.00", "0.00", "0.00"]],
+    ["ยังค้างตอนสำเร็จ", "600", null, ["PARTIAL", "600.00", "400.00", "0.00"]],
+    ["ยังค้างตอนสำเร็จ แล้วคืนทั้งหมด", "600", "600", ["REFUNDED", "0.00", "400.00", "0.00"]],
+  ])("%s", async (_label, received, refunded, expected) => {
+    const order = await ready(received)
+    await complete(order.id)
+    if (refunded) await ok("/refunds", refund(order.id, refunded))
+
+    expect(await moneyOf(order.id)).toEqual(expected)
+    await shownEverywhere(order)
+  })
+
+  it("รับเกินแล้วคืนส่วนเกิน ไม่เหลือยอดค้างหรือยอดต้องคืน", async () => {
+    const order = await ready("600")
+    const { id: paymentId } = await receive(transfer(order.id, "400"))
+    await ok(`/${paymentId}/confirm`, { amount: "600" }, staff)
+    await complete(order.id)
+    expect(await moneyOf(order.id)).toEqual(["PAID", "1200.00", "0.00", "200.00"])
+
+    await ok("/refunds", refund(order.id, "200"))
+    expect(await moneyOf(order.id)).toEqual(["PAID", "1000.00", "0.00", "0.00"])
+    await shownEverywhere(order)
+  })
+
+  it("คืนก่อนสำเร็จยังนับเป็นยอดค้าง", async () => {
+    const order = await ready("1000")
+    await ok("/refunds", refund(order.id, "200"))
+    await complete(order.id)
+    expect(await moneyOf(order.id)).toEqual(["PARTIAL", "800.00", "200.00", "0.00"])
+    await shownEverywhere(order)
+  })
+
+  it("คืนแล้วรับเงินเพิ่มไม่ได้ และยกเลิกรายการคืนแล้วยอดกลับเป็นเดิม", async () => {
+    const order = await ready("1000")
+    await complete(order.id)
+    const { id: refundId } = await ok("/refunds", refund(order.id, "200"))
+
+    expect((await detail(order.id)).money).toMatchObject({
+      receivable: "0.00",
+      actions: ["REFUND"],
+    })
+    expect((await post("", cash(order.id, "1"))).status).toBe(409)
+
+    await ok(`/${refundId}/void`, { reason: "บันทึกผิด" })
+    expect(await moneyOf(order.id)).toEqual(["PAID", "1000.00", "0.00", "0.00"])
+  })
+
+  it("คืนจนหมดเป็นสองครั้ง ไม่เหลือยอดค้าง และรับเงินเพิ่มไม่ได้", async () => {
+    const order = await ready("1000")
+    await complete(order.id)
+    await ok("/refunds", refund(order.id, "400"))
+    await ok("/refunds", refund(order.id, "600"))
+
+    expect(await moneyOf(order.id)).toEqual(["REFUNDED", "0.00", "0.00", "0.00"])
+    expect((await detail(order.id)).money).toMatchObject({ receivable: "0.00", actions: [] })
+    await shownEverywhere(order)
+  })
+
+  it("ยังค้างตอนสำเร็จ คืนบางส่วนแล้วรับได้เท่ายอดที่ค้างเดิม", async () => {
+    const order = await ready("600")
+    await complete(order.id)
+    await ok("/refunds", refund(order.id, "200"))
+    expect((await detail(order.id)).money).toMatchObject({
+      receivable: "400.00",
+      actions: ["RECEIVE", "RECEIVE_BELOW_DEPOSIT", "REFUND"],
+    })
+
+    expect((await post("", cash(order.id, "400.01"))).status).toBe(409)
+    await receive(cash(order.id, "400"))
+    expect(await moneyOf(order.id)).toEqual(["PAID", "800.00", "0.00", "0.00"])
+  })
+
+  it("ยกเลิกรายการรับที่บันทึกผิดทำให้ยอดค้างกลับมา ต่างจากการคืนเงิน", async () => {
+    const order = await ready("600")
+    const { id: wrongId } = await receive(cash(order.id, "400"))
+    await complete(order.id)
+    await ok("/refunds", refund(order.id, "100"))
+    await ok(`/${wrongId}/void`, { reason: "บันทึกผิด" })
+
+    expect(await moneyOf(order.id)).toEqual(["PARTIAL", "500.00", "400.00", "0.00"])
+    await shownEverywhere(order)
+  })
+
+  it("กล่องตรวจสลิปแสดงยอดค้างที่ไม่รวมเงินที่คืนหลังสำเร็จ", async () => {
+    const order = await ready("600")
+    const { id: slipId } = await receive(transfer(order.id, "400"))
+    await complete(order.id)
+    await ok("/refunds", refund(order.id, "200"))
+    expect((await get(`${PATH}/${slipId}`)).order.outstanding).toBe("400.00")
+
+    await ok(`/${slipId}/confirm`, { amount: "400" }, staff)
+    expect(await moneyOf(order.id)).toEqual(["PAID", "800.00", "0.00", "0.00"])
+  })
+
+  it("คืนเงินที่รอล็อกอยู่ระหว่างเปลี่ยนเป็นสำเร็จ นับว่าคืนหลังสำเร็จ", async () => {
+    const order = await ready("1000")
+    let sent: Promise<Answer> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "order" WHERE id = ${order.id}::uuid FOR UPDATE`
+      sent = post("/refunds", refund(order.id, "200"))
+      await waitUntilBlocked(1)
+      const completedAt = new Date()
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: "COMPLETED",
+          activities: {
+            create: {
+              type: "STATUS_CHANGED",
+              fromStatus: "READY",
+              toStatus: "COMPLETED",
+              createdById: manager.userId,
+              createdAt: completedAt,
+            },
+          },
+        },
+      })
+    })
+    expect((await sent)?.status).toBe(201)
+    expect(await moneyOf(order.id)).toEqual(["PAID", "800.00", "0.00", "0.00"])
+  })
+})

@@ -25,6 +25,7 @@ const facts = (overrides: Partial<StatusFacts> = {}): StatusFacts => ({
   total: decimal("1000"),
   receivedAmount: decimal("1000"),
   refundedAmount: decimal("0"),
+  refundedAfterCompletion: new Prisma.Decimal(0),
   pendingAmount: decimal("0"),
   hasCustomCake: false,
   stockLines: [],

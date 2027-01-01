@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortFirst } from "../../utils/sorting"
 import { nextDay } from "../../utils/thai-day"
+import { withLateRefund } from "../order/late-refunds"
 import { moneySummary } from "../order/order.money"
 import { toImage } from "../order/order.response"
 import { signImages } from "../order/sign-images"
@@ -114,7 +115,7 @@ export const paymentService = {
     if (!payment) throw new AppError(404, PAYMENT_NOT_FOUND)
 
     const { slipPath, order } = payment
-    const { outstanding, netReceived } = moneySummary(order)
+    const { outstanding, netReceived } = moneySummary(await withLateRefund(prisma, order))
     const urls = await signImages(order.id, slipPath ? [slipPath] : [])
 
     return {

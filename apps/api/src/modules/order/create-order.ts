@@ -8,6 +8,7 @@ import { startOfThaiDay } from "../../utils/thai-day"
 import { lockCustomer } from "../customer/lock-customer"
 import { ledgerSelect, type Actor } from "../payment/order-ledger"
 import { saveReceipt } from "../payment/record-payment"
+import { withLateRefund } from "./late-refunds"
 import {
   assertSellable,
   customerFieldsOf,
@@ -78,7 +79,14 @@ const saveOrder = (actor: Actor, body: CreateOrder) =>
     })
     if (body.payment) {
       // ใช้ requestId ของออเดอร์ เพราะบันทึกพร้อมกันเสมอ ส่งซ้ำจึงไม่มีทางได้เงินเพิ่ม
-      await saveReceipt(tx, actor, order, body.requestId, body.payment, "payment.")
+      await saveReceipt(
+        tx,
+        actor,
+        await withLateRefund(tx, order),
+        body.requestId,
+        body.payment,
+        "payment.",
+      )
     }
     return { id: order.id, number: order.number }
   })

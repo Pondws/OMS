@@ -11,12 +11,14 @@ const summary = (
   received = "0",
   refunded = "0",
   status: OrderStatus = "CONFIRMED",
+  refundedAfterCompletion = "0",
 ) => {
   const { paymentStatus, ...amounts } = moneySummary({
     status,
     total: decimal(total),
     receivedAmount: decimal(received),
     refundedAmount: decimal(refunded),
+    refundedAfterCompletion: decimal(refundedAfterCompletion),
   })
   return {
     paymentStatus,
@@ -75,6 +77,26 @@ describe("ยอดค้างและยอดที่ต้องคืน"
   ])("%s", (_label, status, received, refunded, netReceived, outstanding, amountToReturn) => {
     expect(summary("1430", received, refunded, status)).toMatchObject({
       netReceived,
+      outstanding,
+      amountToReturn,
+    })
+  })
+})
+
+describe("คืนเงินหลังออเดอร์สำเร็จ ไม่นับเป็นยอดค้าง", () => {
+  it.each([
+    ["จ่ายครบแล้วคืนบางส่วน", "1000", "200", "200", "PAID", "0.00", "0.00"],
+    ["จ่ายครบแล้วคืนทั้งหมด", "1000", "1000", "1000", "REFUNDED", "0.00", "0.00"],
+    ["ยังค้างตอนสำเร็จ", "600", "0", "0", "PARTIAL", "400.00", "0.00"],
+    ["ยังค้างตอนสำเร็จ แล้วคืนบางส่วน", "600", "200", "200", "PARTIAL", "400.00", "0.00"],
+    ["ยังค้างตอนสำเร็จ แล้วคืนทั้งหมด", "600", "600", "600", "REFUNDED", "400.00", "0.00"],
+    ["รับเกินแล้วคืนส่วนเกิน", "1200", "200", "200", "PAID", "0.00", "0.00"],
+    ["รับเกินแล้วคืนไม่ครบส่วนเกิน", "1200", "150", "150", "PAID", "0.00", "50.00"],
+    ["คืนก่อนสำเร็จยังนับ", "1000", "200", "0", "PARTIAL", "200.00", "0.00"],
+    ["คืนทั้งก่อนและหลังสำเร็จ", "1000", "300", "200", "PARTIAL", "100.00", "0.00"],
+  ])("%s", (_label, received, refunded, late, paymentStatus, outstanding, amountToReturn) => {
+    expect(summary("1000", received, refunded, "COMPLETED", late)).toMatchObject({
+      paymentStatus,
       outstanding,
       amountToReturn,
     })

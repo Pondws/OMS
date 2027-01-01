@@ -15,6 +15,8 @@ export type MoneyFields = {
   /** ยอดที่ยืนยันแล้ว ก่อนหักยอดคืน */
   receivedAmount: Decimal
   refundedAmount: Decimal
+  /** ส่วนของ refundedAmount ที่คืนหลังออเดอร์สำเร็จ หาได้จาก withLateRefunds */
+  refundedAfterCompletion: Decimal
 }
 
 export const orderTotals = ({
@@ -38,10 +40,11 @@ const paymentStatusOf = (
   total: Decimal,
   refundedAmount: Decimal,
   netReceived: Decimal,
+  credited: Decimal,
 ): OrderPaymentStatus => {
   if (refundedAmount.gt(0) && netReceived.isZero()) return "REFUNDED"
-  if (netReceived.gte(total)) return "PAID"
-  if (netReceived.gt(0)) return "PARTIAL"
+  if (credited.gte(total)) return "PAID"
+  if (credited.gt(0)) return "PARTIAL"
   return "UNPAID"
 }
 
@@ -51,16 +54,24 @@ const depositRequiredOf = (total: Decimal) =>
     : ZERO
 
 /** viewConditions ใน order.filter.ts ใช้สูตรเดียวกันใน SQL แก้แล้วต้องแก้ทั้งสองที่ */
-export const moneySummary = ({ status, total, receivedAmount, refundedAmount }: MoneyFields) => {
+export const moneySummary = ({
+  status,
+  total,
+  receivedAmount,
+  refundedAmount,
+  refundedAfterCompletion,
+}: MoneyFields) => {
   const netReceived = receivedAmount.minus(refundedAmount)
+  // เงินที่ลูกค้าจ่ายแล้ว การคืนเงินหลังสำเร็จไม่ทำให้ลูกค้ากลับมาเป็นหนี้
+  const credited = netReceived.plus(refundedAfterCompletion)
   // ออเดอร์ที่ยกเลิกไม่มีอะไรต้องจ่าย เงินที่รับไว้ทั้งหมดจึงเป็นยอดที่ต้องคืน
   const payable = status === "CANCELLED" ? ZERO : total
 
   return {
-    paymentStatus: paymentStatusOf(total, refundedAmount, netReceived),
+    paymentStatus: paymentStatusOf(total, refundedAmount, netReceived, credited),
     netReceived,
     depositRequired: depositRequiredOf(total),
-    outstanding: Prisma.Decimal.max(payable.minus(netReceived), 0),
+    outstanding: Prisma.Decimal.max(payable.minus(credited), 0),
     amountToReturn: Prisma.Decimal.max(netReceived.minus(payable), 0),
   }
 }
