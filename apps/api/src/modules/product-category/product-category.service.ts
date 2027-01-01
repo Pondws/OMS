@@ -4,6 +4,7 @@ import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
+import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortedPageIds } from "../../utils/sorting"
@@ -133,10 +134,7 @@ export const productCategoryService = {
 
     const where = {
       ...(name && {
-        name: {
-          contains: name,
-          mode: "insensitive" as const,
-        },
+        name: containsInsensitive(name),
       }),
 
       ...(status && {

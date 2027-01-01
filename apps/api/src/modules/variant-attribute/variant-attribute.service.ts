@@ -2,6 +2,7 @@ import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { UpdateStatus } from "../../shared/schemas/status"
+import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPaginationMeta } from "../../utils/pagination"
@@ -182,10 +183,7 @@ export const variantAttributeService = {
 
     const where = {
       ...(name && {
-        name: {
-          contains: name,
-          mode: "insensitive" as const,
-        },
+        name: containsInsensitive(name),
       }),
 
       ...(status && {
@@ -319,10 +317,7 @@ export const variantAttributeService = {
         status: "ACTIVE",
         ...(search
           ? {
-              name: {
-                contains: search,
-                mode: "insensitive",
-              },
+              name: containsInsensitive(search),
             }
           : {}),
       },

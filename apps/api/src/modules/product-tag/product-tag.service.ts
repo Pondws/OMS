@@ -3,6 +3,7 @@ import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
+import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
 import { getPaginationMeta } from "../../utils/pagination"
 import { findPage } from "../../utils/sorting"
@@ -77,10 +78,7 @@ export const productTagService = {
         status: "ACTIVE",
         ...(search
           ? {
-              name: {
-                contains: search,
-                mode: "insensitive",
-              },
+              name: containsInsensitive(search),
             }
           : {}),
       },
