@@ -8,6 +8,7 @@ import { CardBody } from "@/components/shared/card-body"
 import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { Button } from "@/components/ui/button"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import { useMe } from "@/hooks/use-me"
 import { formatBaht } from "@/lib/format-money"
 import { MODULE_PAGES } from "@/lib/module-pages"
 
@@ -15,6 +16,7 @@ import { CheckSlipSheet } from "./check-slip-sheet"
 import { PaymentList } from "./payment-list"
 import { paymentMutations } from "./payment.queries"
 import type { PaymentType } from "./payment.types"
+import { pendingReceipt, pendingRefund } from "./pending-payment"
 import { ReceivePaymentSheet } from "./receive-payment-sheet"
 import { RefundSheet } from "./refund-sheet"
 import { UnknownPaymentMarker } from "./unknown-payment-marker"
@@ -40,17 +42,22 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
   const [openCount, setOpenCount] = useState(0)
 
   const mutations = paymentMutations(useQueryClient())
-  const receive = usePaymentAttempt(mutations.receive, ({ amount, status }) => {
-    toast.success(
-      status === "PENDING"
-        ? `บันทึกเงินโอน ${formatBaht(amount)} แล้ว รอตรวจสลิป`
-        : `รับเงิน ${formatBaht(amount)} แล้ว`,
-    )
-  })
-  const refund = usePaymentAttempt(mutations.refund, ({ amount }) => {
+  const owner = { userId: useMe().data?.id ?? "", orderId }
+  const receive = usePaymentAttempt(
+    mutations.receive,
+    pendingReceipt(owner),
+    ({ amount, status }) => {
+      toast.success(
+        status === "PENDING"
+          ? `บันทึกเงินโอน ${formatBaht(amount)} แล้ว รอตรวจสลิป`
+          : `รับเงิน ${formatBaht(amount)} แล้ว`,
+      )
+    },
+  )
+  const refund = usePaymentAttempt(mutations.refund, pendingRefund(owner), ({ amount }) => {
     toast.success(`บันทึกคืนเงิน ${formatBaht(amount)} แล้ว`)
   })
-  // ออกจากหน้าแล้ว requestId หาย จึงส่งซ้ำเพื่อตรวจผลไม่ได้อีก
+  // ปิดแท็บหรือออกจากระบบแล้วส่งซ้ำเพื่อตรวจผลไม่ได้อีก
   const guard = useLeaveGuard(receive.isUnresolved || refund.isUnresolved, MODULE_PAGES.order.path)
 
   const show = (next: Dialog) => {
@@ -69,12 +76,16 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
       action={
         <div className="flex flex-wrap gap-2">
           {money.actions.includes("REFUND") && (
-            <Button variant="outline" onClick={refund.open}>
+            <Button variant="outline" disabled={refund.unknownBody !== null} onClick={refund.open}>
               คืนเงิน
             </Button>
           )}
           {money.actions.includes("RECEIVE") && (
-            <Button variant="outline" onClick={receive.open}>
+            <Button
+              variant="outline"
+              disabled={receive.unknownBody !== null}
+              onClick={receive.open}
+            >
               รับเงิน
             </Button>
           )}
@@ -88,6 +99,7 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
           isSending={receive.isSending}
           error={receive.error}
           onResend={receive.resend}
+          onForget={receive.forget}
         />
       )}
       {refund.unknownBody && (
@@ -97,6 +109,7 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
           isSending={refund.isSending}
           error={refund.error}
           onResend={refund.resend}
+          onForget={refund.forget}
         />
       )}
       {payments.length === 0 ? (
@@ -131,7 +144,7 @@ export function OrderPayments({ orderId, orderName, money, payments, onImageErro
       <LeaveDialog
         open={guard.isAsking}
         title="ออกทั้งที่ยังไม่รู้ผลหรือไม่"
-        description="รายการเงินล่าสุดอาจบันทึกไปแล้ว ถ้าออกจากหน้านี้จะส่งซ้ำเพื่อตรวจสอบไม่ได้อีก กลับมาแล้วต้องดูในรายการเงินก่อนบันทึกใหม่"
+        description="รายการเงินล่าสุดอาจบันทึกไปแล้ว กลับมาที่ออเดอร์นี้ในแท็บเดิมแล้วส่งซ้ำเพื่อตรวจสอบได้ แต่ถ้าปิดแท็บหรือออกจากระบบ ต้องดูในรายการเงินก่อนบันทึกใหม่"
         stayText="อยู่หน้านี้"
         leaveText="ออกจากหน้านี้"
         onStay={guard.stay}
