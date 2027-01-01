@@ -1,6 +1,7 @@
 import {
   Box,
   Boxes,
+  CalendarClock,
   ChefHat,
   ClipboardList,
   Contact,
@@ -34,6 +35,7 @@ export const SIDEBAR_MENUS = [
     items: [
       { ...toItem(MODULE_PAGES.order), icon: ClipboardList },
       { ...toItem(MODULE_PAGES.production), icon: ChefHat },
+      { ...toItem(MODULE_PAGES.schedule), icon: CalendarClock },
       { ...toItem(MODULE_PAGES.payment), icon: Wallet },
     ],
   },

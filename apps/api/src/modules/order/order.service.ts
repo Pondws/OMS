@@ -10,6 +10,7 @@ import { addOrderNote } from "./add-order-note"
 import { changeOrderStatus } from "./change-order-status"
 import { createOrder } from "./create-order"
 import { eraseWalkInOrder, hasErasableData } from "./erase-walk-in-order"
+import { getSchedule } from "./get-schedule"
 import { ORDER_NOT_FOUND } from "./lock-order"
 import { getStockLines } from "./order-stock"
 import { editAccess } from "./order.edit"
@@ -158,5 +159,6 @@ export const orderService = {
   addNote: addOrderNote,
   changeStatus: changeOrderStatus,
   erasePersonalData: eraseWalkInOrder,
+  getSchedule,
   getSellableSkus,
 }

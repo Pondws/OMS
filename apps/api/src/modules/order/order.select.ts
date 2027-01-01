@@ -24,6 +24,25 @@ export const orderListSelect = {
   _count: { select: { items: true } },
 } satisfies Prisma.OrderSelect
 
+export const orderScheduleSelect = {
+  ...moneySelect,
+  id: true,
+  number: true,
+  dueAt: true,
+  fulfillment: true,
+  customerName: true,
+  customerPhone: true,
+  recipientName: true,
+  recipientPhone: true,
+  address: true,
+  postalCode: true,
+  items: {
+    orderBy: { sortOrder: "asc" },
+    select: { name: true, variantLabel: true, quantity: true },
+  },
+  payments: { select: { kind: true, status: true, amount: true } },
+} satisfies Prisma.OrderSelect
+
 export const orderActivitySelect = {
   id: true,
   type: true,

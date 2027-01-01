@@ -11,6 +11,10 @@ export const orderController = {
     const data = await orderService.getCounts()
     res.json({ data })
   },
+  getSchedule: async (_req: Request, res: Response) => {
+    const { data, meta } = await orderService.getSchedule(res.locals.query)
+    res.json({ data, meta })
+  },
   getSellableSkus: async (_req: Request, res: Response) => {
     const data = await orderService.getSellableSkus(res.locals.query)
     res.json({ data })

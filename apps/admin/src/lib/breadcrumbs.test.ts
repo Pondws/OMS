@@ -17,6 +17,7 @@ describe("getBreadcrumbs", () => {
     ["/orders/abc/edit", ["ออเดอร์", "รายละเอียดออเดอร์", "แก้ไขออเดอร์"]],
     ["/production", ["งานผลิต"]],
     ["/production/abc", ["งานผลิต", "ใบงาน"]],
+    ["/schedule", ["ตารางนัด"]],
     ["/payments", ["รายการเงิน"]],
     ["/customers", ["ลูกค้า"]],
     ["/customers/abc", ["ลูกค้า", "ข้อมูลลูกค้า"]],

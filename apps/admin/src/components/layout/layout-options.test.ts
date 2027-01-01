@@ -8,7 +8,7 @@ import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
 describe("เมนูหลัก", () => {
   it("คงเมนูย่อยแบบเดิม และมีเฉพาะหน้าที่เปิดได้จริง", () => {
     expect(SIDEBAR_MENUS.map((menu) => [menu.title, menu.items.map((i) => i.title)])).toEqual([
-      ["ออเดอร์", ["ออเดอร์", "งานผลิต", "รายการเงิน"]],
+      ["ออเดอร์", ["ออเดอร์", "งานผลิต", "ตารางนัด", "รายการเงิน"]],
       ["ลูกค้า", ["ลูกค้า"]],
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
@@ -27,6 +27,7 @@ describe("เมนูหลัก", () => {
     ["/inventory/movements", "/inventory/movements"],
     ["/orders/abc", "/orders"],
     ["/production/abc", "/production"],
+    ["/schedule", "/schedule"],
     ["/payments", "/payments"],
     ["/customers/abc", "/customers"],
     ["/staff", "/staff"],
@@ -67,8 +68,12 @@ describe("getVisibleMenus", () => {
   it("รายการเงินขึ้นกับสิทธิ์การเงิน ไม่ใช่สิทธิ์ออเดอร์", () => {
     const items = (permissions: Permissions) =>
       getVisibleMenus(permissions).flatMap((menu) => menu.items.map(({ title }) => title))
-    expect(items({ ...NONE, order: "view" })).toEqual(["ออเดอร์"])
-    expect(items({ ...NONE, order: "view", payment: "view" })).toEqual(["ออเดอร์", "รายการเงิน"])
+    expect(items({ ...NONE, order: "view" })).toEqual(["ออเดอร์", "ตารางนัด"])
+    expect(items({ ...NONE, order: "view", payment: "view" })).toEqual([
+      "ออเดอร์",
+      "ตารางนัด",
+      "รายการเงิน",
+    ])
   })
 
   it("ครัวเห็นงานผลิตโดยไม่เห็นหน้าออเดอร์และรายการเงิน", () => {
