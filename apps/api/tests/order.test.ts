@@ -88,20 +88,20 @@ const list = async (query: Body = {}) =>
 const idsOf = async (query: Body = {}) => (await list(query)).data.map(({ id }) => id)
 const counts = async () => (await staff.agent.get(`${PATH}/counts`).expect(200)).body.data
 
+const orderData = (data: Partial<Prisma.OrderCreateManyInput> = {}) => ({
+  requestId: randomUUID(),
+  channel: "STORE" as const,
+  fulfillment: "PICKUP" as const,
+  dueAt: new Date("2027-01-15T09:00:00Z"),
+  itemsTotal: data.total ?? "100.00",
+  total: "100.00",
+  createdById: staff.userId,
+  ...data,
+})
+
 /** ออเดอร์ที่ใส่ลงฐานข้อมูลตรง ๆ เพื่อตั้งสถานะและยอดเงินได้ทุกแบบ */
 const seedOrder = (data: Partial<Prisma.OrderUncheckedCreateInput> = {}) =>
-  prisma.order.create({
-    data: {
-      requestId: randomUUID(),
-      channel: "STORE",
-      fulfillment: "PICKUP",
-      dueAt: new Date("2027-01-15T09:00:00Z"),
-      itemsTotal: data.total ?? "100.00",
-      total: "100.00",
-      createdById: staff.userId,
-      ...data,
-    },
-  })
+  prisma.order.create({ data: orderData(data) })
 
 const referencePath = () => `references/${randomUUID()}.webp`
 
@@ -625,14 +625,14 @@ describe("GET /orders", () => {
   })
 
   it("ตัวกรองสถานะเงิน มุมมองค้างชำระ และมุมมองต้องคืนเงินตรงกับสูตรใน order.money ทุกแบบ", async () => {
-    const orders: Awaited<ReturnType<typeof seedOrder>>[] = []
+    const data: Prisma.OrderCreateManyInput[] = []
     for (const total of ["0", "100", "100.01"]) {
       for (const received of ["0", "0.01", "100", "100.01", "150"]) {
         for (const refunded of new Set(["0", "0.01", "50", received])) {
           if (Number(refunded) > Number(received)) continue
           for (const status of ["CONFIRMED", "CANCELLED"] as const) {
-            orders.push(
-              await seedOrder({
+            data.push(
+              orderData({
                 total,
                 itemsTotal: total,
                 receivedAmount: received,
@@ -644,6 +644,9 @@ describe("GET /orders", () => {
         }
       }
     }
+    // ใส่ทีละรายการช้าจนเกินเวลาบน CI แล้วออเดอร์ที่ยังใส่ไม่หมดไปปนกับเทสต์ถัดไป
+    const orders = await prisma.order.createManyAndReturn({ data })
+    orders.sort((a, b) => a.number - b.number)
     const expected = (match: (money: ReturnType<typeof moneySummary>) => boolean) =>
       orders.filter((order) => match(moneySummary(order))).map(({ id }) => id)
 
