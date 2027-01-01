@@ -33,6 +33,7 @@ export const MODULE_PAGES = {
     recordName: "ข้อมูลลูกค้า",
     feature: "customer",
   },
+  salesReport: { name: "รายงานยอดขาย", path: "/reports/sales", feature: "report" },
   staff: { name: "พนักงาน", path: "/staff", feature: "staff" },
 } satisfies Record<
   string,

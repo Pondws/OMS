@@ -13,6 +13,7 @@ describe("เมนูหลัก", () => {
       ["ลูกค้า", ["ลูกค้า"]],
       ["สินค้า", ["สินค้า", "คุณลักษณะ", "แท็กสินค้า", "หมวดหมู่สินค้า"]],
       ["คลังสินค้า", ["สต็อกสินค้า", "ประวัติสต็อก"]],
+      ["รายงาน", ["รายงานยอดขาย"]],
       ["พนักงาน", ["พนักงาน"]],
     ])
   })
@@ -32,6 +33,7 @@ describe("เมนูหลัก", () => {
     ["/schedule", "/schedule"],
     ["/payments", "/payments"],
     ["/customers/abc", "/customers"],
+    ["/reports/sales", "/reports/sales"],
     ["/staff", "/staff"],
   ])("%s เลือกเมนู %s", (pathname, expected) => {
     expect(findActiveUrl(MENU_URLS, pathname)).toBe(expected)
@@ -47,6 +49,7 @@ describe("getVisibleMenus", () => {
     order: "none",
     payment: "none",
     production: "none",
+    report: "none",
   }
   const titles = (permissions: Parameters<typeof getVisibleMenus>[0]) =>
     getVisibleMenus(permissions).map((menu) => menu.title)
@@ -83,6 +86,11 @@ describe("getVisibleMenus", () => {
   it("ครัวเห็นงานผลิตโดยไม่เห็นหน้าออเดอร์และรายการเงิน", () => {
     const menus = getVisibleMenus({ ...NONE, production: "edit" })
     expect(menus.flatMap((menu) => menu.items.map(({ title }) => title))).toEqual(["งานผลิต"])
+  })
+
+  it("รายงานขึ้นกับสิทธิ์รายงาน ไม่ใช่สิทธิ์ออเดอร์หรือการเงิน", () => {
+    expect(titles({ ...NONE, order: "edit", payment: "edit" })).not.toContain("รายงาน")
+    expect(titles({ ...NONE, report: "view" })).toEqual(["รายงาน"])
   })
 
   it("ซ่อนทั้งกลุ่มเมื่อไม่เหลือเมนู", () => {

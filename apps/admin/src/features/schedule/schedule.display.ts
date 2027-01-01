@@ -1,17 +1,12 @@
-import { addDays } from "date-fns"
-
 import { isPhone } from "@/features/customer"
 import { ORDER_FULFILLMENTS } from "@/features/order"
-import { formatThaiDay, parseDay, toDay, toThaiDateTime } from "@/lib/day"
+import { formatThaiDay, shiftDay, toThaiDateTime } from "@/lib/day"
 
 import type { ScheduleType } from "./schedule.types"
 
 type Stop = ScheduleType.Stop
 
 const weekday = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", weekday: "long" })
-
-/** `day` ต้องเป็น YYYY-MM-DD ที่ตรวจแล้ว */
-export const shiftDay = (day: string, days: number) => toDay(addDays(parseDay(day)!, days))
 
 export const getDayText = (day: string, today: string) => {
   const noon = toThaiDateTime(day, "12:00")

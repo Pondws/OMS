@@ -21,3 +21,10 @@ const thaiDateTime = new Intl.DateTimeFormat("en-GB", {
 
 /** เช่น 10/03/2026 14:00 ตามเวลาไทย แบบเดียวกับหน้าเว็บ */
 export const formatThaiDateTime = (date: Date) => thaiDateTime.format(date).replace(",", "")
+
+/** วันตามเวลาไทยเป็น YYYY-MM-DD */
+export const toThaiDay = (date: Date) =>
+  new Date(date.getTime() + THAI_OFFSET_MS).toISOString().slice(0, 10)
+
+export const daysBetween = (from: Date, to: Date) =>
+  Math.round((to.getTime() - from.getTime()) / DAY_MS)

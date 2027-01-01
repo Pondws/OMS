@@ -21,6 +21,7 @@ const permissions = {
   order: "edit",
   payment: "edit",
   production: "view",
+  report: "none",
 }
 const rolePermissions = {
   ADMIN: permissions,

@@ -4,6 +4,7 @@ import {
   formatThaiDateTime,
   formatThaiDay,
   parseDay,
+  shiftDay,
   toDay,
   toThaiDateTime,
   toThaiDay,
@@ -22,6 +23,15 @@ describe("วันที่แบบ YYYY-MM-DD", () => {
     "%s ใน URL ไม่ใช่วันที่",
     (value) => expect(parseDay(value)).toBeUndefined(),
   )
+})
+
+describe("shiftDay", () => {
+  it.each([
+    ["2026-12-31", 1, "2027-01-01"],
+    ["2027-03-01", -1, "2027-02-28"],
+  ])("%s เลื่อน %i วันได้ %s", (day, days, expected) => {
+    expect(shiftDay(day, days)).toBe(expected)
+  })
 })
 
 describe("validDayRange", () => {

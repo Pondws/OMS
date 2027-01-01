@@ -20,6 +20,7 @@ describe("getBreadcrumbs", () => {
     ["/production/abc", ["งานผลิต", "ใบงาน"]],
     ["/schedule", ["ตารางนัด"]],
     ["/payments", ["รายการเงิน"]],
+    ["/reports/sales", ["รายงานยอดขาย"]],
     ["/customers", ["ลูกค้า"]],
     ["/customers/abc", ["ลูกค้า", "ข้อมูลลูกค้า"]],
     ["/products/new", ["สินค้า", "สร้างสินค้า"]],

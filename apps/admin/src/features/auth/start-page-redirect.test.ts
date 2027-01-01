@@ -18,6 +18,7 @@ const KITCHEN: Permissions = {
   order: "none",
   payment: "none",
   production: "edit",
+  report: "none",
 }
 const ME = { id: "u1", name: "สมชาย", email: "a@example.com", permissions: KITCHEN }
 

@@ -1,4 +1,4 @@
-import { format, isValid, parse } from "date-fns"
+import { addDays, format, isValid, parse } from "date-fns"
 
 const DAY_FORMAT = "yyyy-MM-dd"
 
@@ -26,6 +26,9 @@ export const parseDay = (value?: string) => {
   const date = parse(value ?? "", DAY_FORMAT, new Date(0))
   return isValid(date) ? date : undefined
 }
+
+/** `day` ต้องเป็น YYYY-MM-DD ที่ตรวจแล้ว */
+export const shiftDay = (day: string, days: number) => toDay(addDays(parseDay(day)!, days))
 
 // ต้องตรงกับ thai-day.ts ของ API
 const isDay = (value: string) =>
