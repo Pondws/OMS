@@ -1,12 +1,13 @@
 import { toThaiDay, toThaiTime } from "@/lib/day"
 import { formatBaht } from "@/lib/format-money"
+import { MODULE_PAGES } from "@/lib/module-pages"
 
 import type { ReportType } from "./report.types"
 
 type Unit = ReportType.Series["unit"]
 
 /** YYYY-MM-DD เป็น DD/MM/YYYY */
-const formatDay = (day: string) => day.split("-").reverse().join("/")
+export const formatDay = (day: string) => day.split("-").reverse().join("/")
 
 const formatRange = (startDate: string, endDate: string) =>
   startDate === endDate ? formatDay(startDate) : `${formatDay(startDate)} - ${formatDay(endDate)}`
@@ -19,6 +20,23 @@ export const getComparisonText = ({ startDate, endDate, until }: ReportType.Prev
   return `เทียบกับ ${formatRange(startDate, lastDay)} ถึง ${toThaiTime(time)} น.${ofLastDay} เพราะวันนี้ยังไม่จบ`
 }
 
+/** สุทธิติดลบได้ */
+export const formatNet = (value: string) =>
+  value.startsWith("-") ? `−${formatBaht(value.slice(1))}` : formatBaht(value)
+
+export const withQuery = (path: string, query: Record<string, string | undefined>) => {
+  const params = new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) => (value ? [[key, value]] : [])),
+  )
+  return params.size > 0 ? `${path}?${params}` : path
+}
+
+export const getDayPaymentsPath = (day: string) =>
+  withQuery(MODULE_PAGES.payment.path, { startDate: day, endDate: day })
+
+export const getPendingSlipsPath = ({ startDate, endDate }: ReportType.Range) =>
+  withQuery(MODULE_PAGES.payment.path, { view: "pending", startDate, endDate })
+
 type Change = { difference: string | number; percent: number | null } | null
 
 export const getChangeText = (change: Change, unit: "baht" | "orders") => {
@@ -30,7 +48,7 @@ export const getChangeText = (change: Change, unit: "baht" | "orders") => {
   const amount = unit === "baht" ? formatBaht(size) : `${Number(size).toLocaleString()} ออเดอร์`
   const direction = Number(difference) > 0 ? "เพิ่มขึ้น" : "ลดลง"
   return percent === null
-    ? `${direction} ${amount} จากช่วงก่อนที่เป็น 0`
+    ? `${direction} ${amount} จากช่วงก่อน`
     : `${direction} ${amount} (${Math.abs(percent).toLocaleString()}%)`
 }
 

@@ -14,9 +14,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useMe } from "@/hooks/use-me"
-import { findActiveUrl } from "@/lib/find-active-url"
 
-import { getVisibleMenus, MENU_URLS, SIDEBAR_MENUS } from "./layout-options"
+import { getActiveMenuUrl, getVisibleMenus, SIDEBAR_MENUS } from "./layout-options"
 import { CollapsedSubMenu, ExpandedSubMenu, SingleMenuLink } from "./sidebar-nav-menu"
 import { UserMenu } from "./user-menu"
 
@@ -27,7 +26,7 @@ export function AppSidebar() {
   const { isMobile, state } = useSidebar()
   const isIconMode = state === "collapsed" && !isMobile
   const menus = getVisibleMenus(useMe().data?.permissions)
-  const activeUrl = findActiveUrl(MENU_URLS, usePathname())
+  const activeUrl = getActiveMenuUrl(usePathname())
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>(() => {
     const parentId = findParentMenuId(activeUrl)
     return parentId ? { [parentId]: true } : {}

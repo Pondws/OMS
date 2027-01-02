@@ -1,7 +1,9 @@
-import { OrderChannel, Prisma, type OrderStatus } from "../../../generated/prisma/client"
+import { OrderChannel, Prisma } from "../../../generated/prisma/client"
 import { prisma } from "../../lib/prisma"
+import { moneyChange, percentOf } from "./report.change"
 import { reportPeriods, seriesBuckets, type Period, type SeriesUnit } from "./report.range"
 import type { GetReport } from "./report.schema"
+import { enteredStatus } from "./report.status"
 
 type Decimal = Prisma.Decimal
 
@@ -16,12 +18,6 @@ type SalesRow = SalesSums & { bucket: string; channel: OrderChannel }
 
 const ZERO = new Prisma.Decimal(0)
 const BUCKET_FORMAT: Record<SeriesUnit, string> = { day: "YYYY-MM-DD", month: "YYYY-MM" }
-
-/** สำเร็จและยกเลิกเปลี่ยนต่อไม่ได้ แต่ละออเดอร์จึงเข้าสถานะนี้ได้ครั้งเดียว */
-const enteredStatus = (status: OrderStatus, { from, to }: Period) => Prisma.sql`
-  activity.type = 'STATUS_CHANGED' AND activity.to_status = ${status}::order_status
-  AND activity.created_at >= ${from} AND activity.created_at < ${to}
-`
 
 const findSales = (period: Period, unit: SeriesUnit) => prisma.$queryRaw<SalesRow[]>`
   SELECT
@@ -81,15 +77,6 @@ const toFigures = (sales: Sales, newOrders: number, [{ total }]: { total: number
   newOrders,
   cancelledOrders: total,
 })
-
-/** `null` = ช่วงก่อนเป็น 0 จึงคิดเป็นเปอร์เซ็นต์ไม่ได้ */
-const percentOf = (difference: Decimal, previous: Decimal) =>
-  previous.isZero() ? null : difference.div(previous).times(100).toDecimalPlaces(1).toNumber()
-
-const moneyChange = (current: Decimal, previous: Decimal) => {
-  const difference = current.minus(previous)
-  return { difference: difference.toFixed(2), percent: percentOf(difference, previous) }
-}
 
 const toChanges = (current: Sales, previous: Sales) => {
   const orders = new Prisma.Decimal(current.orders - previous.orders)

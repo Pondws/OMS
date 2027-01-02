@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
@@ -17,6 +16,7 @@ import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { FormTable } from "@/components/shared/form-table"
 import { ImageUpload } from "@/components/shared/image-upload"
+import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { NewTabLink } from "@/components/shared/new-tab-link"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { StatusSelect } from "@/components/shared/status-select"
@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { PRODUCT_CATEGORY, productCategoryApi } from "@/features/product-category"
 import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
+import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import { handleError, isReloadableConflict } from "@/lib/handle-error"
@@ -59,7 +60,6 @@ export function ProductForm({ id }: { id?: string }) {
   const formId = useId()
   const descId = useId()
   const prefixHintId = useId()
-  const router = useRouter()
 
   const {
     control,
@@ -91,7 +91,14 @@ export function ProductForm({ id }: { id?: string }) {
   const skusError = errors.skus?.root?.message ?? errors.skus?.message ?? errors.status?.message
 
   const { data, isFetching, refetch } = useQuery(productQueries.detail(id))
-  const { mutate, isPending, error: saveError, reset: clearSaveError } = useSaveProduct(id)
+  const {
+    mutate,
+    isPending,
+    isSuccess,
+    error: saveError,
+    reset: clearSaveError,
+  } = useSaveProduct(id)
+  const guard = useLeaveGuard(isDirty && !isSuccess, PRODUCT.path.list)
 
   const send = useSendOnce(mutate)
 
@@ -125,8 +132,6 @@ export function ProductForm({ id }: { id?: string }) {
     reset(toFormValues(latest.data))
     clearSaveError()
   }
-
-  const backToList = () => router.push(PRODUCT.path.list)
 
   const { onPrefixChange, onSkuChange } = useMemo(
     () => skuCodesFromPrefix({ getValues, setValue }),
@@ -171,7 +176,7 @@ export function ProductForm({ id }: { id?: string }) {
     send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        backToList()
+        guard.leaveSaved(PRODUCT.path.list)
       },
       onError: (error) => {
         if (!isEdit || !isReloadableConflict(error)) toast.error(handleError(error))
@@ -210,7 +215,7 @@ export function ProductForm({ id }: { id?: string }) {
       title={PRODUCT.text(isEdit ? "update" : "create")}
       actions={
         <>
-          <BackButton onClick={backToList} />
+          <BackButton onClick={() => guard.requestLeave(PRODUCT.path.list)} />
           <Button
             type="submit"
             form={formId}
@@ -606,6 +611,13 @@ export function ProductForm({ id }: { id?: string }) {
         onClose={() => setConfirming(null)}
         // API ตอบ 409 ได้ก่อนกล่องปิดเสร็จ ถ้าย้ายโฟกัสกลับไปที่ปุ่มบันทึกจะแย่งจากข้อความ
         getReturnFocus={() => (document.activeElement === conflictRef.current ? false : null)}
+      />
+
+      <LeaveDialog
+        open={guard.isAsking && !isSuccess}
+        description="สิ่งที่กรอกไว้จะหายไป"
+        onStay={guard.stay}
+        onLeave={guard.leave}
       />
     </FormPage>
   )

@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useEffect, useId } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
@@ -22,10 +21,12 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
+import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import {
@@ -311,8 +312,6 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   const canEdit = useCan(VARIANT_ATTRIBUTE.feature, "edit")
   const formId = useId()
   const codeHintId = useId()
-  const router = useRouter()
-  const backToList = () => router.push(VARIANT_ATTRIBUTE.path.list)
 
   const form = useForm<VariantAttributeFormValues>({
     resolver: zodResolver(variantAttributeSchema),
@@ -339,7 +338,14 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   const listError = errors.options?.root?.message ?? errors.options?.message
 
   const { data, isFetching, refetch } = useQuery(variantAttributeQueries.detail(id))
-  const { mutate, isPending, error: saveError, reset: clearSaveError } = useSaveVariantAttribute(id)
+  const {
+    mutate,
+    isPending,
+    isSuccess,
+    error: saveError,
+    reset: clearSaveError,
+  } = useSaveVariantAttribute(id)
+  const guard = useLeaveGuard(isDirty && !isSuccess, VARIANT_ATTRIBUTE.path.list)
 
   const send = useSendOnce(mutate)
 
@@ -378,7 +384,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        backToList()
+        guard.leaveSaved(VARIANT_ATTRIBUTE.path.list)
       },
       onError: (error) => {
         const codeError = isConflictError(error) && getFieldError(error, "code")
@@ -397,7 +403,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         title={VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create")}
         actions={
           <>
-            <BackButton onClick={backToList} />
+            <BackButton onClick={() => guard.requestLeave(VARIANT_ATTRIBUTE.path.list)} />
             <Button
               type="submit"
               form={formId}
@@ -525,6 +531,13 @@ export function VariantAttributeForm({ id }: { id?: string }) {
             </CardBody>
           </form>
         )}
+
+        <LeaveDialog
+          open={guard.isAsking && !isSuccess}
+          description="สิ่งที่กรอกไว้จะหายไป"
+          onStay={guard.stay}
+          onLeave={guard.leave}
+        />
       </FormPage>
     </FormProvider>
   )

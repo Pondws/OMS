@@ -34,6 +34,8 @@ export const MODULE_PAGES = {
     feature: "customer",
   },
   salesReport: { name: "รายงานยอดขาย", path: "/reports/sales", feature: "report" },
+  paymentReport: { name: "รายงานการเงิน", path: "/reports/payments", feature: "report" },
+  productReport: { name: "รายงานสินค้าขายดี", path: "/reports/products", feature: "report" },
   staff: { name: "พนักงาน", path: "/staff", feature: "staff" },
 } satisfies Record<
   string,
