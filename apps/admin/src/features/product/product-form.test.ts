@@ -9,7 +9,7 @@ import { ProductForm } from "./product-form"
 const save = vi.hoisted(() => ({ error: null as unknown }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock("@/hooks/use-me", () => ({ useCan: () => true }))
+vi.mock("@/hooks/use-me", () => ({ useCan: () => true, useMe: () => ({}) }))
 vi.mock("./product.queries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSaveProduct: () => ({ ...save, mutate: vi.fn(), reset: vi.fn(), isPending: false }),

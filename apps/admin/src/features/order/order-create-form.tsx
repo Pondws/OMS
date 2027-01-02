@@ -7,6 +7,7 @@ import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { PAYMENT_FEATURE, useSlipUpload } from "@/features/payment"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { formatOrderNumber, getOrderPath } from "@/lib/order-ref"
 
@@ -63,7 +64,8 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
 
   // สร้างแล้วไม่มีอะไรจะหาย แม้หน้าออเดอร์ยังเปิดไม่เสร็จ
   const isDirty = !isCreated && state.isChanged
-  const guard = useLeaveGuard(isDirty, ORDER.path.list)
+  const listPath = useListPath(ORDER.path.list)
+  const guard = useLeaveGuard(isDirty, listPath)
 
   const next = () => {
     if (!state.next() || !canEdit || isLocked || slipUpload.isPending) return
@@ -77,7 +79,7 @@ export function OrderCreateForm({ customerId }: { customerId?: string }) {
       navLabel="ขั้นตอนการสร้างออเดอร์"
       state={state}
       isLocked={isLocked}
-      onBack={() => guard.requestLeave(ORDER.path.list)}
+      onBack={() => guard.requestLeave(listPath)}
       onNext={next}
       notice={!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
       payment={

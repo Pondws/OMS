@@ -1,10 +1,10 @@
 "use client"
 
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
 import { BellIcon, SearchIcon } from "lucide-react"
 
+import { ListLink } from "@/components/shared/list-link"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,10 +16,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useRememberListQuery } from "@/hooks/use-list-path"
 import { getBreadcrumbs } from "@/lib/breadcrumbs"
 
 export function Topbar() {
   const crumbs = getBreadcrumbs(usePathname())
+  useRememberListQuery()
 
   return (
     <header className="@container sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3">
@@ -31,7 +33,7 @@ export function Topbar() {
             <Fragment key={crumb.name}>
               <BreadcrumbItem className="min-w-0">
                 {crumb.path ? (
-                  <BreadcrumbLink className="truncate" render={<Link href={crumb.path} />}>
+                  <BreadcrumbLink className="truncate" render={<ListLink href={crumb.path} />}>
                     {crumb.name}
                   </BreadcrumbLink>
                 ) : (
