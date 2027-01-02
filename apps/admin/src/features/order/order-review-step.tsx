@@ -111,7 +111,8 @@ export function OrderReviewStep({
         )}
       </ReviewSection>
 
-      <div className="grid grid-cols-1 gap-4 sm:@sm:grid-cols-[10rem_1fr]">
+      {/* เผื่อข้อความผิดพลาดสองบรรทัดใต้ส่วนลด ถ้าข้อความดันตัวเลือกด้านล่างระหว่างที่กดอยู่ การกดนั้นจะหาย */}
+      <div className="grid grid-cols-1 gap-4 sm:@sm:min-h-27.5 sm:@sm:grid-cols-[10rem_1fr] sm:@sm:pointer-coarse:min-h-29.5">
         <Input
           {...register("discount", {
             // ลบส่วนลดแล้วไม่ต้องมีเหตุผล ตรวจเฉพาะเมื่อมีข้อความอยู่ จะได้ไม่เตือนก่อนเริ่มกรอก
