@@ -9,7 +9,7 @@ export {
   REASON_HINT,
 } from "./payment.const"
 export { paymentQueries } from "./payment.queries"
-export { paymentResponse } from "./payment.response"
+export { PAYMENT_METHODS, paymentResponse } from "./payment.response"
 export {
   checkReason,
   checkReceipt,

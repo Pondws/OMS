@@ -26,13 +26,16 @@ export const reportPeriods = ({ startDate, endDate }: GetReport, now: Date) => {
   }
 }
 
+/** ทุกวันในช่วง เป็น YYYY-MM-DD */
+export const daysOf = ({ from, to }: Period) =>
+  Array.from({ length: daysBetween(from, to) }, (_, index) => toThaiDay(addDays(from, index)))
+
 export type SeriesUnit = "day" | "month"
 
 /** ทุกวันหรือทุกเดือนในช่วง รวมที่ไม่มีรายการ เดือนแรกและเดือนสุดท้ายอาจไม่เต็มเดือน */
-export const seriesBuckets = ({ from, to }: Period) => {
-  const count = daysBetween(from, to)
-  const days = Array.from({ length: count }, (_, index) => toThaiDay(addDays(from, index)))
-  const unit: SeriesUnit = count <= MAX_DAILY_POINTS ? "day" : "month"
+export const seriesBuckets = (period: Period) => {
+  const days = daysOf(period)
+  const unit: SeriesUnit = days.length <= MAX_DAILY_POINTS ? "day" : "month"
   if (unit === "day") {
     return { unit, buckets: days.map((day) => ({ key: day, startDate: day, endDate: day })) }
   }

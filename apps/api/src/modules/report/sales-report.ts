@@ -1,5 +1,6 @@
 import { OrderChannel, Prisma, type OrderStatus } from "../../../generated/prisma/client"
 import { prisma } from "../../lib/prisma"
+import { moneyChange, percentOf } from "./report.change"
 import { reportPeriods, seriesBuckets, type Period, type SeriesUnit } from "./report.range"
 import type { GetReport } from "./report.schema"
 
@@ -81,15 +82,6 @@ const toFigures = (sales: Sales, newOrders: number, [{ total }]: { total: number
   newOrders,
   cancelledOrders: total,
 })
-
-/** `null` = ช่วงก่อนเป็น 0 จึงคิดเป็นเปอร์เซ็นต์ไม่ได้ */
-const percentOf = (difference: Decimal, previous: Decimal) =>
-  previous.isZero() ? null : difference.div(previous).times(100).toDecimalPlaces(1).toNumber()
-
-const moneyChange = (current: Decimal, previous: Decimal) => {
-  const difference = current.minus(previous)
-  return { difference: difference.toFixed(2), percent: percentOf(difference, previous) }
-}
 
 const toChanges = (current: Sales, previous: Sales) => {
   const orders = new Prisma.Decimal(current.orders - previous.orders)
