@@ -1,4 +1,4 @@
-import { createElement } from "react"
+import { createElement, type ComponentProps } from "react"
 import { AxiosError, type AxiosResponse } from "axios"
 import { renderToStaticMarkup } from "react-dom/server"
 import { useForm } from "react-hook-form"
@@ -16,7 +16,7 @@ const config = defineModule("แท็ก", { key: "tag", path: "/tags", feature
 const values: { status: Status } = { status: "ACTIVE" }
 
 function Form({ error }: { error: Error }) {
-  return createElement(MasterDataForm<typeof values>, {
+  const props: ComponentProps<typeof MasterDataForm<typeof values>> = {
     id: "a",
     config,
     title: "ข้อมูลแท็ก",
@@ -24,7 +24,8 @@ function Form({ error }: { error: Error }) {
     detail: { data: values, error: null, isFetching: false, refetch: vi.fn() },
     save: { mutate: vi.fn(), reset: vi.fn(), isPending: false, isSuccess: false, error },
     children: null,
-  })
+  }
+  return createElement(MasterDataForm<typeof values>, props)
 }
 
 const renderAfter = (data: object) => {
