@@ -71,6 +71,14 @@ export const editAccess = (facts: AccessFacts) => accessOf(facts, EDIT_LEVELS, "
 export const rescheduleAccess = (facts: AccessFacts) =>
   accessOf(facts, { ...EDIT_LEVELS, READY: "edit" }, "เลื่อนนัด")
 
+type LineComponent = {
+  skuId: string
+  name: string
+  variantLabel: string | null
+  /** ต่อ 1 เซ็ต */
+  quantity: number
+}
+
 export type OrderLine = {
   /** null = รายการใหม่ */
   id: string | null
@@ -82,6 +90,8 @@ export type OrderLine = {
   unitPrice: Decimal
   quantity: number
   imagePaths: string[]
+  /** ของในเซ็ต ว่างเมื่อไม่ใช่เซ็ต */
+  components: LineComponent[]
 }
 
 export type OrderContent<TLine extends OrderLine = OrderLine> = {
@@ -153,13 +163,44 @@ const lineLabel = ({ type, name, variantLabel }: OrderLine, index?: number) => {
 
 const priceText = ({ unitPrice, quantity }: OrderLine) => `${formatBaht(unitPrice)} × ${quantity}`
 
+/** SKU เดียวกันอยู่ได้หลายกลุ่มในเซ็ต แต่ลูกค้าได้ของเท่าเดิมไม่ว่ามาจากกลุ่มไหน */
+const mergeComponents = (components: LineComponent[]) => {
+  const merged = new Map<string, LineComponent>()
+  for (const component of components) {
+    const quantity = (merged.get(component.skuId)?.quantity ?? 0) + component.quantity
+    merged.set(component.skuId, { ...component, quantity })
+  }
+  return merged
+}
+
+/** ของใน 1 เซ็ตที่ต่างกัน ว่าง = ลูกค้าได้ของเหมือนเดิมทุกชิ้น */
+export const componentChanges = (before: LineComponent[], after: LineComponent[]) => {
+  const old = mergeComponents(before)
+  const current = mergeComponents(after)
+  const nameOf = ({ name, variantLabel }: LineComponent) =>
+    variantLabel ? `${name} (${variantLabel})` : name
+  return [
+    ...[...old.values()].flatMap((component) => {
+      const from = component.quantity
+      const to = current.get(component.skuId)?.quantity ?? 0
+      if (to === 0) return [`ลบ${nameOf(component)} ${from}`]
+      return when(from !== to, `${to < from ? "ลด" : "เพิ่ม"}${nameOf(component)} ${from} เป็น ${to}`)
+    }),
+    ...[...current.values()].flatMap((component) =>
+      when(!old.has(component.skuId), `เพิ่ม${nameOf(component)} ${component.quantity}`),
+    ),
+  ]
+}
+
 const lineChanges = (before: OrderLine, after: OrderLine) => [
   ...when(before.quantity !== after.quantity, `จำนวน ${before.quantity} เป็น ${after.quantity}`),
   ...when(
     !before.unitPrice.equals(after.unitPrice),
     `ราคา ${formatBaht(before.unitPrice)} เป็น ${formatBaht(after.unitPrice)}`,
   ),
-  ...when(before.name !== after.name, "แก้ชื่อ"),
+  // ชื่อเค้กสั่งทำมักมีชื่อคน จึงบอกได้เฉพาะชื่อเซ็ต
+  ...when(before.name !== after.name, after.type === "SET" ? `ชื่อเป็น ${after.name}` : "แก้ชื่อ"),
+  ...componentChanges(before.components, after.components),
   ...when(before.details !== after.details, "แก้รายละเอียด"),
   ...when(before.cakeMessage !== after.cakeMessage, "แก้ข้อความบนเค้ก"),
   ...when(!isDeepStrictEqual(before.imagePaths, after.imagePaths), "แก้รูปตัวอย่าง"),

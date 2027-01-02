@@ -6,6 +6,7 @@ import { containsInsensitive } from "../../utils/contains-insensitive"
 import { inventorySelect } from "../inventory/inventory.select"
 import { getReservedQuantities } from "../inventory/reserved-stock"
 import { variantLabel } from "../inventory/variant-label"
+import { blockersOf, productSetSelect } from "../product-set/product-set.response"
 
 type SaleState = { status: Status; deletedAt: Date | null }
 
@@ -58,7 +59,7 @@ export const getItemSales = async (items: SavedItem[]) => {
     setIds.length
       ? prisma.productSet.findMany({
           where: { id: { in: setIds }, status: "ACTIVE", deletedAt: null },
-          select: { id: true },
+          select: productSetSelect,
         })
       : [],
     getReservedQuantities(skuIds),
@@ -74,7 +75,8 @@ export const getItemSales = async (items: SavedItem[]) => {
     lines.flatMap(({ id, setId, quantity, perUnit }) => {
       const parts = skus.filter((sku) => perUnit.has(sku.id))
       if (!parts.length) return []
-      const isSetOpen = !setId || sets.some((set) => set.id === setId)
+      const set = sets.find(({ id }) => id === setId)
+      const isSetOpen = !setId || !!set
       const sale = {
         /** สต็อกหักยอดจองของออเดอร์อื่น เซ็ตคิดจากของที่เลือกซึ่งเหลือน้อยที่สุด */
         available: Math.min(
@@ -82,6 +84,8 @@ export const getItemSales = async (items: SavedItem[]) => {
         ),
         /** เพิ่มจำนวนได้ไม่เกินนี้ null = ไม่จำกัด */
         maxQuantity: isSetOpen && parts.every(isSellable) ? null : quantity,
+        /** เปลี่ยนของในเซ็ตได้ เงื่อนไขเดียวกับ `getSellableSet` */
+        canChange: !!set && !blockersOf(set).length,
       }
       return [[id, sale] as const]
     }),

@@ -452,8 +452,8 @@ describe("หน้าออเดอร์", () => {
     const salesOf = async () => (await detail(id)).items.map(({ sale }: Body) => sale)
     // A เหลือ 17 ได้ 8 เซ็ต แต่ B เหลือ 9 ได้ 4 เซ็ต
     expect(await salesOf()).toEqual([
-      { available: 4, maxQuantity: null },
-      { available: 17, maxQuantity: null },
+      { available: 4, maxQuantity: null, canChange: true },
+      { available: 17, maxQuantity: null, canChange: false },
       null,
     ])
 

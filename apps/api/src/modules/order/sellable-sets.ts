@@ -1,4 +1,5 @@
 import type { Prisma } from "../../../generated/prisma/client"
+import { AppError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import type { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { containsInsensitive } from "../../utils/contains-insensitive"
@@ -42,6 +43,16 @@ export const toSellableSets = async (sets: ProductSetRow[], client?: Prisma.Tran
       })),
     }),
   )
+
+/** เซ็ตล่าสุดสำหรับเปลี่ยนของในออเดอร์เดิม */
+export const getSellableSet = async (id: string) => {
+  const set = await prisma.productSet.findFirst({
+    where: { id, status: "ACTIVE", deletedAt: null },
+    select: productSetSelect,
+  })
+  if (!set || blockersOf(set).length) throw new AppError(404, "เซ็ตนี้ขายไม่ได้แล้ว")
+  return (await toSellableSets([set]))[0]
+}
 
 export const getSellableSets = async ({ search, limit }: GetSearchOptions) => {
   const sets = await prisma.productSet.findMany({

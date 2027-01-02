@@ -87,7 +87,8 @@ const editedItemSchema = z.discriminatedUnion("type", [
     id: z.uuid().toLowerCase(),
     quantity: quantitySchema,
   }),
-  setItemSchema,
+  /** มี id = เปลี่ยนของในเซ็ตที่อยู่ในออเดอร์แล้ว ซึ่งคิดราคาใหม่จากเซ็ตล่าสุด */
+  setItemSchema.extend({ id: z.uuid().toLowerCase().optional() }),
   /** เซ็ตที่อยู่ในออเดอร์แล้ว ใช้ของและราคาเดิมเสมอ */
   z.strictObject({
     type: z.literal("SAVED_SET"),

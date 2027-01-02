@@ -208,7 +208,7 @@ describe("POST /orders", () => {
           cakeMessage: null,
           unitPrice: "350.00",
           quantity: 3,
-          sale: { available: 0, maxQuantity: null },
+          sale: { available: 0, maxQuantity: null, canChange: false },
           lineTotal: "1050.00",
           images: [],
         },
