@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { LeaveDialog } from "@/components/shared/leave-dialog"
+import { RecordNotFound } from "@/components/shared/record-not-found"
 import { StatusSelect } from "@/components/shared/status-select"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
@@ -20,13 +21,13 @@ import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import type { ModuleConfig } from "@/lib/define-module"
-import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
+import { getFieldError, handleError, isConflictError, isNotFoundError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
 
 type Props<TForm extends FieldValues> = {
   id?: string
   config: ModuleConfig
-  detail: Pick<UseQueryResult<TForm>, "data" | "isFetching" | "refetch">
+  detail: Pick<UseQueryResult<TForm>, "data" | "error" | "isFetching" | "refetch">
   save: Pick<UseMutationResult<unknown, Error, TForm>, "mutate" | "isPending" | "isSuccess">
   /** แต่ละโมดูลเรียก useForm เอง เพราะ schema และ field ต่างกัน */
   form: UseFormReturn<TForm>
@@ -42,7 +43,7 @@ type Props<TForm extends FieldValues> = {
 export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   id,
   config,
-  detail: { data, isFetching, refetch },
+  detail: { data, error: loadError, isFetching, refetch },
   save: { mutate, isPending, isSuccess },
   form,
   title,
@@ -88,6 +89,9 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       },
     })
   }
+
+  // ไม่ซ่อนฟอร์มที่กรอกค้างไว้ เพราะผู้ใช้อาจยังต้องคัดลอกสิ่งที่พิมพ์
+  if (isNotFoundError(loadError) && !isDirty) return <RecordNotFound config={config} />
 
   return (
     <FormPage
