@@ -308,14 +308,14 @@ describe("ขายเซ็ต", () => {
     expect(await reservedOf("CHOC")).toEqual([600])
   })
 
-  it("ครัวดูเซ็ตที่ขายได้ แต่ขายไม่ได้", async () => {
+  it("ครัวไม่มีสิทธิ์ออเดอร์ จึงค้นและขายเซ็ตไม่ได้", async () => {
     const set = await createSet()
     const kitchen = await login("KITCHEN")
     await kitchen.agent
       .post(ORDERS)
       .send(orderBody([setItem(set)]))
       .expect(403)
-    await kitchen.agent.get(`${ORDERS}/sellable-sets`).expect(200)
+    await kitchen.agent.get(`${ORDERS}/sellable-sets`).expect(403)
     expect(await prisma.order.count()).toBe(0)
   })
 

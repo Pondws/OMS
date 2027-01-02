@@ -4,11 +4,13 @@ import { SignedImages } from "@/components/shared/signed-images"
 import { Button } from "@/components/ui/button"
 import { formatBaht } from "@/lib/format-money"
 
-import { canAcceptPrice } from "./order-form.items"
+import { canAcceptPrice, type Shortage } from "./order-form.items"
 import { getMaxQuantity, getMaxQuantityText } from "./order-form.schema"
-import type { OrderFormItem, SkuItem } from "./order-form.values"
+import { getUsableSet, isFixedSet } from "./order-form.sets"
+import type { OrderFormItem, SetItem, SkuItem } from "./order-form.values"
 import { useImageLinks } from "./order-image-links"
 import { QuantityField } from "./quantity-field"
+import { SetContents } from "./set-contents"
 import { StockWarning } from "./stock-warning"
 
 const REFUSAL_TEXT = {
@@ -49,9 +51,65 @@ function ItemRefusal({ item, refusal, onAccept }: RefusalProps) {
   )
 }
 
+type SetRefusalProps = {
+  item: SetItem
+  refusal: NonNullable<SetItem["refusal"]>
+  onEdit: () => void
+  onRemove: () => void
+}
+
+function SetRefusal({ item, refusal, onEdit, onRemove }: SetRefusalProps) {
+  const isChanged = refusal.reason === "SET_CHANGED"
+  const canUse = getUsableSet(item) !== null
+  const closedNames = isChanged
+    ? []
+    : item.components
+        .filter(({ skuId }) => refusal.skuIds.includes(skuId))
+        .map(({ name, variantLabel }) => (variantLabel ? `${name} (${variantLabel})` : name))
+
+  return (
+    <div
+      data-invalid="true"
+      tabIndex={-1}
+      className="flex scroll-mt-20 flex-wrap items-center justify-between gap-3 rounded-md border border-destructive bg-destructive-soft p-3 text-sm outline-none"
+    >
+      <div className="min-w-0 flex-1 basis-60 wrap-anywhere">
+        <p className="font-semibold text-destructive">
+          {isChanged && canUse && "เซ็ตนี้ถูกแก้ไขหลังจากที่เพิ่ม"}
+          {isChanged && !canUse && "เซ็ตนี้ขายไม่ได้แล้ว กรุณาลบออกจากออเดอร์"}
+          {!isChanged && `ไม่ได้ขายแล้ว: ${[...new Set(closedNames)].join(", ")}`}
+        </p>
+        {isChanged && canUse && <p>ตรวจราคาและของที่เลือกอีกครั้ง</p>}
+        {!isChanged && (
+          <p>{canUse ? "เลือกของแทน หรือลบเซ็ตนี้ออก" : "เซ็ตนี้ขายไม่ได้ กรุณาลบออกจากออเดอร์"}</p>
+        )}
+      </div>
+      {canUse ? (
+        <Button variant="outline" onClick={onEdit}>
+          {isChanged ? "ใช้เซ็ตล่าสุด" : "เลือกของใหม่"}
+        </Button>
+      ) : (
+        <Button variant="outline" onClick={onRemove}>
+          ลบออกจากออเดอร์
+        </Button>
+      )}
+    </div>
+  )
+}
+
+const TYPE_TEXT = { CUSTOM: "เค้กสั่งทำ", SET: "เซ็ต", SAVED_SET: "เซ็ต" }
+
+const canEdit = (item: OrderFormItem) =>
+  item.type === "CUSTOM" ||
+  (item.type === "SET" && !isFixedSet(item.set) && getUsableSet(item) !== null)
+
+/** ใช้พาโฟกัสกลับมาเมื่อปุ่มที่เปิดแผงหายไปแล้ว */
+export const getEditButtonId = (key: string) => `edit-item-${key}`
+
 type Props = {
   item: OrderFormItem
   lineTotal: string
+  shortages: Map<string, Shortage>
   quantityError?: string
   onQuantityChange: (quantity: string) => void
   onAcceptPrice: () => void
@@ -62,6 +120,7 @@ type Props = {
 export function OrderFormItemCard({
   item,
   lineTotal,
+  shortages,
   quantityError,
   onQuantityChange,
   onAcceptPrice,
@@ -69,6 +128,8 @@ export function OrderFormItemCard({
   onRemove,
 }: Props) {
   const max = getMaxQuantity(item)
+  const isSet = item.type === "SET" || item.type === "SAVED_SET"
+  const isSaved = (item.type === "SKU" && item.saved) || item.type === "SAVED_SET"
 
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
@@ -76,13 +137,13 @@ export function OrderFormItemCard({
         <div className="min-w-0 flex-1 basis-full text-sm wrap-anywhere @min-[26rem]:basis-0">
           <p className="text-base font-semibold">{item.name}</p>
           <p className="text-muted-foreground-strong">
-            {item.type === "CUSTOM" ? "เค้กสั่งทำ" : item.variantLabel}
+            {item.type === "SKU" ? item.variantLabel : TYPE_TEXT[item.type]}
           </p>
           <p className="text-muted-foreground tabular-nums">
-            {formatBaht(item.unitPrice)} ต่อชิ้น
-            {item.type === "SKU" && item.saved && " (ราคาตอนสั่ง)"}
+            {formatBaht(item.unitPrice)} {isSet ? "ต่อเซ็ต" : "ต่อชิ้น"}
+            {isSaved && " (ราคาตอนสั่ง)"}
           </p>
-          {max !== null && !quantityError && <p>{getMaxQuantityText(max)}</p>}
+          {max !== null && !quantityError && <p>{getMaxQuantityText(item, max)}</p>}
         </div>
         <QuantityField
           itemName={item.name}
@@ -95,8 +156,14 @@ export function OrderFormItemCard({
           {formatBaht(lineTotal)}
         </p>
         <div className="flex shrink-0">
-          {item.type === "CUSTOM" && (
-            <Button variant="ghost" size="icon" aria-label={`แก้ไข ${item.name}`} onClick={onEdit}>
+          {canEdit(item) && (
+            <Button
+              id={getEditButtonId(item.key)}
+              variant="ghost"
+              size="icon"
+              aria-label={`แก้ไข ${item.name}`}
+              onClick={onEdit}
+            >
               <Pencil />
             </Button>
           )}
@@ -106,9 +173,13 @@ export function OrderFormItemCard({
         </div>
       </div>
 
-      <StockWarning item={item} />
+      {isSet && <SetContents components={item.components} />}
+      <StockWarning item={item} shortages={shortages} />
       {item.type === "SKU" && item.refusal && (
         <ItemRefusal item={item} refusal={item.refusal} onAccept={onAcceptPrice} />
+      )}
+      {item.type === "SET" && item.refusal && (
+        <SetRefusal item={item} refusal={item.refusal} onEdit={onEdit} onRemove={onRemove} />
       )}
       {item.type === "CUSTOM" && <CustomCakeDetails item={item} />}
     </li>

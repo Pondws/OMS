@@ -5,6 +5,7 @@ import { expect, it } from "vitest"
 import { OrderItems } from "./order-items"
 import type { OrderType } from "./order.types"
 
+const stock = { skuId: "sku-1", available: null }
 const item: OrderType.Item = {
   id: "item-1",
   type: "SET",
@@ -18,9 +19,24 @@ const item: OrderType.Item = {
   unitPrice: "625.00",
   quantity: 2,
   components: [
-    { groupName: null, name: "เค้กวานิลลา", variantLabel: null, quantity: 1, extraPrice: "0.00" },
-    { groupName: "คุกกี้", name: "คุกกี้เนย", variantLabel: null, quantity: 4, extraPrice: "0.00" },
     {
+      ...stock,
+      groupName: null,
+      name: "เค้กวานิลลา",
+      variantLabel: null,
+      quantity: 1,
+      extraPrice: "0.00",
+    },
+    {
+      ...stock,
+      groupName: "คุกกี้",
+      name: "คุกกี้เนย",
+      variantLabel: null,
+      quantity: 4,
+      extraPrice: "0.00",
+    },
+    {
+      ...stock,
       groupName: "คุกกี้",
       name: "แมคาเดเมีย",
       variantLabel: "ชิ้นเล็ก",

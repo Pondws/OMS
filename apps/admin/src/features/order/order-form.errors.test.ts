@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { isResultUnknown } from "@/lib/handle-error"
 
 import { getRefusedItems, getServerIssues, isEditLost } from "./order-form.errors"
-import { validValues } from "./order-form.fixtures"
+import { cookieSet, validValues } from "./order-form.fixtures"
 import { buildOrderPayload } from "./order-form.payload"
 
 const apiError = (status: number, data: unknown = {}) =>
@@ -29,6 +29,16 @@ describe("getRefusedItems", () => {
     expect(getRefusedItems(apiError(409, { message: "x", data: { items: refused } }))).toEqual([
       { index: 0, skuId: "sku-1", reason: "PRICE_CHANGED", currentPrice: "480.00" },
     ])
+  })
+
+  it("อ่านเซ็ตที่เปลี่ยน ขายไม่ได้แล้ว และตัวที่ปิดขาย ปนกับสินค้าเดี่ยวได้", () => {
+    const items = [
+      ...refused,
+      { index: 1, setId: "set-1", reason: "SET_CHANGED", currentSet: cookieSet() },
+      { index: 2, setId: "set-2", reason: "SET_CHANGED", currentSet: null },
+      { index: 3, setId: "set-1", reason: "OPTION_UNAVAILABLE", skuIds: ["nut"] },
+    ]
+    expect(getRefusedItems(apiError(409, { data: { items } }))).toEqual(items)
   })
 
   it("409 เรื่องอื่นหรือรูปแบบผิด ไม่มีรายการ", () => {

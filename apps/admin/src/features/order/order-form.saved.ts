@@ -21,6 +21,8 @@ export type SavedOrder = {
   /** null = รับที่ร้าน */
   address: CustomerType.Address | null
   skuItems: SkuItem[]
+  /** สต็อกของแต่ละ SKU ในออเดอร์ หักยอดจองของออเดอร์อื่น ไม่นับที่ออเดอร์นี้จองไว้เอง */
+  available: Record<string, number>
 }
 
 export const isDueSame = (
@@ -47,6 +49,16 @@ const getSavedAddress = (order: OrderType.Detail): CustomerType.Address | null =
       }
     : null
 
+const getSavedAvailable = ({ items }: OrderType.Detail) =>
+  Object.fromEntries(
+    items.flatMap(({ skuId, sale, components }) => [
+      ...(skuId && sale ? [[skuId, sale.available] as const] : []),
+      ...components.flatMap((component) =>
+        component.available === null ? [] : [[component.skuId, component.available] as const],
+      ),
+    ]),
+  )
+
 export const getSavedOrder = (order: OrderType.Detail): SavedOrder => ({
   updatedAt: order.updatedAt,
   dueAt: order.dueAt,
@@ -57,7 +69,8 @@ export const getSavedOrder = (order: OrderType.Detail): SavedOrder => ({
     phone: order.customerPhone,
   },
   address: getSavedAddress(order),
-  skuItems: order.items.flatMap(toFormItem).filter((item) => item.type === "SKU"),
+  skuItems: order.items.map(toFormItem).filter((item) => item.type === "SKU"),
+  available: getSavedAvailable(order),
 })
 
 /** ตรงกับ `updateOrder` ของ API ซึ่งล้างบันทึกภายในเมื่อออเดอร์ย้ายจากลูกค้าเดิม */
@@ -75,14 +88,29 @@ export const getSavedNameText = (
     ? `ชื่อตอนสั่ง: ${saved.customer.name}`
     : null
 
-const toFormItem = (item: OrderType.Item): OrderFormItem | [] => {
-  // หน้าแก้ไขไม่เปิดฟอร์มให้ออเดอร์ที่มีเซ็ต
-  if (item.type === "SET") return []
+const toFormItem = (item: OrderType.Item): OrderFormItem => {
+  const saved = {
+    id: item.id,
+    quantity: item.quantity,
+    maxQuantity: item.sale?.maxQuantity ?? null,
+  }
   const common = {
     key: item.id,
     name: item.name,
     unitPrice: item.unitPrice,
     quantity: String(item.quantity),
+  }
+  if (item.type === "SET") {
+    return {
+      ...common,
+      type: "SAVED_SET",
+      setId: item.setId ?? "",
+      components: item.components.map((component) => ({
+        ...component,
+        available: component.available ?? 0,
+      })),
+      saved,
+    }
   }
   if (item.type === "SKU") {
     return {
@@ -94,11 +122,7 @@ const toFormItem = (item: OrderType.Item): OrderFormItem | [] => {
       coverUrl: null,
       available: item.sale?.available ?? 0,
       refusal: null,
-      saved: {
-        id: item.id,
-        quantity: item.quantity,
-        maxQuantity: item.sale?.maxQuantity ?? null,
-      },
+      saved,
     }
   }
   return {
@@ -121,7 +145,7 @@ export const getEditValues = (order: OrderType.Detail): OrderFormValues => {
     walkInPhone: isWalkIn ? (order.customerPhone ?? "") : "",
     channel: order.channel,
     allergyNote: order.allergyNote ?? "",
-    items: order.items.flatMap(toFormItem),
+    items: order.items.map(toFormItem),
     instructions: order.instructions ?? "",
     ...getSavedDue(order),
     fulfillment: order.fulfillment,

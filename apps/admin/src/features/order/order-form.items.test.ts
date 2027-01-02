@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { customItem, sellableSku, skuItem } from "./order-form.fixtures"
-import { acceptPrice, addSku, applyRefusals, canAcceptPrice, getShortage } from "./order-form.items"
+import { acceptPrice, addSku, applyRefusals, canAcceptPrice } from "./order-form.items"
 
 describe("addSku", () => {
   it("เพิ่มเป็น 1 ชิ้น ยอดที่ขายได้หักยอดจองแล้ว", () => {
@@ -53,13 +53,4 @@ describe("ราคาหรือสถานะเปลี่ยนระห�
     const inactive = [skuItem({ refusal })]
     expect(acceptPrice(inactive, "sku-1")).toEqual(inactive)
   })
-})
-
-describe("getShortage", () => {
-  it.each([
-    ["พอดี", skuItem({ quantity: "3", available: 3 }), 0],
-    ["ขาด", skuItem({ quantity: "5", available: 3 }), 2],
-    ["ถูกจองเกินสต็อกไปแล้ว ขาดทั้งจำนวนที่สั่ง", skuItem({ quantity: "2", available: -4 }), 2],
-    ["เค้กสั่งทำไม่มีสต็อก", customItem({ quantity: "9" }), 0],
-  ])("%s", (_label, item, shortage) => expect(getShortage(item)).toBe(shortage))
 })

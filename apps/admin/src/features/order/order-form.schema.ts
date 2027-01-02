@@ -8,7 +8,7 @@ import { toThaiDay } from "@/lib/day"
 import { isMoney, toSatang } from "@/lib/satang"
 import { multilineTextSchema, requiredTextSchema, textSchema } from "@/lib/text-schema"
 
-import { parseQuantity } from "./order-form.items"
+import { getSkuUses, parseQuantity } from "./order-form.items"
 import { getFormReceipt, RECEIPT_FIELDS } from "./order-form.payment"
 import { isDueSame, type SavedOrder } from "./order-form.saved"
 import { getOrderSummary } from "./order-form.summary"
@@ -18,7 +18,7 @@ import {
   type OrderFormValues,
   type OrderStepId,
 } from "./order-form.values"
-import { MAX_ITEMS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
+import { MAX_ITEMS, MAX_ORDER_SKUS, MAX_QUANTITY, MAX_REFERENCE_IMAGES } from "./order.const"
 
 export type OrderFormContext = {
   canReceiveLess?: boolean
@@ -114,12 +114,14 @@ const checkCustomer = (values: OrderFormValues) => [
   ...check("allergyNote", values.allergyNote, allergyNoteSchema),
 ]
 
-export const getMaxQuantityText = (max: number) =>
-  `สินค้านี้ไม่ได้ขายแล้ว เก็บไว้หรือลดได้ แต่เพิ่มเกิน ${max.toLocaleString()} ชิ้นไม่ได้`
+export const getMaxQuantityText = ({ type }: Pick<OrderFormItem, "type">, max: number) =>
+  type === "SAVED_SET"
+    ? `เซ็ตนี้หรือของข้างในไม่ได้ขายแล้ว เก็บไว้หรือลดได้ แต่เพิ่มเกิน ${max.toLocaleString()} เซ็ตไม่ได้`
+    : `สินค้านี้ไม่ได้ขายแล้ว เก็บไว้หรือลดได้ แต่เพิ่มเกิน ${max.toLocaleString()} ชิ้นไม่ได้`
 
-/** จำนวนสูงสุดของสินค้าเดิมที่ไม่ได้ขายแล้ว */
+/** จำนวนสูงสุดของสินค้าหรือเซ็ตเดิมที่ไม่ได้ขายแล้ว */
 export const getMaxQuantity = (item: OrderFormItem) =>
-  item.type === "SKU" ? (item.saved?.maxQuantity ?? null) : null
+  item.type === "SKU" || item.type === "SAVED_SET" ? (item.saved?.maxQuantity ?? null) : null
 
 const checkMaxQuantity = (item: OrderFormItem, index: number) => {
   const max = getMaxQuantity(item)
@@ -127,7 +129,7 @@ const checkMaxQuantity = (item: OrderFormItem, index: number) => {
   return when(
     parseQuantity(item.quantity) > max,
     `items.${index}.quantity`,
-    getMaxQuantityText(max),
+    getMaxQuantityText(item, max),
   )
 }
 
@@ -135,16 +137,22 @@ const checkItems = (values: OrderFormValues) => {
   const { items } = values
   // ยอดที่ฐานข้อมูลเก็บได้มีจำนวนหลักสูงสุดเท่ากับราคาที่กรอกได้
   const isTooExpensive = !isMoney(getOrderSummary(values).itemsTotal)
+  const skuCount = new Set(items.flatMap(getSkuUses).map(({ skuId }) => skuId)).size
 
   return [
-    ...when(items.length === 0, "items", "เพิ่มสินค้าหรือเค้กสั่งทำอย่างน้อย 1 รายการ"),
+    ...when(items.length === 0, "items", "เพิ่มสินค้า เซ็ต หรือเค้กสั่งทำอย่างน้อย 1 รายการ"),
     ...when(items.length > MAX_ITEMS, "items", `ใส่ได้ไม่เกิน ${MAX_ITEMS} รายการ`),
+    ...when(
+      items.length <= MAX_ITEMS && skuCount > MAX_ORDER_SKUS,
+      "items",
+      `1 ออเดอร์มีสินค้าไม่ซ้ำกันได้ไม่เกิน ${MAX_ORDER_SKUS} แบบ รวมของในเซ็ต`,
+    ),
     ...when(isTooExpensive, "items", "ยอดรวมสูงเกินกว่าที่ระบบรองรับ"),
     ...items.flatMap((item, index) => [
       ...check(`items.${index}.quantity`, item.quantity, quantitySchema),
       ...checkMaxQuantity(item, index),
       ...when(
-        item.type === "SKU" && item.refusal !== null,
+        (item.type === "SKU" || item.type === "SET") && item.refusal !== null,
         `items.${index}.refusal`,
         "ตรวจสอบรายการนี้ก่อน",
       ),
