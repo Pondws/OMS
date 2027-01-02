@@ -44,3 +44,9 @@ export function checkQuantity(type: InventoryType.AdjustType, text: string, stoc
   if (delta === 0) return { delta: null, message: "ตรงกับระบบอยู่แล้ว ไม่ต้องปรับ", isError: false }
   return { delta, message: `ส่วนต่างจากระบบ ${signed(delta)} ชิ้น`, isError: false }
 }
+
+/** คำนวณยอดเดิมจากผลของ API เพราะยอดที่หน้าจอเห็นอาจเก่า ถ้ามีคนอื่นปรับไปก่อน */
+export const adjustedMessage = (result: {
+  stock: number
+  movement: Pick<InventoryType.Movement, "delta">
+}) => `บันทึกแล้ว: สต็อก ${result.stock - result.movement.delta} → ${result.stock}`
