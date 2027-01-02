@@ -9,7 +9,7 @@ import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { handleError } from "@/lib/handle-error"
+import { handleError, isResultUnknown } from "@/lib/handle-error"
 import { multilineTextSchema } from "@/lib/text-schema"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,8 @@ import { adjustedMessage, checkQuantity, signed } from "./check-quantity"
 import { MAX_STOCK_QUANTITY } from "./inventory.const"
 import { useAdjustInventory } from "./inventory.queries"
 import { InventoryType } from "./inventory.types"
+import { seeFirstLoad } from "./stock-change"
+import { StockChangeNotice } from "./stock-change-notice"
 
 const TYPES = [
   { value: "RESTOCK", label: "รับเข้า", hint: "เพิ่มตามจำนวนที่รับ", quantityLabel: "จำนวนที่รับเข้า" },
@@ -61,15 +63,19 @@ const defaultValues: FormValues = {
 type Props = {
   skuId: string
   stock: number
+  /** false = `stock` ยังเป็นยอดใน cache จากก่อนเปิดแผง */
+  isLoaded: boolean
   /** false = เพิ่งเสียสิทธิ์ระหว่างกรอก */
   canAdjust: boolean
 }
 
-export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Props) {
+export function InventoryAdjustForm({ skuId, stock: latestStock, isLoaded, canAdjust }: Props) {
   const noteId = useId()
   const { mutate, isPending } = useAdjustInventory()
   // สต็อกใหม่โหลดเสร็จก่อนฟอร์มถูกล้าง จึงใช้ค่าตอนกดบันทึก ไม่งั้นยอดหลังปรับจะถูกคิดซ้ำ
   const [submittedStock, setSubmittedStock] = useState(latestStock)
+  const [seen, setSeen] = useState({ stock: latestStock, isLoaded })
+  const [isLastSaveUnknown, setIsLastSaveUnknown] = useState(false)
   const isLocked = isPending || !canAdjust
   const stock = isPending ? submittedStock : latestStock
 
@@ -81,7 +87,12 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
     formState: { errors, isDirty, dirtyFields },
   } = useForm<FormValues>({ defaultValues })
   // เปลี่ยนแค่ประเภทยังไม่มีอะไรให้เสีย
-  useSheetGuard({ isDirty: !!(dirtyFields.quantity || dirtyFields.note), isBusy: isPending })
+  const hasTyped = !!(dirtyFields.quantity || dirtyFields.note)
+  useSheetGuard({ isDirty: hasTyped, isBusy: isPending })
+
+  const nextSeen = seeFirstLoad(seen, latestStock, { isLoaded, hasTyped })
+  if (nextSeen !== seen) setSeen(nextSeen)
+
   const type = useWatch({ control, name: "type" })
   const quantityText = useWatch({ control, name: "quantity" })
 
@@ -102,8 +113,13 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
         onSuccess: (result) => {
           toast.success(adjustedMessage(result))
           reset({ ...defaultValues, type: values.type })
+          setSeen({ stock: result.stock, isLoaded: true })
+          setIsLastSaveUnknown(false)
         },
-        onError: (error) => toast.error(handleError(error)),
+        onError: (error) => {
+          toast.error(handleError(error))
+          if (isResultUnknown(error)) setIsLastSaveUnknown(true)
+        },
       },
     )
   })
@@ -157,21 +173,24 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
         {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
       </div>
 
-      <div
-        className="flex items-center justify-between rounded-md border border-dashed px-3 py-2 text-sm"
-        aria-live="polite"
-      >
-        <span className="text-muted-foreground">สต็อกหลังปรับ</span>
-        <span className="font-semibold tabular-nums">
-          {delta === null ? (
-            <span className="text-muted-foreground">{stock}</span>
-          ) : (
-            <>
-              {stock} → {stock + delta}{" "}
-              <span className={delta > 0 ? "text-success" : "text-error"}>({signed(delta)})</span>
-            </>
-          )}
-        </span>
+      <div>
+        <StockChangeNotice from={seen.stock} to={stock} mayBeOwnSave={isLastSaveUnknown} />
+        <div
+          className="flex items-center justify-between rounded-md border border-dashed px-3 py-2 text-sm"
+          aria-live="polite"
+        >
+          <span className="text-muted-foreground">สต็อกหลังปรับ</span>
+          <span className="font-semibold tabular-nums">
+            {delta === null ? (
+              <span className="text-muted-foreground">{stock}</span>
+            ) : (
+              <>
+                {stock} → {stock + delta}{" "}
+                <span className={delta > 0 ? "text-success" : "text-error"}>({signed(delta)})</span>
+              </>
+            )}
+          </span>
+        </div>
       </div>
 
       <div className="max-md:sticky max-md:-bottom-5 max-md:-mx-5 max-md:mt-auto max-md:-mb-5 max-md:border-t max-md:bg-popover max-md:p-4">
