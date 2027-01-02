@@ -76,7 +76,8 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     send(values, {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        guard.leaveSaved(listPath)
+        // รายการที่เพิ่งสร้างอาจไม่ตรงกับตัวกรองเดิม จึงกลับไปรายการแบบไม่กรอง
+        guard.leaveSaved(id ? listPath : config.path.list)
       },
       onError: (error) => {
         for (const field of isConflictError(error) ? conflictFields : []) {

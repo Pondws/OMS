@@ -178,7 +178,8 @@ export function ProductForm({ id }: { id?: string }) {
     send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        guard.leaveSaved(listPath)
+        // รายการที่เพิ่งสร้างอาจไม่ตรงกับตัวกรองเดิม จึงกลับไปรายการแบบไม่กรอง
+        guard.leaveSaved(isEdit ? listPath : PRODUCT.path.list)
       },
       onError: (error) => {
         if (!isEdit || !isReloadableConflict(error)) toast.error(handleError(error))
