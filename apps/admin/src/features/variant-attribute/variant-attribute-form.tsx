@@ -22,6 +22,7 @@ import { FormPage } from "@/components/shared/form-page"
 import { FormSelect } from "@/components/shared/form-select"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { LeaveDialog } from "@/components/shared/leave-dialog"
+import { RecordNotFound } from "@/components/shared/record-not-found"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -34,6 +35,7 @@ import {
   getFieldError,
   handleError,
   isConflictError,
+  isNotFoundError,
   isReloadableConflict,
 } from "@/lib/handle-error"
 import { Helper } from "@/lib/helper-function"
@@ -338,7 +340,12 @@ export function VariantAttributeForm({ id }: { id?: string }) {
   const isCircle = useWatch({ control, name: "type" }) === "CIRCLE"
   const listError = errors.options?.root?.message ?? errors.options?.message
 
-  const { data, isFetching, refetch } = useQuery(variantAttributeQueries.detail(id))
+  const {
+    data,
+    error: loadError,
+    isFetching,
+    refetch,
+  } = useQuery(variantAttributeQueries.detail(id))
   const {
     mutate,
     isPending,
@@ -399,6 +406,9 @@ export function VariantAttributeForm({ id }: { id?: string }) {
       },
     })
   }
+
+  // ไม่ซ่อนฟอร์มที่กรอกค้างไว้ เพราะผู้ใช้อาจยังต้องคัดลอกสิ่งที่พิมพ์
+  if (isNotFoundError(loadError) && !isDirty) return <RecordNotFound config={VARIANT_ATTRIBUTE} />
 
   return (
     <FormProvider {...form}>
