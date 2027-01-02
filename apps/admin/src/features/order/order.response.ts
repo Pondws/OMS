@@ -83,6 +83,9 @@ const item = z.object({
   /** ของที่เลือกในเซ็ต ว่างเมื่อไม่ใช่เซ็ต */
   components: z.array(
     z.object({
+      skuId: z.string(),
+      /** สต็อกหักยอดจองของออเดอร์อื่น null = ออเดอร์ที่แก้ไม่ได้ */
+      available: z.number().nullable(),
       /** null = ของตายตัว */
       groupName: z.string().nullable(),
       name: z.string(),
@@ -192,14 +195,68 @@ const sellableSku = z.object({
   reserved: z.number(),
 })
 
-/** สินค้าที่ทำให้สร้างหรือแก้ออเดอร์ไม่ได้ มากับ 409 */
-const refusedItem = z.object({
+const sellableSet = z.object({
+  id: z.string(),
+  name: z.string(),
+  coverUrl: z.string().nullable(),
+  price: money,
+  /** ส่งกลับไปตอนบันทึก เพื่อยืนยันว่าราคาที่เห็นยังเป็นล่าสุด */
+  updatedAt: dateTime,
+  /** ประกอบได้ไม่เกินกี่เซ็ต เป็นเพดาน เพราะขึ้นกับของที่เลือก */
+  available: z.number(),
+  groups: z.array(
+    z.object({
+      id: z.string(),
+      /** null = ของตายตัวที่ไม่ได้ตั้งชื่อ */
+      name: z.string().nullable(),
+      pickCount: z.number(),
+      /** null = เลือกแบบเดิมซ้ำได้ไม่จำกัด */
+      maxPerOption: z.number().nullable(),
+      isFixed: z.boolean(),
+      /** ไม่มีตัวที่ลบแล้ว */
+      options: z.array(
+        z.object({
+          skuId: z.string(),
+          productName: z.string(),
+          variantLabel: z.string().nullable(),
+          coverUrl: z.string().nullable(),
+          extraPrice: money,
+          defaultQuantity: z.number(),
+          stock: z.number(),
+          reserved: z.number(),
+          isSellable: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+})
+
+const refusedSku = z.object({
   /** ตำแหน่งในรายการที่ส่งไป */
   index: z.number(),
   skuId: z.string(),
   reason: z.enum(["PRICE_CHANGED", "INACTIVE", "DELETED", "NOT_FOUND"]),
   currentPrice: money.nullable(),
 })
+
+const refusedSet = z.discriminatedUnion("reason", [
+  z.object({
+    index: z.number(),
+    setId: z.string(),
+    reason: z.literal("SET_CHANGED"),
+    /** null = ขายไม่ได้แล้ว */
+    currentSet: sellableSet.nullable(),
+  }),
+  z.object({
+    index: z.number(),
+    setId: z.string(),
+    reason: z.literal("OPTION_UNAVAILABLE"),
+    skuIds: z.array(z.string()),
+  }),
+])
+
+/** สินค้าหรือเซ็ตที่ทำให้สร้างหรือแก้ออเดอร์ไม่ได้ มากับ 409 */
+const refusedItem = z.union([refusedSku, refusedSet])
 
 const counts = z.object({
   all: z.number(),
@@ -231,6 +288,7 @@ export const orderResponse = {
   }),
   created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
   sellableSkus: z.object({ data: z.array(sellableSku) }),
+  sellableSets: z.object({ data: z.array(sellableSet) }),
   refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),
   files: z.object({ data: z.array(z.object({ url: z.string(), path: z.string() })) }),
 }
@@ -239,4 +297,6 @@ export type CountsResponse = z.infer<typeof counts>
 export type ListItemResponse = z.infer<typeof listItem>
 export type DetailResponse = z.infer<typeof detail>
 export type SellableSkuResponse = z.infer<typeof sellableSku>
-export type RefusedItemResponse = z.infer<typeof refusedItem>
+export type SellableSetResponse = z.infer<typeof sellableSet>
+export type RefusedSkuResponse = z.infer<typeof refusedSku>
+export type RefusedSetResponse = z.infer<typeof refusedSet>

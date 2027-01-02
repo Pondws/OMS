@@ -5,7 +5,7 @@ export const ORDER_NOT_FOUND = "ไม่พบออเดอร์นี้"
 
 /**
  * ทุกงานที่เปลี่ยนเนื้อหา เงิน หรือสถานะของออเดอร์ต้องล็อกด้วยฟังก์ชันนี้ก่อนอ่านค่าไปตรวจ
- * ลำดับการล็อกคือลูกค้า ออเดอร์ แล้ว SKU ถ้าสลับ สองคำขออาจรอกันเป็นวง
+ * ลำดับการล็อกคือลูกค้า ออเดอร์ เซ็ต แล้ว SKU ถ้าสลับ สองคำขออาจรอกันเป็นวง
  */
 export const lockOrder = async (tx: Prisma.TransactionClient, id: string) => {
   const [order] = await tx.$queryRaw<{ id: string }[]>`

@@ -11,13 +11,13 @@ import type { Actor } from "../payment/order-ledger"
 import { editIdOf } from "./edit-id"
 import { lockOrder } from "./lock-order"
 import {
-  assertSellable,
+  assertSkuLimit,
   customerFieldsOf,
   deliveryFieldsOf,
-  lockSkus,
+  lockSellable,
   toLine,
   totalsOf,
-  type WantedSku,
+  type Wanted,
 } from "./order-content"
 import {
   describeOrderChanges,
@@ -37,6 +37,7 @@ const lineSelect = {
   id: true,
   type: true,
   skuId: true,
+  setId: true,
   name: true,
   variantLabel: true,
   skuCode: true,
@@ -46,6 +47,7 @@ const lineSelect = {
   quantity: true,
   sortOrder: true,
   images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
+  components: { select: { skuId: true } },
 } satisfies Prisma.OrderItemSelect
 
 const orderSelect = {
@@ -71,12 +73,24 @@ const orderSelect = {
 } satisfies Prisma.OrderSelect
 
 type SavedItem = Prisma.OrderItemGetPayload<{ select: typeof lineSelect }>
-type Line = OrderLine & { skuId: string | null; skuCode: string | null }
+type NewComponent = ReturnType<typeof toLine>["components"][number]
+type Line = OrderLine & {
+  skuId: string | null
+  setId: string | null
+  skuCode: string | null
+  /** ของในเซ็ต ทั้งเดิมและใหม่ */
+  components: { skuId: string }[]
+  /** ต้องบันทึกเพิ่ม ว่างในรายการเดิม เพราะของที่บันทึกแล้วต้องไม่ถูกเขียนใหม่ */
+  newComponents: NewComponent[]
+}
 
 const toSavedLine = ({ images, sortOrder: _, ...item }: SavedItem): Line => ({
   ...item,
   imagePaths: images.map(({ path }) => path),
+  newComponents: [],
 })
+
+const SAVED_TYPES = { SAVED_SKU: "SKU", SAVED_SET: "SET" } as const
 
 const resolveLines = async (tx: Tx, body: UpdateOrder, saved: Line[]): Promise<Line[]> => {
   const findSaved = (id: string, type: Line["type"], index: number) => {
@@ -87,34 +101,38 @@ const resolveLines = async (tx: Tx, body: UpdateOrder, saved: Line[]): Promise<L
     return line
   }
 
-  const wanted = body.items.flatMap<WantedSku>((item, index) => {
-    if (item.type === "SKU") return [{ index, skuId: item.skuId, shownPrice: item.unitPrice }]
-    if (item.type === "CUSTOM") return []
-    const line = findSaved(item.id, "SKU", index)
+  const wanted: Wanted = { skus: [], sets: [] }
+  body.items.forEach((item, index) => {
+    if (item.type === "CUSTOM") return
+    if (item.type === "SKU") {
+      wanted.skus.push({ index, skuId: item.skuId, shownPrice: item.unitPrice })
+      return
+    }
+    if (item.type === "SET") {
+      wanted.sets.push({ index, setId: item.setId, sale: item, savedSkuIds: [] })
+      return
+    }
+    const { quantity, skuId, setId, components } = findSaved(item.id, SAVED_TYPES[item.type], index)
     // ส่วนที่เพิ่มคือการขายใหม่ จึงต้องยังขายอยู่ แต่ของที่รับไว้แล้วเก็บหรือลดได้เสมอ
-    return item.quantity > line.quantity ? [{ index, skuId: line.skuId!, shownPrice: null }] : []
+    if (item.quantity <= quantity) return
+    if (skuId) wanted.skus.push({ index, skuId, shownPrice: null })
+    if (setId) {
+      const savedSkuIds = components.map((component) => component.skuId)
+      wanted.sets.push({ index, setId, sale: null, savedSkuIds })
+    }
   })
-  const skus = await lockSkus(
-    tx,
-    wanted.map(({ skuId }) => skuId),
-  )
-  assertSellable(wanted, skus)
+  const sellable = await lockSellable(tx, wanted)
 
   return body.items.map((item, index) => {
-    if (item.type === "SAVED_SKU") {
-      return { ...findSaved(item.id, "SKU", index), quantity: item.quantity }
+    if (item.type === "SAVED_SKU" || item.type === "SAVED_SET") {
+      return { ...findSaved(item.id, SAVED_TYPES[item.type], index), quantity: item.quantity }
     }
-    const empty = {
-      skuId: null,
-      skuCode: null,
-      variantLabel: null,
-      details: null,
-      cakeMessage: null,
-    }
-    if (item.type === "SKU") return { ...empty, ...toLine(item, skus), id: null }
+    const line = toLine(item, index, sellable)
+    const added = { ...line, newComponents: line.components, details: null, cakeMessage: null }
+    if (item.type !== "CUSTOM") return { ...added, id: null }
     if (item.id) findSaved(item.id, "CUSTOM", index)
     const { details = null, cakeMessage = null } = item
-    return { ...empty, ...toLine(item, skus), details, cakeMessage, id: item.id ?? null }
+    return { ...added, details, cakeMessage, id: item.id ?? null }
   })
 }
 
@@ -122,7 +140,8 @@ const saveLines = async (tx: Tx, orderId: string, saved: SavedItem[], lines: Lin
   const keptIds = lines.flatMap(({ id }) => id ?? [])
   await tx.orderItem.deleteMany({ where: { orderId, id: { notIn: keptIds } } })
 
-  const rows = lines.map(({ id, imagePaths, ...fields }, sortOrder) => {
+  const rows = lines.map((line, sortOrder) => {
+    const { id, imagePaths, components: _components, newComponents, ...fields } = line
     const before = saved.find((item) => item.id === id)
     const paths = before?.images.map(({ path }) => path) ?? []
     return {
@@ -130,6 +149,7 @@ const saveLines = async (tx: Tx, orderId: string, saved: SavedItem[], lines: Lin
       before,
       fields: { ...fields, sortOrder },
       imagePaths,
+      newComponents,
       hasNewImages: !isDeepStrictEqual(paths, imagePaths),
     }
   })
@@ -140,7 +160,7 @@ const saveLines = async (tx: Tx, orderId: string, saved: SavedItem[], lines: Lin
 
   for (const { id, before, fields } of rows) {
     if (!before) continue
-    const { id: _id, images: _images, ...current } = before
+    const { id: _id, images: _images, components: _components, ...current } = before
     const isSame =
       fields.unitPrice.equals(current.unitPrice) &&
       isDeepStrictEqual({ ...fields, unitPrice: null }, { ...current, unitPrice: null })
@@ -148,6 +168,11 @@ const saveLines = async (tx: Tx, orderId: string, saved: SavedItem[], lines: Lin
   }
   await tx.orderItem.createMany({
     data: rows.flatMap(({ id, before, fields }) => (before ? [] : [{ id, orderId, ...fields }])),
+  })
+  await tx.orderItemComponent.createMany({
+    data: rows.flatMap(({ id, newComponents }) =>
+      newComponents.map((component) => ({ ...component, itemId: id })),
+    ),
   })
   await tx.orderItemImage.createMany({
     data: rows.flatMap(({ id, hasNewImages, imagePaths }) =>
@@ -197,6 +222,7 @@ export const updateOrder = (actor: Actor, id: string, body: UpdateOrder) =>
 
       const before = { ...order, lines: order.items.map(toSavedLine) }
       const lines = await resolveLines(tx, body, before.lines)
+      assertSkuLimit(lines)
       const totals = totalsOf(lines, discount, deliveryFee)
       const fields: Omit<OrderContent, "lines"> = {
         channel: body.channel,

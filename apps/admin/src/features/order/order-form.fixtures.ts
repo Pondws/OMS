@@ -1,5 +1,6 @@
 import { getEditValues } from "./order-form.saved"
-import type { CustomItem, OrderFormValues, SkuItem } from "./order-form.values"
+import { toSetItem, type SetPicks } from "./order-form.sets"
+import type { CustomItem, OrderFormValues, SetItem, SkuItem } from "./order-form.values"
 import { getInitialValues } from "./order-form.values"
 import type { OrderType } from "./order.types"
 
@@ -41,6 +42,102 @@ export const customItem = (override: Partial<CustomItem> = {}): CustomItem => ({
   cakeMessage: "สุขสันต์วันเกิด",
   unitPrice: "1200.5",
   quantity: "1",
+  images: [],
+  ...override,
+})
+
+const setOption = (
+  skuId: string,
+  productName: string,
+  override: Partial<OrderType.SetOption> = {},
+): OrderType.SetOption => ({
+  skuId,
+  productName,
+  variantLabel: null,
+  coverUrl: null,
+  extraPrice: "0.00",
+  defaultQuantity: 0,
+  stock: 12,
+  reserved: 2,
+  isSellable: true,
+  ...override,
+})
+
+/** เซ็ตตัวอย่างในแผน ทุกตัวเหลือขาย 10 */
+export const cookieSet = (): OrderType.SellableSet => ({
+  id: "set-1",
+  name: "เซ็ตปีใหม่",
+  coverUrl: null,
+  price: "590.00",
+  updatedAt: "2026-03-01T00:00:00.000Z",
+  available: 3,
+  groups: [
+    {
+      id: "fixed",
+      name: null,
+      pickCount: 1,
+      maxPerOption: null,
+      isFixed: true,
+      options: [setOption("cake", "เค้กวานิลลา")],
+    },
+    {
+      id: "drink",
+      name: "เครื่องดื่ม",
+      pickCount: 1,
+      maxPerOption: null,
+      isFixed: false,
+      options: [
+        setOption("tea", "ชา", { defaultQuantity: 1 }),
+        setOption("coffee", "กาแฟ"),
+        setOption("cocoa", "โกโก้", { extraPrice: "15.00" }),
+      ],
+    },
+    {
+      id: "cookie",
+      name: "คุกกี้",
+      pickCount: 6,
+      maxPerOption: null,
+      isFixed: false,
+      options: [
+        setOption("butter", "เนย"),
+        setOption("nut", "แมคาเดเมีย", { extraPrice: "10.00" }),
+        setOption("choc", "ช็อกโกแลต"),
+      ],
+    },
+  ],
+})
+
+export const setItem = (picks: SetPicks, override: Partial<SetItem> = {}): SetItem => ({
+  ...toSetItem(cookieSet(), picks),
+  ...override,
+})
+
+/** เซ็ตที่อยู่ในออเดอร์จาก API */
+export const savedSetLine = (override: Partial<OrderType.Item> = {}): OrderType.Item => ({
+  id: "line-1",
+  type: "SET",
+  skuId: null,
+  setId: "set-1",
+  components: [
+    {
+      skuId: "butter",
+      groupName: "คุกกี้",
+      name: "เนย",
+      variantLabel: null,
+      quantity: 4,
+      extraPrice: "0.00",
+      available: 10,
+    },
+  ],
+  name: "เซ็ตปีใหม่",
+  variantLabel: null,
+  skuCode: null,
+  details: null,
+  cakeMessage: null,
+  unitPrice: "625.00",
+  quantity: 2,
+  sale: { available: 2, maxQuantity: null },
+  lineTotal: "1250.00",
   images: [],
   ...override,
 })

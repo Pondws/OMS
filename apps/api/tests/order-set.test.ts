@@ -408,6 +408,8 @@ describe("หน้าออเดอร์", () => {
     })
     expect(items[0].components).toEqual([
       {
+        skuId: CAKE.id,
+        available: 5,
         groupName: null,
         name: "ของ CAKE",
         variantLabel: "ชิ้นเล็ก",
@@ -415,6 +417,8 @@ describe("หน้าออเดอร์", () => {
         extraPrice: "0.00",
       },
       {
+        skuId: NUT.id,
+        available: 5,
         groupName: "คุกกี้",
         name: "ของ NUT",
         variantLabel: "ชิ้นเล็ก",

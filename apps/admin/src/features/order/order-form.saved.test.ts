@@ -145,7 +145,7 @@ describe("ลบสินค้าเดิมออกแล้วเพิ่�
   it("สินค้าที่ไม่เคยอยู่ในออเดอร์เป็นรายการใหม่ราคาปัจจุบัน", () => {
     const [added] = addSku([], sellableSku({ id: "sku-2", price: "999.00" }), saved.skuItems)
     expect(added).toMatchObject({ key: "sku-2", unitPrice: "999.00" })
-    expect(added.saved).toBeUndefined()
+    expect(added).not.toHaveProperty("saved")
   })
 })
 

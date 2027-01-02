@@ -12,7 +12,9 @@ import type {
   ORDER_STATUSES,
   ORDER_STOCK_CHOICES,
   ORDER_VIEWS,
-  RefusedItemResponse,
+  RefusedSetResponse,
+  RefusedSkuResponse,
+  SellableSetResponse,
   SellableSkuResponse,
 } from "./order.response"
 import type { OrderNoteValues } from "./order.schema"
@@ -62,9 +64,26 @@ export namespace OrderType {
   }
 
   export type SellableSku = SellableSkuResponse
-  export type RefusedItem = RefusedItemResponse
+  export type SellableSet = SellableSetResponse
+  export type SetGroup = SellableSet["groups"][number]
+  export type SetOption = SetGroup["options"][number]
+  export type RefusedSku = RefusedSkuResponse
+  export type RefusedSet = RefusedSetResponse
+  export type RefusedItem = RefusedSku | RefusedSet
 
-  export type SellableSkuParams = { search?: string; limit?: number }
+  export type SearchParams = { search?: string; limit?: number }
+
+  /** ของที่เลือกในกลุ่มที่มีหลายตัวเลือก จำนวนเป็นต่อ 1 เซ็ต */
+  export type SetChoice = { groupId: string; options: { skuId: string; quantity: number }[] }
+
+  /** ไม่มีราคา เพราะ API คิดเองจากเซ็ตเวอร์ชัน `setUpdatedAt` ถ้าเซ็ตถูกแก้ไปแล้วตอบ 409 */
+  type SetItem = {
+    type: "SET"
+    setId: string
+    setUpdatedAt: string
+    quantity: number
+    choices: SetChoice[]
+  }
 
   type SkuItem = { type: "SKU"; skuId: string; unitPrice: string; quantity: number }
 
@@ -104,7 +123,7 @@ export namespace OrderType {
   export type CreateBody = ContentFields &
     Recipient & {
       requestId: string
-      items: (SkuItem | CustomItem)[]
+      items: (SkuItem | CustomItem | SetItem)[]
       /** ไม่ส่ง = ยังไม่ชำระ */
       payment?: PaymentType.ReceiptBody
     }
@@ -117,6 +136,9 @@ export namespace OrderType {
         | SkuItem
         /** สินค้าที่อยู่ในออเดอร์แล้ว ใช้ราคาเดิมเสมอจึงไม่ส่งราคา */
         | { type: "SAVED_SKU"; id: string; quantity: number }
+        | SetItem
+        /** เซ็ตที่อยู่ในออเดอร์แล้ว ใช้ของและราคาเดิมเสมอ */
+        | { type: "SAVED_SET"; id: string; quantity: number }
         | (CustomItem & { id?: string })
       )[]
     }

@@ -42,7 +42,9 @@ export const getOrderSteps = ({ status, items, activities }: StepSource): OrderS
 }
 
 /** ของตายตัวทุกชิ้นอยู่ด้วยกันในกลุ่มที่ไม่มีชื่อ */
-export const getSetGroups = (components: OrderType.Item["components"]) =>
+export const getSetGroups = <TComponent extends { groupName: string | null }>(
+  components: TComponent[],
+) =>
   [...new Set(components.map(({ groupName }) => groupName))].map((name) => ({
     name,
     components: components.filter(({ groupName }) => groupName === name),

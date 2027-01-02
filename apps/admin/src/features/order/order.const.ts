@@ -15,6 +15,8 @@ export const ORDER = defineModule(MODULE_PAGES.order.name, {
 export const MAX_SEARCH_LENGTH = 200
 export const MAX_NOTE_LENGTH = 1000
 export const MAX_ITEMS = 50
+/** SKU ที่ไม่ซ้ำกันทั้งออเดอร์ รวมของที่เลือกในเซ็ต */
+export const MAX_ORDER_SKUS = 50
 export const MAX_QUANTITY = 10_000
 export const MAX_REFERENCE_IMAGES = 10
 

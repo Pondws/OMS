@@ -1,11 +1,15 @@
+import type { Prisma } from "../../../generated/prisma/client"
 import { prisma } from "../../lib/prisma"
 
 /**
  * ยอดจองต่อ SKU คือจำนวนในออเดอร์ที่ยังไม่ได้ตัดสต็อก รวมของที่เลือกในเซ็ต
  * SKU ที่ไม่มีใครจองจะไม่มีใน Map
  */
-export const getReservedQuantities = async (skuIds: string[]) => {
-  const rows = await prisma.$queryRaw<{ skuId: string; quantity: number }[]>`
+export const getReservedQuantities = async (
+  skuIds: string[],
+  client: Prisma.TransactionClient = prisma,
+) => {
+  const rows = await client.$queryRaw<{ skuId: string; quantity: number }[]>`
     SELECT line.sku_id AS "skuId", SUM(line.quantity)::int AS quantity
     FROM (
       SELECT order_id, sku_id, quantity

@@ -1,4 +1,5 @@
-import type { OrderFormItem, SkuItem } from "./order-form.values"
+import { isSameSet, refuseSet } from "./order-form.sets"
+import type { OrderFormItem, SetItem, SkuItem } from "./order-form.values"
 import { MAX_QUANTITY } from "./order.const"
 import type { OrderType } from "./order.types"
 
@@ -53,9 +54,32 @@ export const addSku = (
   })
 }
 
+/**
+ * เพิ่มเซ็ต หรือแทนที่รายการ `item.key` เมื่อแก้ของที่เลือก
+ * เลือกเหมือนกับอีกรายการทุกชิ้นจะรวมเป็นรายการเดียว
+ */
+export const saveSet = (items: OrderFormItem[], item: SetItem): OrderFormItem[] => {
+  const isEditing = items.some(({ key }) => key === item.key)
+  const same = items.find((other) => other.key !== item.key && isSameSet(other, item))
+  if (!same) {
+    return isEditing
+      ? items.map((other) => (other.key === item.key ? item : other))
+      : [...items, item]
+  }
+
+  const quantity = parseQuantity(same.quantity) + parseQuantity(item.quantity)
+  return items.flatMap((other) => {
+    if (other.key === item.key) return []
+    if (other !== same) return [other]
+    return [{ ...item, key: same.key, quantity: String(Math.min(quantity, MAX_QUANTITY)) }]
+  })
+}
+
 /** เลิกทำการลบ ถ้าเพิ่มสินค้าเดิมกลับมาเองแล้วไม่เพิ่มซ้ำ */
 export const restoreItem = (items: OrderFormItem[], removed: OrderFormItem, index: number) =>
-  items.some(({ key }) => key === removed.key) ? items : items.toSpliced(index, 0, removed)
+  items.some((item) => item.key === removed.key || isSameSet(item, removed))
+    ? items
+    : items.toSpliced(index, 0, removed)
 
 export const applyRefusals = (
   items: OrderFormItem[],
@@ -63,8 +87,16 @@ export const applyRefusals = (
 ): OrderFormItem[] =>
   items.map((item, position) => {
     // สินค้าเดียวกันมีได้หลายบรรทัด และอาจถูกปฏิเสธแค่บรรทัดเดียว
-    const found = refused.find(({ index, skuId }) => index === position && isSku(item, skuId))
-    if (!found || item.type !== "SKU") return item
+    const found = refused.find(({ index }) => index === position)
+    if (!found) return item
+    if ("setId" in found) {
+      if (item.type === "SET" && item.setId === found.setId) return refuseSet(item, found)
+      if (item.type === "SAVED_SET" && item.setId === found.setId) {
+        return { ...item, saved: { ...item.saved, maxQuantity: item.saved.quantity } }
+      }
+      return item
+    }
+    if (!isSku(item, found.skuId)) return item
     if (item.saved) {
       return { ...item, saved: { ...item.saved, maxQuantity: item.saved.quantity } }
     }
@@ -80,6 +112,57 @@ export const acceptPrice = (items: OrderFormItem[], skuId: string): OrderFormIte
     return { ...item, unitPrice: item.refusal.currentPrice ?? item.unitPrice, refusal: null }
   })
 
-/** จำนวนที่ขาดเมื่อเทียบกับสต็อกที่หักยอดจองแล้ว */
-export const getShortage = (item: OrderFormItem) =>
-  item.type === "SKU" ? Math.max(0, parseQuantity(item.quantity) - Math.max(0, item.available)) : 0
+type SkuUse = Pick<SkuItem, "skuId" | "name" | "variantLabel" | "available"> & { quantity: number }
+
+/** SKU ที่รายการนี้ใช้ทั้งหมด SKU เดียวกันอยู่ได้หลายกลุ่มในเซ็ต */
+export const getSkuUses = (item: OrderFormItem): SkuUse[] => {
+  const quantity = parseQuantity(item.quantity)
+  if (item.type === "CUSTOM") return []
+  if (item.type === "SKU") return [{ ...item, quantity }]
+  return item.components.map((component) => ({
+    ...component,
+    quantity: component.quantity * quantity,
+  }))
+}
+
+export type Shortage = {
+  name: string
+  variantLabel: string | null
+  /** ที่ต้องใช้ทั้งออเดอร์ */
+  needed: number
+  /** สต็อกหักยอดจองของออเดอร์อื่น */
+  available: number
+  missing: number
+  /** มีรายการอื่นในออเดอร์ใช้ SKU นี้ด้วย */
+  isShared: boolean
+}
+
+/**
+ * SKU ที่ไม่พอเมื่อรวมทุกรายการในออเดอร์ คิดทีละรายการจะดูเหมือนพอทั้งที่แย่งของกัน
+ * `savedAvailable` ของออเดอร์ที่กำลังแก้ต้องมาก่อนยอดที่ค้นได้ ซึ่งนับที่ออเดอร์นี้จองไว้เองด้วย
+ */
+export const getShortages = (
+  items: OrderFormItem[],
+  savedAvailable: Record<string, number> = {},
+) => {
+  const totals = new Map<string, Omit<Shortage, "missing" | "isShared"> & { users: Set<string> }>()
+  for (const item of items) {
+    for (const { skuId, name, variantLabel, quantity, available } of getSkuUses(item)) {
+      const total = totals.get(skuId)
+      totals.set(skuId, {
+        name,
+        variantLabel,
+        needed: (total?.needed ?? 0) + quantity,
+        available: savedAvailable[skuId] ?? Math.min(total?.available ?? available, available),
+        users: (total?.users ?? new Set<string>()).add(item.key),
+      })
+    }
+  }
+
+  const shortages = new Map<string, Shortage>()
+  for (const [skuId, { users, ...total }] of totals) {
+    const missing = total.needed - Math.max(0, total.available)
+    if (missing > 0) shortages.set(skuId, { ...total, missing, isShared: users.size > 1 })
+  }
+  return shortages
+}

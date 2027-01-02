@@ -2,8 +2,8 @@ import { CardBody } from "@/components/shared/card-body"
 import { SignedImages } from "@/components/shared/signed-images"
 import { formatBaht } from "@/lib/format-money"
 
-import { getSetGroups } from "./order.display"
 import type { OrderType } from "./order.types"
+import { SetContents } from "./set-contents"
 
 type Props = {
   order: Pick<OrderType.Detail, "items" | "instructions">
@@ -11,37 +11,6 @@ type Props = {
 }
 
 const TYPE_TEXT = { CUSTOM: "เค้กสั่งทำ", SET: "เซ็ต" }
-
-function SetContents({ components }: Pick<OrderType.Item, "components">) {
-  return (
-    <div className="space-y-2 rounded-md bg-muted p-3 text-sm wrap-anywhere">
-      <p className="font-semibold">ของใน 1 เซ็ต</p>
-      {getSetGroups(components).map((group) => (
-        <div key={group.name}>
-          {group.name && <p className="text-muted-foreground-strong">{group.name}</p>}
-          <ul>
-            {group.components.map(({ name, variantLabel, quantity, extraPrice }, index) => (
-              // ของในเซ็ตไม่มี id และลำดับมาจาก API
-              <li key={index} className="flex items-start justify-between gap-4">
-                <span className="min-w-0">
-                  {name}
-                  {variantLabel && ` (${variantLabel})`}
-                  {Number(extraPrice) > 0 && (
-                    <span className="text-muted-foreground-strong">
-                      {" "}
-                      +{formatBaht(extraPrice)} ต่อชิ้น
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 tabular-nums">{quantity.toLocaleString()} ชิ้น</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  )
-}
 
 function OrderItem({ item, onImageError }: { item: OrderType.Item; onImageError: () => void }) {
   return (

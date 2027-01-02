@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { apiClient } from "@/lib/api-client"
 
+import { cookieSet } from "./order-form.fixtures"
 import { orderApi } from "./order.api"
 import type { OrderType } from "./order.types"
 
@@ -187,7 +188,15 @@ describe("orderApi", () => {
       type: "SET",
       setId: "s",
       components: [
-        { groupName: null, name: "เค้ก", variantLabel: null, quantity: 1, extraPrice: "0.00" },
+        {
+          skuId: "k",
+          available: 4,
+          groupName: null,
+          name: "เค้ก",
+          variantLabel: null,
+          quantity: 1,
+          extraPrice: "0.00",
+        },
       ],
     }
     const spy = vi.spyOn(apiClient, "get")
@@ -320,6 +329,18 @@ describe("orderApi", () => {
 
     respond({ data: [{ ...sku, reserved: undefined }] })
     await expect(orderApi.getSellableSkus({})).rejects.toThrow()
+  })
+
+  it("เซ็ตที่ขายได้มาพร้อมเวอร์ชันและตัวเลือก ขาดเวอร์ชันเป็น error", async () => {
+    const set = cookieSet()
+    const get = respond({ data: [set] })
+    await expect(orderApi.getSellableSets({ search: "ปี", limit: 20 })).resolves.toEqual([set])
+    expect(get).toHaveBeenCalledWith("/orders/sellable-sets", {
+      params: { search: "ปี", limit: 20 },
+    })
+
+    respond({ data: [{ ...set, updatedAt: undefined }] })
+    await expect(orderApi.getSellableSets({})).rejects.toThrow()
   })
 
   it("อัปโหลดรูปตัวอย่างไปที่เก็บส่วนตัว", async () => {

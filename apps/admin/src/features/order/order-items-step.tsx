@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { CakeSlice, ShoppingBasket } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
@@ -9,14 +9,24 @@ import { TextareaField } from "@/components/shared/textarea-field"
 import { Button } from "@/components/ui/button"
 
 import { CustomCakeSheet } from "./custom-cake-sheet"
-import { OrderFormItemCard } from "./order-form-item"
-import { acceptPrice, addSku, restoreItem } from "./order-form.items"
+import { getEditButtonId, OrderFormItemCard } from "./order-form-item"
+import { acceptPrice, addSku, getShortages, restoreItem, saveSet } from "./order-form.items"
 import type { CustomCakeValues } from "./order-form.schema"
+import {
+  getCarriedPicks,
+  getDefaultPicks,
+  getUsableSet,
+  isFixedSet,
+  toSetItem,
+  type SetPicks,
+} from "./order-form.sets"
 import { getOrderSummary } from "./order-form.summary"
 import type { OrderStepProps } from "./order-form.types"
-import type { CustomItem, OrderFormItem } from "./order-form.values"
+import type { CustomItem, OrderFormItem, SetItem } from "./order-form.values"
 import { OrderSkuPicker } from "./order-sku-picker"
 import { KITCHEN_HINT } from "./order.const"
+import type { OrderType } from "./order.types"
+import { SetChoiceSheet, type SetChoosing } from "./set-choice-sheet"
 
 type Props = OrderStepProps & {
   createPreview: (file: File) => string
@@ -30,6 +40,11 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
   const { lineTotals } = getOrderSummary(values)
   const [isCakeOpen, setIsCakeOpen] = useState(false)
   const [editing, setEditing] = useState<CustomItem>()
+  const [isSetOpen, setIsSetOpen] = useState(false)
+  const [choosing, setChoosing] = useState<SetChoosing & { item?: SetItem }>()
+  const listRef = useRef<HTMLElement>(null)
+  const pickerRef = useRef<HTMLElement>(null)
+  const shortages = getShortages(items, saved?.available)
 
   const changeItems = (change: (items: OrderFormItem[]) => OrderFormItem[]) => {
     // ตำแหน่งของรายการเลื่อนได้ ข้อความเดิมจึงอาจไปอยู่ผิดรายการ กดถัดไปจะตรวจใหม่ทั้งหมด
@@ -49,6 +64,44 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
         : [...current, { type: "CUSTOM", key: crypto.randomUUID(), ...cake }],
     )
 
+  const addSet = (set: OrderType.SellableSet) => {
+    const picks = getDefaultPicks(set)
+    if (isFixedSet(set)) {
+      changeItems((current) => saveSet(current, toSetItem(set, picks)))
+      return
+    }
+    setChoosing({ set, picks, isEditing: false })
+    setIsSetOpen(true)
+  }
+
+  const editSet = (item: SetItem) => {
+    const set = getUsableSet(item)
+    if (!set) return
+    setChoosing({
+      set,
+      item,
+      picks: getCarriedPicks(set, item.components),
+      previousPrice: item.refusal ? item.unitPrice : undefined,
+      isEditing: true,
+    })
+    setIsSetOpen(true)
+  }
+
+  const savePicks = (picks: SetPicks) => {
+    if (!choosing) return
+    const { set, item } = choosing
+    const chosen = toSetItem(set, picks)
+    changeItems((current) =>
+      saveSet(current, item ? { ...chosen, key: item.key, quantity: item.quantity } : chosen),
+    )
+  }
+
+  const getSetReturnFocus = () => {
+    if (!choosing?.item) return pickerRef.current?.querySelector("input") ?? null
+    // แก้จนเหมือนอีกรายการจะรวมกัน ปุ่มของรายการเดิมจึงหายไปด้วย
+    return document.getElementById(getEditButtonId(choosing.item.key)) ?? listRef.current
+  }
+
   const removeItem = (removed: OrderFormItem, index: number) => {
     changeItems((current) => current.filter(({ key }) => key !== removed.key))
     showUndo(`ลบ "${removed.name}" แล้ว`, () =>
@@ -59,20 +112,26 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
   return (
     // OrderFormItemCard วัดความกว้างจากกล่องนี้
     <div className="@container space-y-6">
-      <section aria-label="เพิ่มรายการ" className="space-y-3">
+      <section ref={pickerRef} aria-label="เพิ่มรายการ" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h5 className="text-sm font-medium">เพิ่มสินค้า</h5>
+          <h5 className="text-sm font-medium">เพิ่มสินค้าหรือเซ็ต</h5>
           <Button variant="outline" onClick={() => openCake()}>
             <CakeSlice />
             เพิ่มเค้กสั่งทำ
           </Button>
         </div>
         <OrderSkuPicker
-          onAdd={(sku) => changeItems((current) => addSku(current, sku, saved?.skuItems))}
+          onAddSku={(sku) => changeItems((current) => addSku(current, sku, saved?.skuItems))}
+          onAddSet={addSet}
         />
       </section>
 
-      <section aria-label="รายการในออเดอร์" className="space-y-3 border-t pt-4">
+      <section
+        ref={listRef}
+        tabIndex={-1}
+        aria-label="รายการในออเดอร์"
+        className="space-y-3 border-t pt-4 outline-none"
+      >
         <h5 className="text-sm font-medium">รายการในออเดอร์ ({items.length})</h5>
         <FieldMessage message={errors.items?.message ?? errors.items?.root?.message} />
         {items.length === 0 ? (
@@ -84,6 +143,7 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
                 key={item.key}
                 item={item}
                 lineTotal={lineTotals[index]}
+                shortages={shortages}
                 quantityError={errors.items?.[index]?.quantity?.message}
                 onQuantityChange={(quantity) =>
                   changeItems((current) =>
@@ -95,6 +155,7 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
                 onAcceptPrice={() => changeItems((current) => acceptPrice(current, item.key))}
                 onEdit={() => {
                   if (item.type === "CUSTOM") openCake(item)
+                  if (item.type === "SET") editSet(item)
                 }}
                 onRemove={() => removeItem(item, index)}
               />
@@ -119,6 +180,13 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
         createPreview={createPreview}
         onClose={() => setIsCakeOpen(false)}
         onSave={saveCake}
+      />
+      <SetChoiceSheet
+        open={isSetOpen}
+        choosing={choosing}
+        getReturnFocus={getSetReturnFocus}
+        onClose={() => setIsSetOpen(false)}
+        onSave={savePicks}
       />
     </div>
   )

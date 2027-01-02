@@ -6,7 +6,13 @@ import { toSatang } from "@/lib/satang"
 import { parseQuantity } from "./order-form.items"
 import { getFormReceipt } from "./order-form.payment"
 import { isDueSame, type SavedOrder } from "./order-form.saved"
-import type { CustomItem, OrderFormItem, OrderFormValues, SkuItem } from "./order-form.values"
+import type {
+  CustomItem,
+  OrderFormItem,
+  OrderFormValues,
+  SetItem,
+  SkuItem,
+} from "./order-form.values"
 import type { OrderType } from "./order.types"
 
 const toAmount = (item: OrderFormItem) => ({
@@ -29,11 +35,29 @@ const toCustomItem = (item: CustomItem) => ({
   imagePaths: item.images.map(({ path }) => path),
 })
 
+const toSetBody = (item: SetItem) => ({
+  type: item.type,
+  setId: item.setId,
+  setUpdatedAt: item.set.updatedAt,
+  quantity: parseQuantity(item.quantity),
+  choices: item.choices,
+})
+
+/** ออเดอร์ใหม่ไม่มีรายการที่บันทึกแล้ว */
+const toNewItem = (item: OrderFormItem): OrderType.CreateBody["items"] => {
+  if (item.type === "SAVED_SET") return []
+  if (item.type === "SET") return [toSetBody(item)]
+  return [item.type === "SKU" ? toSkuItem(item) : toCustomItem(item)]
+}
+
 const toEditedItem = (item: OrderFormItem): OrderType.UpdateBody["items"][number] => {
   if (item.type === "CUSTOM")
     return { ...toCustomItem(item), ...(item.saved && { id: item.saved.id }) }
+  if (item.type === "SET") return toSetBody(item)
+  const quantity = parseQuantity(item.quantity)
+  if (item.type === "SAVED_SET") return { type: item.type, id: item.saved.id, quantity }
   if (!item.saved) return toSkuItem(item)
-  return { type: "SAVED_SKU", id: item.saved.id, quantity: parseQuantity(item.quantity) }
+  return { type: "SAVED_SKU", id: item.saved.id, quantity }
 }
 
 const toRecipient = (values: OrderFormValues, address: CustomerType.Address | null) => {
@@ -86,7 +110,7 @@ export const buildOrderPayload = (
 ): OrderType.CreateBody => ({
   requestId,
   dueAt: toThaiDateTime(values.dueDay, values.dueTime),
-  items: values.items.map((item) => (item.type === "SKU" ? toSkuItem(item) : toCustomItem(item))),
+  items: values.items.flatMap(toNewItem),
   ...toContent(values, address),
   ...toPayment(values),
 })

@@ -19,6 +19,10 @@ export const orderController = {
     const data = await orderService.getSellableSkus(res.locals.query)
     res.json({ data })
   },
+  getSellableSets: async (_req: Request, res: Response) => {
+    const data = await orderService.getSellableSets(res.locals.query)
+    res.json({ data })
+  },
   getById: async (req: Request, res: Response) => {
     const data = await orderService.getById(req.user!.role, res.locals.params.id)
     res.json({ data })

@@ -49,9 +49,7 @@ export function OrderEditForm({ id }: { id: string }) {
     setOpened((current) => ({ order: latest.data, version: (current?.version ?? 0) + 1 }))
   }
 
-  // ฟอร์มยังเก็บเซ็ตไว้ไม่ได้ ถ้าบันทึก เซ็ตจะหายไปจากออเดอร์
-  const hasSet = opened?.order.items.some(({ type }) => type === "SET")
-  if (opened?.order.editing?.isAllowed && !hasSet) {
+  if (opened?.order.editing?.isAllowed) {
     const latest = data ?? opened.order
     return (
       <OrderImageLinks orders={[latest, opened.order]}>
@@ -76,7 +74,7 @@ export function OrderEditForm({ id }: { id: string }) {
         title={`แก้ไขออเดอร์ ${formatOrderNumber(opened.order.number)} ไม่ได้`}
         description={
           opened.order.editing
-            ? (opened.order.editing.blocker ?? "ระบบยังแก้ไขออเดอร์ที่มีเซ็ตไม่ได้")
+            ? (opened.order.editing.blocker ?? undefined)
             : "ออเดอร์นี้จบแล้ว หรือข้อมูลลูกค้าถูกลบแล้ว"
         }
         action={backLink}

@@ -19,6 +19,9 @@ export const unavailableReason = ({
   return sku.status === "ACTIVE" && product.status === "ACTIVE" ? null : "INACTIVE"
 }
 
+/** ของตายตัว นับตัวเลือกที่ปิดขายหรือลบแล้วด้วย กลุ่มให้เลือกจึงไม่กลายเป็นของตายตัวเอง */
+export const isFixed = ({ options }: { options: unknown[] }) => options.length === 1
+
 /** มีตัวเลือกพอให้เลือกครบหรือไม่ */
 export const canFill = ({ pickCount, maxPerOption }: PickRule, optionCount: number) =>
   optionCount * (maxPerOption ?? pickCount) >= pickCount

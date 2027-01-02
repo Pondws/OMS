@@ -30,9 +30,13 @@ export const orderApi = {
     const res = await apiClient.put(`${PREFIX_ORDER}/${id}`, body)
     return response.changed.parse(res.data).data
   },
-  getSellableSkus: async (params: OrderType.SellableSkuParams) => {
+  getSellableSkus: async (params: OrderType.SearchParams) => {
     const res = await apiClient.get(`${PREFIX_ORDER}/sellable-skus`, { params })
     return response.sellableSkus.parse(res.data).data
+  },
+  getSellableSets: async (params: OrderType.SearchParams) => {
+    const res = await apiClient.get(`${PREFIX_ORDER}/sellable-sets`, { params })
+    return response.sellableSets.parse(res.data).data
   },
   /** คืนตามลำดับไฟล์ */
   uploadReferences: async (files: File[]) =>

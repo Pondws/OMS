@@ -27,10 +27,15 @@ export const orderQueries = {
       queryKey: [...ORDER.queryKey.lists, "counts"] as const,
       queryFn: orderApi.getCounts,
     }),
-  sellableSkus: (params: OrderType.SellableSkuParams) =>
+  sellableSkus: (params: OrderType.SearchParams) =>
     queryOptions({
       queryKey: [...ORDER.queryKey.all, "sellable-skus", params] as const,
       queryFn: () => orderApi.getSellableSkus(params),
+    }),
+  sellableSets: (params: OrderType.SearchParams) =>
+    queryOptions({
+      queryKey: [...ORDER.queryKey.all, "sellable-sets", params] as const,
+      queryFn: () => orderApi.getSellableSets(params),
     }),
   /** ไม่ตั้ง staleTime เพราะการแพ้อาหารของลูกค้าต้องเป็นข้อมูลล่าสุดทุกครั้งที่เปิด */
   detail: (id: string) =>

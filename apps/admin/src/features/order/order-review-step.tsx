@@ -10,10 +10,12 @@ import { formatBaht } from "@/lib/format-money"
 
 import { FulfillmentLabel } from "./fulfillment-label"
 import { CustomCakeDetails } from "./order-form-item"
+import { getShortages } from "./order-form.items"
 import { ORDER_LENGTH } from "./order-form.schema"
 import type { OrderStepProps } from "./order-form.types"
 import { getCurrentAddress, type OrderStepId } from "./order-form.values"
 import { CHANNEL_TEXT } from "./order.const"
+import { SetContents } from "./set-contents"
 import { StockWarning } from "./stock-warning"
 
 type SectionProps = {
@@ -54,6 +56,7 @@ export function OrderReviewStep({
   form,
   values,
   customer,
+  saved,
   contact: { name, phone },
   isLocked,
   onEdit,
@@ -62,6 +65,7 @@ export function OrderReviewStep({
   const { register } = form
   const { errors } = form.formState
   const address = getCurrentAddress(customer.data?.addresses ?? [], values.address)
+  const shortages = getShortages(values.items, saved?.available)
 
   return (
     <div className="@container space-y-4">
@@ -80,9 +84,13 @@ export function OrderReviewStep({
                 {item.type === "SKU" && item.variantLabel && ` · ${item.variantLabel}`}{" "}
                 <span className="tabular-nums">
                   {formatBaht(item.unitPrice)} × {item.quantity}
+                  {(item.type === "SET" || item.type === "SAVED_SET") && " เซ็ต"}
                 </span>
               </p>
-              <StockWarning item={item} />
+              {(item.type === "SET" || item.type === "SAVED_SET") && (
+                <SetContents components={item.components} />
+              )}
+              <StockWarning item={item} shortages={shortages} />
               {item.type === "CUSTOM" && <CustomCakeDetails item={item} />}
             </li>
           ))}

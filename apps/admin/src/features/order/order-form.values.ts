@@ -25,7 +25,7 @@ export type SkuItem = {
   /** สต็อกหักยอดจองตอนที่เพิ่ม ติดลบได้เมื่อจองเกินไปแล้ว */
   available: number
   /** API ไม่รับรายการนี้ เพราะราคาหรือสถานะเปลี่ยนไปหลังเพิ่ม */
-  refusal: Pick<OrderType.RefusedItem, "reason" | "currentPrice"> | null
+  refusal: Pick<OrderType.RefusedSku, "reason" | "currentPrice"> | null
   /** มี = อยู่ในออเดอร์แล้ว จึงใช้ราคาเดิมเสมอ */
   saved?: {
     id: string
@@ -48,7 +48,44 @@ export type CustomItem = {
   saved?: { id: string }
 }
 
-export type OrderFormItem = SkuItem | CustomItem
+export type SetComponent = Pick<
+  OrderType.Item["components"][number],
+  "skuId" | "groupName" | "name" | "variantLabel" | "quantity" | "extraPrice"
+> & {
+  /** สต็อกหักยอดจองตอนที่เลือก ติดลบได้เมื่อจองเกินไปแล้ว */
+  available: number
+}
+
+type SetFields = {
+  key: string
+  setId: string
+  name: string
+  /** รวมราคาที่บวกแล้ว */
+  unitPrice: string
+  quantity: string
+  /** ของใน 1 เซ็ต รวมของตายตัว */
+  components: SetComponent[]
+}
+
+export type SetItem = SetFields & {
+  type: "SET"
+  /** เซ็ตเวอร์ชันที่ใช้เลือกของและแสดงราคา */
+  set: OrderType.SellableSet
+  choices: OrderType.SetChoice[]
+  /** API ไม่รับรายการนี้ เพราะเซ็ตหรือของที่เลือกเปลี่ยนไปหลังเพิ่ม */
+  refusal:
+    | { reason: "SET_CHANGED"; currentSet: OrderType.SellableSet | null }
+    | { reason: "OPTION_UNAVAILABLE"; skuIds: string[] }
+    | null
+}
+
+/** เซ็ตที่อยู่ในออเดอร์แล้ว ใช้ของและราคาเดิมเสมอ */
+export type SavedSetItem = SetFields & {
+  type: "SAVED_SET"
+  saved: NonNullable<SkuItem["saved"]>
+}
+
+export type OrderFormItem = SkuItem | CustomItem | SetItem | SavedSetItem
 
 /** ช่องที่ไม่ได้ใช้กับตัวเลือกปัจจุบันยังเก็บค่าไว้ เผื่อเลือกกลับ และไม่ถูกส่งไป API */
 export type OrderFormValues = {

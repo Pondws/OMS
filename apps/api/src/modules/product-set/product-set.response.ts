@@ -126,10 +126,11 @@ const toResponse = (set: ProductSetRow, reserved: Map<string | null, number>) =>
   }
 }
 
-export const toProductSets = async (sets: ProductSetRow[]) => {
+/** ใน transaction ต้องส่ง `client` ด้วย ไม่งั้นจะรอ connection ที่สองทั้งที่ยังถือ connection แรกอยู่ */
+export const toProductSets = async (sets: ProductSetRow[], client?: Prisma.TransactionClient) => {
   const skuIds = sets.flatMap(({ groups }) =>
     groups.flatMap(({ options }) => options.map(({ skuId }) => skuId)),
   )
-  const reserved = await getReservedQuantities([...new Set(skuIds)])
+  const reserved = await getReservedQuantities([...new Set(skuIds)], client)
   return sets.map((set) => toResponse(set, reserved))
 }

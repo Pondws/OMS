@@ -3,8 +3,9 @@ import { AppError } from "../../errors/app-error"
 import { MAX_AMOUNT } from "../../shared/schemas/money"
 import { skuLabelSelect } from "../inventory/inventory.select"
 import { variantLabel } from "../inventory/variant-label"
+import { currentSetOf, isSetOpen, lockSets, pickOptions, setPriceOf } from "./order-sets"
 import { orderTotals } from "./order.money"
-import type { CreateOrder, OrderItemInput, UpdateOrder } from "./order.schema"
+import type { CreateOrder, OrderItemInput, SetItemInput, UpdateOrder } from "./order.schema"
 
 const skuSelect = {
   ...skuLabelSelect,
@@ -46,37 +47,142 @@ export type WantedSku = {
   shownPrice: string | null
 }
 
-export const assertSellable = (wanted: WantedSku[], skus: Map<string, SkuRow>) => {
-  const refused = wanted.flatMap(({ index, skuId, shownPrice }) => {
+export type WantedSet = {
+  index: number
+  setId: string
+  /** null = เซ็ตเดิมที่เพิ่มจำนวน ซึ่งใช้ของและราคาเดิมเสมอ */
+  sale: SetItemInput | null
+  /** ของที่เลือกไว้แล้วในเซ็ตเดิม */
+  savedSkuIds: string[]
+}
+
+export type Wanted = { skus: WantedSku[]; sets: WantedSet[] }
+
+const refuseSkus = (wanted: WantedSku[], skus: Map<string, SkuRow>) =>
+  wanted.flatMap(({ index, skuId, shownPrice }) => {
     const sku = skus.get(skuId)
     const reason = refusalOf(sku, shownPrice)
     if (!reason) return []
     const currentPrice = reason === "DELETED" ? null : (sku?.price.toFixed(2) ?? null)
     return [{ index, skuId, reason, currentPrice }]
   })
+
+const readSets = async (tx: Prisma.TransactionClient, wanted: WantedSet[]) => {
+  const rows = await lockSets(
+    tx,
+    wanted.map(({ setId }) => setId),
+  )
+  return wanted.map(({ index, setId, sale, savedSkuIds }) => {
+    const set = rows.get(setId)
+    // ต้องเทียบเวอร์ชันก่อนตรวจของที่เลือก เพราะการแก้เซ็ตสร้างกลุ่มใหม่ทั้งหมด
+    const isCurrent =
+      isSetOpen(set) && (!sale || set.updatedAt.getTime() === sale.setUpdatedAt.getTime())
+    if (!isCurrent) return { index, setId, sale, set, isCurrent, picks: [], skuIds: [] }
+
+    const picks = sale ? pickOptions(set, sale.choices, index) : []
+    const skuIds = sale ? picks.map(({ skuId }) => skuId) : savedSkuIds
+    return { index, setId, sale, set, isCurrent, picks, skuIds: [...new Set(skuIds)] }
+  })
+}
+
+type WantedSetRow = Awaited<ReturnType<typeof readSets>>[number]
+
+const refuseSet = async (
+  tx: Prisma.TransactionClient,
+  { index, setId, sale, set, isCurrent, skuIds }: WantedSetRow,
+  skus: Map<string, SkuRow>,
+) => {
+  if (!isCurrent) {
+    const currentSet = sale && (await currentSetOf(tx, set))
+    return [{ index, setId, reason: "SET_CHANGED", currentSet }]
+  }
+  const closed = skuIds.filter((skuId) => refusalOf(skus.get(skuId), null))
+  return closed.length ? [{ index, setId, reason: "OPTION_UNAVAILABLE", skuIds: closed }] : []
+}
+
+/** ล็อกเซ็ตแล้ว SKU ของสิ่งที่ขายเพิ่ม ไม่ผ่านเมื่อราคาหรือสถานะไม่ตรงกับที่หน้าเว็บเห็น */
+export const lockSellable = async (tx: Prisma.TransactionClient, wanted: Wanted) => {
+  const sets = await readSets(tx, wanted.sets)
+  const skus = await lockSkus(tx, [
+    ...wanted.skus.map(({ skuId }) => skuId),
+    ...sets.flatMap(({ skuIds }) => skuIds),
+  ])
+
+  const refused: { index: number }[] = refuseSkus(wanted.skus, skus)
+  for (const set of sets) refused.push(...(await refuseSet(tx, set, skus)))
   if (refused.length) {
     throw new AppError(409, "ราคาหรือสถานะของสินค้าเปลี่ยนไปแล้ว กรุณาตรวจสอบรายการ", undefined, {
-      items: refused,
+      items: refused.sort((a, b) => a.index - b.index),
     })
+  }
+  return { skus, sets: new Map(sets.map(({ index, set, picks }) => [index, { set: set!, picks }])) }
+}
+
+const snapshotOf = (sku: SkuRow) => ({
+  name: sku.product.name,
+  variantLabel: variantLabel(sku) || null,
+  skuCode: sku.sku,
+})
+
+/**
+ * คัดลอกชื่อและราคาลงรายการ แก้สินค้าหรือเซ็ตทีหลังออเดอร์เก่าจึงไม่เปลี่ยน
+ * `index` คือตำแหน่งเดียวกับที่ส่งให้ `lockSellable`
+ */
+export const toLine = (
+  item: OrderItemInput,
+  index: number,
+  { skus, sets }: Awaited<ReturnType<typeof lockSellable>>,
+) => {
+  const empty = {
+    skuId: null,
+    setId: null,
+    skuCode: null,
+    variantLabel: null,
+    imagePaths: [],
+    components: [],
+  }
+  const { quantity } = item
+  if (item.type === "CUSTOM") {
+    return { ...empty, ...item, unitPrice: new Prisma.Decimal(item.unitPrice) }
+  }
+  if (item.type === "SKU") {
+    const sku = skus.get(item.skuId)!
+    return {
+      ...empty,
+      type: item.type,
+      skuId: sku.id,
+      ...snapshotOf(sku),
+      unitPrice: sku.price,
+      quantity,
+    }
+  }
+  const { set, picks } = sets.get(index)!
+  return {
+    ...empty,
+    type: item.type,
+    setId: set.id,
+    name: set.name,
+    unitPrice: setPriceOf(set.price, picks),
+    quantity,
+    components: picks.map((pick, sortOrder) => {
+      const sku = skus.get(pick.skuId)!
+      return { ...pick, ...snapshotOf(sku), listPrice: sku.price, sortOrder }
+    }),
   }
 }
 
-/** คัดลอกชื่อและราคาลงรายการ แก้สินค้าทีหลังออเดอร์เก่าจึงไม่เปลี่ยน */
-export const toLine = (item: OrderItemInput, skus: Map<string, SkuRow>) => {
-  if (item.type === "CUSTOM") {
-    const { imagePaths, ...fields } = item
-    return { ...fields, unitPrice: new Prisma.Decimal(item.unitPrice), imagePaths }
-  }
-  const sku = skus.get(item.skuId)!
-  return {
-    type: item.type,
-    skuId: sku.id,
-    name: sku.product.name,
-    variantLabel: variantLabel(sku) || null,
-    skuCode: sku.sku,
-    unitPrice: sku.price,
-    quantity: item.quantity,
-    imagePaths: [],
+/** การตัดหรือคืนสต็อกเขียนทีละ SKU จึงต้องจำกัดให้เสร็จทันเวลาของ transaction */
+const MAX_ORDER_SKUS = 50
+
+type LineSkus = { skuId: string | null; components: { skuId: string }[] }
+
+export const assertSkuLimit = (lines: LineSkus[]) => {
+  const skuIds = lines.flatMap(({ skuId, components }) => [
+    ...(skuId ? [skuId] : []),
+    ...components.map((component) => component.skuId),
+  ])
+  if (new Set(skuIds).size > MAX_ORDER_SKUS) {
+    throw new AppError(400, `1 ออเดอร์มีสินค้าไม่ซ้ำกันได้ไม่เกิน ${MAX_ORDER_SKUS} แบบ รวมของในเซ็ต`, "items")
   }
 }
 
