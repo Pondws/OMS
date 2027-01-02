@@ -23,6 +23,7 @@ import { orderDetailSelect, orderListSelect } from "./order.select"
 import { orderSort } from "./order.sort"
 import { movesStockNext, statusSteps } from "./order.status"
 import { rescheduleOrder } from "./reschedule-order"
+import { getSellableSets } from "./sellable-sets"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
 import { signImages } from "./sign-images"
 import { updateOrder } from "./update-order"
@@ -171,12 +172,13 @@ export const orderService = {
       }).map(toStatusStep),
       items: items.map(({ images, components, ...item }) => ({
         ...item,
-        components: components.map(({ skuId: _skuId, skuCode: _skuCode, ...component }) => ({
+        components: components.map(({ skuCode: _skuCode, ...component }) => ({
           ...component,
+          available: sales?.availableOf.get(component.skuId) ?? null,
           extraPrice: component.extraPrice.toFixed(2),
         })),
         unitPrice: item.unitPrice.toFixed(2),
-        sale: sales?.get(item.id) ?? null,
+        sale: sales?.saleOf.get(item.id) ?? null,
         lineTotal: item.unitPrice.times(item.quantity).toFixed(2),
         images: images.map(({ path }) => ({ path, ...toImage(path, urls) })),
       })),
@@ -194,4 +196,5 @@ export const orderService = {
   erasePersonalData: eraseWalkInOrder,
   getSchedule,
   getSellableSkus,
+  getSellableSets,
 }

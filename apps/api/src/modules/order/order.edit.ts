@@ -140,9 +140,14 @@ const discountChange = (before: OrderContent, after: OrderContent) =>
     ? when(before.discountReason !== after.discountReason, "แก้เหตุผลของส่วนลด")
     : changed("ส่วนลด", formatBaht(before.discount), formatBaht(after.discount))
 
-/** ชื่อเค้กสั่งทำพนักงานพิมพ์เองและมักมีชื่อคน จึงเรียกด้วยลำดับแทน */
+/**
+ * ชื่อเค้กสั่งทำพนักงานพิมพ์เองและมักมีชื่อคน จึงเรียกด้วยลำดับแทน
+ * เซ็ตเดียวกันที่เลือกต่างกันเป็นคนละรายการ จึงต้องบอกลำดับด้วย
+ */
 const lineLabel = ({ type, name, variantLabel }: OrderLine, index?: number) => {
-  if (type === "CUSTOM") return `เค้กสั่งทำ${index === undefined ? "" : `รายการที่ ${index + 1}`}`
+  const position = index === undefined ? "" : `รายการที่ ${index + 1}`
+  if (type === "CUSTOM") return `เค้กสั่งทำ${position}`
+  if (type === "SET") return position ? `${name} (${position})` : name
   return variantLabel ? `${name} (${variantLabel})` : name
 }
 

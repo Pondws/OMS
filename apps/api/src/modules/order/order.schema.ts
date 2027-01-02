@@ -27,6 +27,10 @@ export type OrderView = (typeof ORDER_VIEWS)[number]
 const MAX_ITEMS = 50
 const MAX_ITEM_QUANTITY = 10_000
 const MAX_ITEM_IMAGES = 10
+// ต้องไม่น้อยกว่าที่ตั้งได้ใน product-set.schema.ts
+const MAX_SET_GROUPS = 10
+const MAX_SET_OPTIONS = 50
+const MAX_SET_PICK = 99
 
 const quantitySchema = z.number().int().min(1, "จำนวนต้องมากกว่า 0").max(MAX_ITEM_QUANTITY)
 
@@ -48,13 +52,45 @@ const customItemSchema = z.strictObject({
   imagePaths: z.array(orderFilePathSchema("references")).max(MAX_ITEM_IMAGES).default([]),
 })
 
-const itemSchema = z.discriminatedUnion("type", [skuItemSchema, customItemSchema])
+/** ไม่รับราคา เพราะ API คิดจากฐานข้อมูลเอง */
+const setItemSchema = z.strictObject({
+  type: z.literal("SET"),
+  setId: z.uuid().toLowerCase(),
+  /** เวอร์ชันของเซ็ตที่หน้าเว็บแสดงราคาอยู่ */
+  setUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
+  quantity: quantitySchema,
+  /** เฉพาะกลุ่มที่มีหลายตัวเลือก ของตายตัว API เติมเอง */
+  choices: z
+    .array(
+      z.strictObject({
+        groupId: z.uuid().toLowerCase(),
+        options: z
+          .array(
+            z.strictObject({
+              skuId: z.uuid().toLowerCase(),
+              quantity: z.number().int().min(1).max(MAX_SET_PICK),
+            }),
+          )
+          .max(MAX_SET_OPTIONS),
+      }),
+    )
+    .max(MAX_SET_GROUPS),
+})
+
+const itemSchema = z.discriminatedUnion("type", [skuItemSchema, customItemSchema, setItemSchema])
 
 const editedItemSchema = z.discriminatedUnion("type", [
   skuItemSchema,
   /** สินค้าที่อยู่ในออเดอร์แล้ว ไม่รับราคา เพราะใช้ราคาเดิมเสมอ */
   z.strictObject({
     type: z.literal("SAVED_SKU"),
+    id: z.uuid().toLowerCase(),
+    quantity: quantitySchema,
+  }),
+  setItemSchema,
+  /** เซ็ตที่อยู่ในออเดอร์แล้ว ใช้ของและราคาเดิมเสมอ */
+  z.strictObject({
+    type: z.literal("SAVED_SET"),
     id: z.uuid().toLowerCase(),
     quantity: quantitySchema,
   }),
@@ -213,3 +249,4 @@ export type ChangeOrderStatus = z.infer<typeof orderSchema.changeStatus>
 export type RescheduleOrder = z.infer<typeof orderSchema.reschedule>
 export type EraseOrder = z.infer<typeof orderSchema.erase>
 export type OrderItemInput = CreateOrder["items"][number]
+export type SetItemInput = Extract<OrderItemInput, { type: "SET" }>

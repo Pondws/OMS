@@ -17,6 +17,11 @@ orderRouter.get(
   validate({ query: getSearchOptionsSchema }),
   orderController.getSellableSkus,
 )
+orderRouter.get(
+  "/sellable-sets",
+  validate({ query: getSearchOptionsSchema }),
+  orderController.getSellableSets,
+)
 orderRouter.get("/:id", validate({ params: idParamsSchema }), orderController.getById)
 orderRouter.post("/", validate({ body: orderSchema.create }), orderController.create)
 orderRouter.put(

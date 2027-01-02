@@ -10,12 +10,13 @@ import { ledgerSelect, type Actor } from "../payment/order-ledger"
 import { saveReceipt } from "../payment/record-payment"
 import { withLateRefund } from "./late-refunds"
 import {
-  assertSellable,
+  assertSkuLimit,
   customerFieldsOf,
   deliveryFieldsOf,
-  lockSkus,
+  lockSellable,
   toLine,
   totalsOf,
+  type Wanted,
 } from "./order-content"
 import type { CreateOrder } from "./order.schema"
 
@@ -34,15 +35,17 @@ const saveOrder = (actor: Actor, body: CreateOrder) =>
     if (body.customerId) await lockCustomer(tx, body.customerId)
     const customer = await customerFieldsOf(tx, body)
 
-    const wanted = body.items.flatMap((item, index) =>
-      item.type === "SKU" ? [{ index, skuId: item.skuId, shownPrice: item.unitPrice }] : [],
-    )
-    const skus = await lockSkus(
-      tx,
-      wanted.map(({ skuId }) => skuId),
-    )
-    assertSellable(wanted, skus)
-    const lines = body.items.map((item) => toLine(item, skus))
+    const wanted: Wanted = { skus: [], sets: [] }
+    body.items.forEach((item, index) => {
+      if (item.type === "SKU") {
+        wanted.skus.push({ index, skuId: item.skuId, shownPrice: item.unitPrice })
+      } else if (item.type === "SET") {
+        wanted.sets.push({ index, setId: item.setId, sale: item, savedSkuIds: [] })
+      }
+    })
+    const sellable = await lockSellable(tx, wanted)
+    const lines = body.items.map((item, index) => toLine(item, index, sellable))
+    assertSkuLimit(lines)
 
     const order = await tx.order.create({
       data: {
@@ -66,11 +69,16 @@ const saveOrder = (actor: Actor, body: CreateOrder) =>
 
     const items = lines.map((line) => ({ id: randomUUID(), ...line }))
     await tx.orderItem.createMany({
-      data: items.map(({ imagePaths: _, ...item }, sortOrder) => ({
+      data: items.map(({ imagePaths: _images, components: _components, ...item }, sortOrder) => ({
         ...item,
         orderId: order.id,
         sortOrder,
       })),
+    })
+    await tx.orderItemComponent.createMany({
+      data: items.flatMap(({ id, components }) =>
+        components.map((component) => ({ ...component, itemId: id })),
+      ),
     })
     await tx.orderItemImage.createMany({
       data: items.flatMap(({ id, imagePaths }) =>

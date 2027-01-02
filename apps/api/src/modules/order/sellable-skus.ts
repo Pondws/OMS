@@ -65,10 +65,12 @@ export const getItemSales = async (items: SavedItem[]) => {
   ])
   const ownQuantity = (skuId: string) =>
     lines.reduce((sum, { perUnit, quantity }) => sum + (perUnit.get(skuId) ?? 0) * quantity, 0)
-  const availableOf = ({ id, stock }: { id: string; stock: number }) =>
-    stock - (reserved.get(id) ?? 0) + ownQuantity(id)
+  /** สต็อกหักยอดจองของออเดอร์อื่น */
+  const availableOf = new Map(
+    skus.map(({ id, stock }) => [id, stock - (reserved.get(id) ?? 0) + ownQuantity(id)]),
+  )
 
-  return new Map(
+  const saleOf = new Map(
     lines.flatMap(({ id, setId, quantity, perUnit }) => {
       const parts = skus.filter((sku) => perUnit.has(sku.id))
       if (!parts.length) return []
@@ -76,7 +78,7 @@ export const getItemSales = async (items: SavedItem[]) => {
       const sale = {
         /** สต็อกหักยอดจองของออเดอร์อื่น เซ็ตคิดจากของที่เลือกซึ่งเหลือน้อยที่สุด */
         available: Math.min(
-          ...parts.map((sku) => Math.floor(availableOf(sku) / perUnit.get(sku.id)!)),
+          ...parts.map((sku) => Math.floor(availableOf.get(sku.id)! / perUnit.get(sku.id)!)),
         ),
         /** เพิ่มจำนวนได้ไม่เกินนี้ null = ไม่จำกัด */
         maxQuantity: isSetOpen && parts.every(isSellable) ? null : quantity,
@@ -84,6 +86,7 @@ export const getItemSales = async (items: SavedItem[]) => {
       return [[id, sale] as const]
     }),
   )
+  return { saleOf, availableOf }
 }
 
 export const getSellableSkus = async (query: GetSearchOptions) => {
