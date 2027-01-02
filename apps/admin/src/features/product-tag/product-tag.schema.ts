@@ -19,4 +19,6 @@ export const productTagFormSchema = z.object({
     TAG_LENGTH.description,
     `คำอธิบายยาวได้ไม่เกิน ${TAG_LENGTH.description} ตัวอักษร`,
   ),
+  /** เวอร์ชันที่กำลังแก้ ไม่มีตอนสร้าง */
+  updatedAt: z.string().optional(),
 })

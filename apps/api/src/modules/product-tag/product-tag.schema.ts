@@ -36,6 +36,8 @@ export const productTagSchema = {
     status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
     color: color.optional(),
     description,
+    /** ค่าที่ได้ตอนโหลด ใช้ตรวจว่ามีคนแก้ไปก่อนหรือไม่ */
+    updatedAt: z.iso.datetime().transform((value) => new Date(value)),
   }),
   /** detach = ยอมให้แท็กหลุดจากสินค้าที่ใช้อยู่ */
   delete: z.strictObject({ detach: z.stringbool().default(false) }),

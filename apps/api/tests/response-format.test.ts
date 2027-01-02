@@ -52,7 +52,7 @@ describe.each(Object.entries(createBody))("%s", (path, body) => {
     const url = `${path}/${id}`
     const updateBody = path.endsWith("variant-attributes")
       ? { ...body, status: "ACTIVE", type: "TEXT", updatedAt }
-      : body
+      : { ...body, updatedAt }
 
     const responses = [
       created,
@@ -89,7 +89,7 @@ describe.each([
 
     const updated = await agent
       .put(url)
-      .send({ name: "ข", status: "INACTIVE", ...extra })
+      .send({ name: "ข", status: "INACTIVE", ...extra, updatedAt: created.body.data.updatedAt })
       .expect(200)
     expect(updated.body).toEqual({
       data: expect.objectContaining({ name: "ข", status: "INACTIVE" }),
@@ -103,7 +103,7 @@ describe.each([
   it("id ที่ไม่ใช่ uuid ตอบ 400", async () => {
     await agent
       .put(`${path}/abc`)
-      .send({ name: "ก", ...extra })
+      .send({ name: "ก", ...extra, updatedAt: new Date() })
       .expect(400)
     await agent.delete(`${path}/abc`).expect(400)
   })

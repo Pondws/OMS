@@ -18,6 +18,8 @@ export namespace ProductCategoryType {
     parentId: string | null
     /** null คือเอารูปออก */
     imagePath: string | null
+    /** ค่าที่ได้ตอนโหลด ส่งเฉพาะตอนแก้ไข */
+    updatedAt?: string
   }
   export interface ProductCategory {
     id: string

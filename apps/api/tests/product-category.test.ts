@@ -42,7 +42,7 @@ describe("slug หมวดหมู่", () => {
 
     const updated = await agent
       .put(`${PATH}/${other.id}`)
-      .send({ name: "คุกกี้", slug: "fruit-cakes" })
+      .send({ name: "คุกกี้", slug: "fruit-cakes", updatedAt: other.updatedAt })
       .expect(409)
     expect(updated.body).toEqual(DUPLICATE_SLUG)
     expect((await stored(other.id)).slug).toBe("cookies")
@@ -58,13 +58,14 @@ describe("slug หมวดหมู่", () => {
     ["ขีดท้าย", "cake-"],
     ["ยาวเกิน 120 ตัว", "a".repeat(121)],
   ])("%s ตอบ 400 ที่ช่อง slug ทั้งตอนสร้างและแก้ไข", async (_label, slug) => {
-    const { id } = await create()
-    const errors = [expect.objectContaining({ field: "slug" })]
+    const { id, updatedAt } = await create()
+    const slugError = expect.objectContaining({ field: "slug" })
 
     const created = await agent.post(PATH).send({ name: "ใหม่", slug }).expect(400)
-    expect(created.body.errors).toEqual(expect.arrayContaining(errors))
-    const updated = await agent.put(`${PATH}/${id}`).send({ name: "ใหม่", slug }).expect(400)
-    expect(updated.body.errors).toEqual(expect.arrayContaining(errors))
+    expect(created.body.errors).toContainEqual(slugError)
+    const body = { name: "ใหม่", slug, updatedAt }
+    const updated = await agent.put(`${PATH}/${id}`).send(body).expect(400)
+    expect(updated.body.errors).toContainEqual(slugError)
   })
 
   it("ยาว 120 ตัวได้", async () => {
@@ -80,9 +81,10 @@ describe("slug หมวดหมู่", () => {
     expect(list.body.data[0]).toMatchObject({ slug: null, image: null })
     const detail = await agent.get(url).expect(200)
     expect(detail.body.data).toMatchObject({ slug: null, image: null })
-    await agent.patch(`${url}/status`).send({ status: "INACTIVE" }).expect(200)
+    const closed = await agent.patch(`${url}/status`).send({ status: "INACTIVE" }).expect(200)
 
-    const updated = await agent.put(url).send({ name: "เค้ก", slug: "cakes" }).expect(200)
+    const { updatedAt } = closed.body.data
+    const updated = await agent.put(url).send({ name: "เค้ก", slug: "cakes", updatedAt }).expect(200)
     expect(updated.body.data.slug).toBe("cakes")
   })
 })
@@ -109,14 +111,18 @@ describe("รูปหมวดหมู่", () => {
     ["ว่าง", ""],
   ])("รูป%sตอบ 400 ทั้งตอนสร้างและแก้ไข", async (_label, path) => {
     const kept = categoryImagePath()
-    const { id } = await create({ imagePath: kept })
+    const { id, updatedAt } = await create({ imagePath: kept })
 
     const created = await agent
       .post(PATH)
       .send({ name: "ใหม่", slug: "new", imagePath: path })
       .expect(400)
     expect(created.body.errors).toEqual([{ field: "imagePath", message: "รูปไม่ถูกต้อง" }])
-    await agent.put(`${PATH}/${id}`).send({ name: "ใหม่", slug: "new", imagePath: path }).expect(400)
+    const updated = await agent
+      .put(`${PATH}/${id}`)
+      .send({ name: "ใหม่", slug: "new", imagePath: path, updatedAt })
+      .expect(400)
+    expect(updated.body.errors).toEqual([{ field: "imagePath", message: "รูปไม่ถูกต้อง" }])
     expect((await stored(id)).imagePath).toBe(kept)
   })
 
@@ -126,7 +132,12 @@ describe("รูปหมวดหมู่", () => {
     const put = async (extra: object) => {
       const res = await agent
         .put(`${PATH}/${id}`)
-        .send({ name: "เค้กผลไม้", slug: "fruit-cakes", ...extra })
+        .send({
+          name: "เค้กผลไม้",
+          slug: "fruit-cakes",
+          updatedAt: (await stored(id)).updatedAt,
+          ...extra,
+        })
         .expect(200)
       return res.body.data.image
     }
