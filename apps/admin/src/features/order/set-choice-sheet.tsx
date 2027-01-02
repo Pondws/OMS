@@ -108,6 +108,7 @@ function MultipleGroup({ group, picks, error, onPick }: GroupProps) {
       <p className="text-sm text-muted-foreground-strong tabular-nums">
         เลือกแล้ว {getPickedCount(group, picks).toLocaleString()} จาก {pickCount.toLocaleString()}
       </p>
+      <FieldMessage message={error} />
       <ul className="divide-y">
         {options.map((option) => {
           const optionName = getOptionName(option)
@@ -138,7 +139,6 @@ function MultipleGroup({ group, picks, error, onPick }: GroupProps) {
           )
         })}
       </ul>
-      <FieldMessage message={error} />
     </fieldset>
   )
 }
@@ -185,7 +185,8 @@ function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onS
         )
       })}
 
-      <div className="sticky bottom-0 z-10 -mx-5 mt-auto space-y-3 border-t bg-background p-4">
+      {/* ระยะติดขอบนับจากในช่องว่าง p-5 ของแผง */}
+      <div className="sticky -bottom-5 z-10 -mx-5 mt-auto space-y-3 border-t bg-background p-4">
         <div role="status" className="space-y-1 text-sm">
           <p className="flex items-baseline justify-between gap-4">
             <span>ราคาต่อเซ็ต</span>
