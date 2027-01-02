@@ -55,6 +55,20 @@ it("กดได้เฉพาะสินค้าที่ยังอยู�
   ])
 })
 
+it("แถวเซ็ตกดไปหน้าเซ็ต และเซ็ตที่ลบแล้วกดไม่ได้", () => {
+  const set = { ...productReport.rows[1], type: "SET" as const, productId: null, setId: "set-1" }
+  const rows = [
+    { ...set, name: "เซ็ตปีใหม่" },
+    { ...set, name: "เซ็ตเก่า", setId: "set-2", isDeleted: true },
+  ]
+  const body = bodyOf(render({ ...productReport, rows }))
+  expect([...body.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual([
+    "/products/sets/set-1",
+  ])
+  expect(textOf(body)).toContain("เซ็ตปีใหม่ เซ็ต 1,200")
+  expect(textOf(body)).toContain("เซ็ตเก่า เซ็ต · ลบแล้ว 1,200")
+})
+
 it("ยอดรวมเป็น 0 ไม่แสดงสัดส่วนเป็น 0%", () => {
   const rows = [{ ...productReport.rows[0], amount: "0.00", share: null }]
   const text = textOf(render({ ...productReport, itemsTotal: "0.00", rows }))

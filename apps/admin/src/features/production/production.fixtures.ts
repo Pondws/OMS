@@ -17,6 +17,7 @@ export const listItem: ProductionType.ListItem = {
       variantLabel: null,
       quantity: 1,
       cakeMessage: "สุขสันต์วันเกิด",
+      components: [],
     },
   ],
 }

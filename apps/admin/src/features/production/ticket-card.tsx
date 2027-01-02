@@ -7,10 +7,29 @@ import { formatThaiDateTime } from "@/lib/day"
 import { formatOrderNumber } from "@/lib/order-ref"
 
 import { getTicketPath } from "./production.const"
+import { getPrepareText } from "./production.display"
 import type { ProductionType } from "./production.types"
 import { TicketDue } from "./ticket-due"
 
 const MAX_ITEMS = 5
+const MAX_COMPONENTS = 5
+
+function SetContents({ components, quantity }: ProductionType.ListItem["items"][number]) {
+  const hiddenCount = components.length - MAX_COMPONENTS
+  return (
+    <ul className="text-sm text-muted-foreground-strong">
+      {components.slice(0, MAX_COMPONENTS).map((component, index) => (
+        // ของในเซ็ตไม่มี id และลำดับมาจาก API
+        <li key={index}>
+          {component.name}
+          {component.variantLabel && ` (${component.variantLabel})`}{" "}
+          <span className="tabular-nums">{getPrepareText(component.quantity, quantity)}</span>
+        </li>
+      ))}
+      {hiddenCount > 0 && <li>และอีก {hiddenCount.toLocaleString()} อย่าง ดูในใบงาน</li>}
+    </ul>
+  )
+}
 
 export function TicketCard({ ticket }: { ticket: ProductionType.ListItem }) {
   const { items, editedAt, imageCount } = ticket
@@ -54,7 +73,7 @@ export function TicketCard({ ticket }: { ticket: ProductionType.ListItem }) {
           // รายการไม่มี id และลำดับมาจาก API
           <li key={index} className="flex gap-2 wrap-anywhere">
             <span className="shrink-0 font-semibold tabular-nums">
-              {item.quantity.toLocaleString()} ×
+              {item.quantity.toLocaleString()} {item.type === "SET" && "เซ็ต "}×
             </span>
             <div className="min-w-0">
               <p>
@@ -63,6 +82,7 @@ export function TicketCard({ ticket }: { ticket: ProductionType.ListItem }) {
                   <span className="text-muted-foreground-strong"> ({item.variantLabel})</span>
                 )}
               </p>
+              {item.components.length > 0 && <SetContents {...item} />}
               {item.cakeMessage && (
                 <p className="font-semibold whitespace-pre-line">“{item.cakeMessage}”</p>
               )}

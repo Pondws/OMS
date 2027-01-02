@@ -256,6 +256,7 @@ describe("ข้อมูลที่ครัวเห็น", () => {
               variantLabel: null,
               quantity: 1,
               cakeMessage: "สุขสันต์วันเกิด",
+              components: [],
             },
             {
               type: "SKU",
@@ -263,6 +264,7 @@ describe("ข้อมูลที่ครัวเห็น", () => {
               variantLabel: "กล่องเล็ก",
               quantity: 2,
               cakeMessage: null,
+              components: [],
             },
           ],
         },
@@ -298,6 +300,7 @@ describe("ข้อมูลที่ครัวเห็น", () => {
           variantLabel: null,
           quantity: 1,
           cakeMessage: "สุขสันต์วันเกิด",
+          components: [],
           details: "2 ปอนด์ สีชมพู",
           images: paths.map((path) => ({
             path,
@@ -311,6 +314,7 @@ describe("ข้อมูลที่ครัวเห็น", () => {
           variantLabel: "กล่องเล็ก",
           quantity: 2,
           cakeMessage: null,
+          components: [],
           details: null,
           images: [],
         },

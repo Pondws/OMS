@@ -29,6 +29,16 @@ export const splitByStatus = (tickets: ProductionType.ListItem[]) =>
     tickets: tickets.filter(({ status }) => status === column.status),
   }))
 
+export const getQuantityText = ({
+  type,
+  quantity,
+}: Pick<ProductionType.Item, "type" | "quantity">) =>
+  `${quantity.toLocaleString()} ${type === "SET" ? "เซ็ต" : "ชิ้น"}`
+
+/** จำนวนที่ต้องเตรียมรวมทุกเซ็ต */
+export const getPrepareText = (perSet: number, sets: number) =>
+  `${(perSet * sets).toLocaleString()} ชิ้น${sets > 1 ? ` (เซ็ตละ ${perSet.toLocaleString()})` : ""}`
+
 /** API ส่งไม่เกิน 100 ใบ */
 export const getHiddenText = (shown: number, total: number) =>
   total > shown

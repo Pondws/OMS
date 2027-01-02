@@ -62,7 +62,9 @@ export const productReport: ReportType.Products = {
   itemsTotal: "2250.00",
   rows: [
     {
+      type: "CUSTOM",
       productId: null,
+      setId: null,
       name: null,
       isDeleted: false,
       quantity: 1,
@@ -70,7 +72,9 @@ export const productReport: ReportType.Products = {
       share: 53.3,
     },
     {
+      type: "PRODUCT",
       productId: "product-1",
+      setId: null,
       name: "เค้กช็อกโกแลต",
       isDeleted: false,
       quantity: 1200,
@@ -78,7 +82,9 @@ export const productReport: ReportType.Products = {
       share: 31.1,
     },
     {
+      type: "PRODUCT",
       productId: "product-2",
+      setId: null,
       name: "เค้กเก่า",
       isDeleted: true,
       quantity: 1,

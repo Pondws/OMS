@@ -83,6 +83,7 @@ it("สินค้าหน้าร้านบอกตัวเลือก�
         variantLabel: "กล่องเล็ก",
         quantity: 12,
         cakeMessage: null,
+        components: [],
         details: null,
         images: [],
       },

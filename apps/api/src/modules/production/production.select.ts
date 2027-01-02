@@ -24,6 +24,11 @@ const itemSelect = {
   variantLabel: true,
   quantity: true,
   cakeMessage: true,
+  // ใช้ skuId รวมของชิ้นเดียวกันเท่านั้น ไม่ส่งออกไป
+  components: {
+    orderBy: { sortOrder: "asc" },
+    select: { skuId: true, name: true, variantLabel: true, quantity: true },
+  },
 } satisfies Prisma.OrderItemSelect
 
 export const productionListSelect = {
@@ -41,8 +46,8 @@ export const productionDetailSelect = {
   items: {
     orderBy: { sortOrder: "asc" },
     select: {
-      ...stockItemSelect,
       ...itemSelect,
+      ...stockItemSelect,
       details: true,
       images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
     },

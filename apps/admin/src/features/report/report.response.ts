@@ -72,8 +72,10 @@ const products = z.object({
   itemsTotal: money,
   rows: z.array(
     z.object({
-      /** null = เค้กสั่งทำ ซึ่งรวมเป็นแถวเดียวและไม่มีชื่อ */
+      /** CUSTOM = เค้กสั่งทำ ซึ่งรวมเป็นแถวเดียวและไม่มีชื่อ */
+      type: z.enum(["PRODUCT", "SET", "CUSTOM"]),
       productId: z.string().nullable(),
+      setId: z.string().nullable(),
       name: z.string().nullable(),
       isDeleted: z.boolean(),
       quantity: z.number(),

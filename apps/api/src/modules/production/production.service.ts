@@ -23,6 +23,16 @@ const dueBefore = (view: GetProductionOrders["view"]) => {
   if (view === "week") return addDays(today, 7)
 }
 
+/** ของชิ้นเดียวกันจากหลายกลุ่มเป็นบรรทัดเดียว ครัวจึงเห็นจำนวนที่ต้องเตรียมจริง */
+const toComponents = (components: ListRow["items"][number]["components"]) => {
+  const merged = new Map<string, { name: string; variantLabel: string | null; quantity: number }>()
+  for (const { skuId, name, variantLabel, quantity } of components) {
+    const total = (merged.get(skuId)?.quantity ?? 0) + quantity
+    merged.set(skuId, { name, variantLabel, quantity: total })
+  }
+  return [...merged.values()]
+}
+
 const toTicket = (order: Omit<ListRow, "items">) => ({
   id: order.id,
   number: order.number,
@@ -84,7 +94,10 @@ export const productionService = {
       data: orders.map(({ items, ...order }) => ({
         ...toTicket(order),
         imageCount: items.reduce((sum, { _count }) => sum + _count.images, 0),
-        items: items.map(({ _count, ...item }) => item),
+        items: items.map(({ _count, components, ...item }) => ({
+          ...item,
+          components: toComponents(components),
+        })),
       })),
       meta: { total },
     }
@@ -109,10 +122,13 @@ export const productionService = {
       customerAllergies: order.customer?.allergies ?? null,
       allergyNote: order.allergyNote,
       instructions: order.instructions,
-      items: order.items.map(({ skuId: _skuId, skuCode: _skuCode, images, ...item }) => ({
-        ...item,
-        images: images.map(({ path }) => ({ path, ...toImage(path, urls) })),
-      })),
+      items: order.items.map(
+        ({ skuId: _skuId, skuCode: _skuCode, images, components, ...item }) => ({
+          ...item,
+          components: toComponents(components),
+          images: images.map(({ path }) => ({ path, ...toImage(path, urls) })),
+        }),
+      ),
       steps,
     }
   },

@@ -4,6 +4,7 @@ import { FULFILLMENT_TEXT } from "@/features/order"
 import { formatThaiDateTime, formatThaiDay, toThaiTime } from "@/lib/day"
 import { formatOrderNumber } from "@/lib/order-ref"
 
+import { getPrepareText, getQuantityText } from "./production.display"
 import type { ProductionType } from "./production.types"
 
 type Props = {
@@ -40,9 +41,23 @@ function Item({ item }: { item: ProductionType.Item }) {
     <li className="space-y-[1mm] border-t border-black py-[2mm]">
       <div className="flex items-start justify-between gap-[3mm] text-[14pt] font-bold">
         <p className="min-w-0">{item.name}</p>
-        <p className="shrink-0">{item.quantity.toLocaleString()} ชิ้น</p>
+        <p className="shrink-0">{getQuantityText(item)}</p>
       </div>
       {item.variantLabel && <p>{item.variantLabel}</p>}
+      {item.components.length > 0 && (
+        <ul>
+          {item.components.map(({ name, variantLabel, quantity }, index) => (
+            // ของในเซ็ตไม่มี id และลำดับมาจาก API
+            <li key={index} className="flex items-start justify-between gap-[3mm]">
+              <span className="min-w-0">
+                {name}
+                {variantLabel && ` (${variantLabel})`}
+              </span>
+              <span className="shrink-0 font-bold">{getPrepareText(quantity, item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {item.cakeMessage && (
         <div>
           <p>ข้อความบนเค้ก</p>
