@@ -19,6 +19,7 @@ import {
   login,
   prisma,
   resetShop,
+  setImagePath,
 } from "./helpers/db"
 
 let agent: Awaited<ReturnType<typeof login>>["agent"]
@@ -101,6 +102,12 @@ describe("POST /upload-image", () => {
     expect(upload).not.toHaveBeenCalled()
   })
 
+  it("อัปโหลดรูปของเซ็ตได้", async () => {
+    const res = await send([await picture(10, 10).jpeg().toBuffer()], "image/jpeg", "product-sets")
+    expect(res.status).toBe(200)
+    expect(res.body.data[0].path).toMatch(/^product-sets\/[0-9a-f-]{36}\.webp$/)
+  })
+
   it("ไฟล์เกิน 5 MB ตอบ 400", async () => {
     const res = await send([Buffer.alloc(5 * 1024 * 1024 + 1)])
     expect(res.status).toBe(400)
@@ -131,6 +138,7 @@ describe("findUnusedImages", () => {
     await resetShop()
     const [used, unused, recent] = [imagePath(), imagePath(), imagePath()]
     const [categoryUsed, categoryUnused] = [categoryImagePath(), categoryImagePath()]
+    const [setUsed, deletedSetUsed, setUnused] = [setImagePath(), setImagePath(), setImagePath()]
     const category = await createCategory()
     await prisma.productCategory.update({
       where: { id: category.id },
@@ -143,6 +151,12 @@ describe("findUnusedImages", () => {
         categoryId: category.id,
         images: { create: { path: used, url: used } },
       },
+    })
+    await prisma.productSet.createMany({
+      data: [
+        { name: "เซ็ต", price: "590.00", imagePath: setUsed },
+        { name: "เซ็ตที่ลบ", price: "590.00", imagePath: deletedSetUsed, deletedAt: new Date() },
+      ],
     })
 
     const now = new Date("2026-01-03T00:00:00Z")
@@ -169,17 +183,23 @@ describe("findUnusedImages", () => {
         ),
         error: null,
       } as never)
+      .mockResolvedValueOnce({
+        data: [setUsed, small(setUsed), deletedSetUsed, setUnused].map((p) => file(p, old)),
+        error: null,
+      } as never)
 
     expect(await findUnusedImages(now)).toEqual([
       unused,
       small(unused),
       categoryUnused,
       small(categoryUnused),
+      setUnused,
     ])
     expect(list.mock.calls.map(([folder]) => folder)).toEqual([
       "products",
       "products",
       "product-categories",
+      "product-sets",
     ])
     expect(remove).not.toHaveBeenCalled()
   })

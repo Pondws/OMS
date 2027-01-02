@@ -19,6 +19,7 @@ describe("ไม่ได้ล็อกอิน", () => {
     ["post", "/api/v1/products"],
     ["get", "/api/v1/product-categories"],
     ["get", "/api/v1/product-tags"],
+    ["get", "/api/v1/product-sets"],
     ["get", "/api/v1/variant-attributes"],
     ["post", "/api/v1/upload-image"],
     ["post", "/api/v1/order-files"],

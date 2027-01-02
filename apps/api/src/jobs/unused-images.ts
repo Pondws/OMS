@@ -5,7 +5,7 @@ import { prisma } from "../lib/prisma"
 import { ORDER_FILE_FOLDERS } from "../modules/order-files/order-files.schema"
 import type { UploadFolder } from "../modules/upload-image/upload-image.schema"
 
-const IMAGE_FOLDERS = ["products", "product-categories"] satisfies UploadFolder[]
+const IMAGE_FOLDERS = ["products", "product-categories", "product-sets"] satisfies UploadFolder[]
 const PAGE_SIZE = 1000
 const MIN_AGE_MS = 24 * 60 * 60 * 1000
 
@@ -40,19 +40,27 @@ const listOldFiles = async (bucket: BucketName, folders: readonly string[], now:
 const withoutUsed = (paths: string[], used: Set<string | null>) =>
   paths.filter((path) => !used.has(path.replace(/-sm\.webp$/, ".webp")))
 
-/** รูปสินค้าและหมวดหมู่ที่เก่ากว่า 24 ชั่วโมงและไม่มีใครใช้ */
+/** รูปสินค้า หมวดหมู่ และเซ็ตที่เก่ากว่า 24 ชั่วโมงและไม่มีใครใช้ */
 export const findUnusedImages = async (now = new Date()) => {
   const oldPaths = await listOldFiles("images", IMAGE_FOLDERS, now)
 
   // อ่านฐานข้อมูลทีหลัง รูปที่เพิ่งถูกใช้ระหว่างไล่รายการจะได้ไม่ติดมา
-  const [images, categories] = await Promise.all([
+  const [images, categories, sets] = await Promise.all([
     prisma.productImage.findMany({ select: { path: true } }),
     prisma.productCategory.findMany({
       where: { imagePath: { not: null } },
       select: { imagePath: true },
     }),
+    // รวมเซ็ตที่ลบแล้ว เพราะแถวยังอ้างถึงรูป
+    prisma.productSet.findMany({
+      where: { imagePath: { not: null } },
+      select: { imagePath: true },
+    }),
   ])
-  const used = new Set([...images.map((i) => i.path), ...categories.map((c) => c.imagePath)])
+  const used = new Set([
+    ...images.map((i) => i.path),
+    ...[...categories, ...sets].map((row) => row.imagePath),
+  ])
 
   return withoutUsed(oldPaths, used)
 }
