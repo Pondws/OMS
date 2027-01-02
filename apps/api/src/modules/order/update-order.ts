@@ -20,6 +20,7 @@ import {
   type Wanted,
 } from "./order-content"
 import {
+  componentChanges,
   describeOrderChanges,
   editAccess,
   editNote,
@@ -47,7 +48,10 @@ const lineSelect = {
   quantity: true,
   sortOrder: true,
   images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
-  components: { select: { skuId: true } },
+  components: {
+    orderBy: { sortOrder: "asc" },
+    select: { skuId: true, name: true, variantLabel: true, quantity: true },
+  },
 } satisfies Prisma.OrderItemSelect
 
 const orderSelect = {
@@ -78,9 +82,7 @@ type Line = OrderLine & {
   skuId: string | null
   setId: string | null
   skuCode: string | null
-  /** ของในเซ็ต ทั้งเดิมและใหม่ */
-  components: { skuId: string }[]
-  /** ต้องบันทึกเพิ่ม ว่างในรายการเดิม เพราะของที่บันทึกแล้วต้องไม่ถูกเขียนใหม่ */
+  /** ต้องบันทึกแทนของเดิมทั้งหมด ว่าง = ของที่บันทึกแล้วต้องไม่ถูกเขียนใหม่ */
   newComponents: NewComponent[]
 }
 
@@ -109,6 +111,9 @@ const resolveLines = async (tx: Tx, body: UpdateOrder, saved: Line[]): Promise<L
       return
     }
     if (item.type === "SET") {
+      if (item.id && findSaved(item.id, "SET", index).setId !== item.setId) {
+        throw new AppError(400, "รายการนี้เป็นเซ็ตอื่น กรุณาโหลดออเดอร์ใหม่", `items.${index}.setId`)
+      }
       wanted.sets.push({ index, setId: item.setId, sale: item, savedSkuIds: [] })
       return
     }
@@ -129,7 +134,14 @@ const resolveLines = async (tx: Tx, body: UpdateOrder, saved: Line[]): Promise<L
     }
     const line = toLine(item, index, sellable)
     const added = { ...line, newComponents: line.components, details: null, cakeMessage: null }
-    if (item.type !== "CUSTOM") return { ...added, id: null }
+    if (item.type === "SKU") return { ...added, id: null }
+    if (item.type === "SET") {
+      if (!item.id) return { ...added, id: null }
+      const before = findSaved(item.id, "SET", index)
+      // ลูกค้าได้ของเท่าเดิม ราคาที่ตกลงไว้จึงต้องไม่เปลี่ยนตามเซ็ตล่าสุด
+      const isSame = componentChanges(before.components, line.components).length === 0
+      return isSame ? { ...before, quantity: item.quantity } : { ...added, id: item.id }
+    }
     if (item.id) findSaved(item.id, "CUSTOM", index)
     const { details = null, cakeMessage = null } = item
     return { ...added, details, cakeMessage, id: item.id ?? null }
@@ -168,6 +180,15 @@ const saveLines = async (tx: Tx, orderId: string, saved: SavedItem[], lines: Lin
   }
   await tx.orderItem.createMany({
     data: rows.flatMap(({ id, before, fields }) => (before ? [] : [{ id, orderId, ...fields }])),
+  })
+  await tx.orderItemComponent.deleteMany({
+    where: {
+      itemId: {
+        in: rows.flatMap(({ id, before, newComponents }) =>
+          before && newComponents.length ? [id] : [],
+        ),
+      },
+    },
   })
   await tx.orderItemComponent.createMany({
     data: rows.flatMap(({ id, newComponents }) =>

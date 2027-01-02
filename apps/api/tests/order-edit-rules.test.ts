@@ -50,6 +50,7 @@ const skuLine = (override: Partial<OrderLine> = {}): OrderLine => ({
   unitPrice: decimal("350"),
   quantity: 2,
   imagePaths: [],
+  components: [],
   ...override,
 })
 const cake = (override: Partial<OrderLine> = {}) =>
@@ -159,6 +160,25 @@ describe("describeOrderChanges", () => {
     })
     expect(changes({ lines: [skuLine(), edited] })).toEqual([
       "เค้กสั่งทำรายการที่ 2: ราคา ฿1200.00 เป็น ฿1500.00, แก้ชื่อ, แก้รายละเอียด, แก้ข้อความบนเค้ก, แก้รูปตัวอย่าง",
+    ])
+  })
+
+  it("ของในเซ็ตที่ต่างกันบอกทีละตัว นับรวมทุกกลุ่ม ย้ายกลุ่มอย่างเดียวไม่ใช่การเปลี่ยน", () => {
+    const part = (name: string, quantity: number, variantLabel: string | null = null) => ({
+      skuId: name,
+      name,
+      variantLabel,
+      quantity,
+    })
+    const set = (components: OrderLine["components"], name = "เซ็ตปีใหม่") =>
+      skuLine({ type: "SET", name, variantLabel: null, components })
+    const from = [part("คุกกี้เนย", 1), part("ชา", 1, "ร้อน"), part("คุกกี้เนย", 3)]
+    const compare = (after: OrderLine) =>
+      describeOrderChanges(content({ lines: [set(from)] }), content({ lines: [after] }))
+
+    expect(compare(set([part("คุกกี้เนย", 4), part("ชา", 1, "ร้อน")]))).toEqual([])
+    expect(compare(set([part("คุกกี้เนย", 3), part("คุกกี้ช็อก", 1)], "เซ็ตใหม่"))).toEqual([
+      "เซ็ตปีใหม่ (รายการที่ 1): ชื่อเป็น เซ็ตใหม่, ลดคุกกี้เนย 4 เป็น 3, ลบชา (ร้อน) 1, เพิ่มคุกกี้ช็อก 1",
     ])
   })
 

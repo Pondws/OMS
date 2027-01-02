@@ -23,7 +23,7 @@ import { orderDetailSelect, orderListSelect } from "./order.select"
 import { orderSort } from "./order.sort"
 import { movesStockNext, statusSteps } from "./order.status"
 import { rescheduleOrder } from "./reschedule-order"
-import { getSellableSets } from "./sellable-sets"
+import { getSellableSet, getSellableSets } from "./sellable-sets"
 import { getItemSales, getSellableSkus } from "./sellable-skus"
 import { signImages } from "./sign-images"
 import { updateOrder } from "./update-order"
@@ -197,4 +197,5 @@ export const orderService = {
   getSchedule,
   getSellableSkus,
   getSellableSets,
+  getSellableSet,
 }

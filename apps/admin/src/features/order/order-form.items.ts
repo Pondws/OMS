@@ -1,5 +1,5 @@
 import { isSameSet, refuseSet } from "./order-form.sets"
-import type { OrderFormItem, SetItem, SkuItem } from "./order-form.values"
+import type { OrderFormItem, SavedSetItem, SetItem, SkuItem } from "./order-form.values"
 import { MAX_QUANTITY } from "./order.const"
 import type { OrderType } from "./order.types"
 
@@ -58,7 +58,7 @@ export const addSku = (
  * เพิ่มเซ็ต หรือแทนที่รายการ `item.key` เมื่อแก้ของที่เลือก
  * เลือกเหมือนกับอีกรายการทุกชิ้นจะรวมเป็นรายการเดียว
  */
-export const saveSet = (items: OrderFormItem[], item: SetItem): OrderFormItem[] => {
+export const saveSet = (items: OrderFormItem[], item: SetItem | SavedSetItem): OrderFormItem[] => {
   const isEditing = items.some(({ key }) => key === item.key)
   const same = items.find((other) => other.key !== item.key && isSameSet(other, item))
   if (!same) {
@@ -74,6 +74,14 @@ export const saveSet = (items: OrderFormItem[], item: SetItem): OrderFormItem[] 
     return [{ ...item, key: same.key, quantity: String(Math.min(quantity, MAX_QUANTITY)) }]
   })
 }
+
+/** เลิกเปลี่ยนของ กลับไปใช้ของและราคาเดิม ส่วนจำนวนเป็นที่แก้ล่าสุด */
+export const restoreSavedSet = (items: OrderFormItem[], key: string): OrderFormItem[] =>
+  items.map((item) =>
+    item.key === key && item.type === "SET" && item.saved
+      ? { ...item.saved, quantity: item.quantity }
+      : item,
+  )
 
 /** เลิกทำการลบ ถ้าเพิ่มสินค้าเดิมกลับมาเองแล้วไม่เพิ่มซ้ำ */
 export const restoreItem = (items: OrderFormItem[], removed: OrderFormItem, index: number) =>

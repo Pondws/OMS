@@ -104,6 +104,7 @@ const toFormItem = (item: OrderType.Item): OrderFormItem => {
     return {
       ...common,
       type: "SAVED_SET",
+      canChange: item.sale?.canChange ?? false,
       setId: item.setId ?? "",
       components: item.components.map((component) => ({
         ...component,

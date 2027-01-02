@@ -1,36 +1,50 @@
 "use client"
 
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import isEqual from "lodash/isEqual"
+import { PackageX } from "lucide-react"
 
 import { ChoiceGroup } from "@/components/shared/choice-group"
+import { EmptyState } from "@/components/shared/empty-state"
+import { ErrorState } from "@/components/shared/error-state"
 import { FieldMessage } from "@/components/shared/field-message"
+import { FormSkeleton } from "@/components/shared/form-skeleton"
 import { SideSheet, useSheetGuard } from "@/components/shared/side-sheet"
 import { Thumbnail } from "@/components/shared/thumbnail"
 import { Button } from "@/components/ui/button"
 import { useFocusInvalid } from "@/hooks/use-focus-invalid"
 import { formatBaht } from "@/lib/format-money"
+import { isNotFoundError } from "@/lib/handle-error"
 import { cn } from "@/lib/utils"
 
 import { parseQuantity } from "./order-form.items"
 import {
+  getCarriedPicks,
+  getChoicePrice,
+  getDefaultPicks,
   getGroupIssue,
   getMaxPick,
   getPickedCount,
-  getSetPrice,
+  getPriceChangeText,
   isFixedSet,
   type SetPicks,
 } from "./order-form.sets"
+import type { SavedSetItem, SetItem } from "./order-form.values"
+import { orderQueries } from "./order.queries"
 import type { OrderType } from "./order.types"
 import { QuantityField } from "./quantity-field"
 
-export type SetChoosing = {
-  set: OrderType.SellableSet
-  picks: SetPicks
-  /** ราคาที่บอกลูกค้าไว้ก่อนเซ็ตถูกแก้ */
-  previousPrice?: string
-  isEditing: boolean
-}
+export type SetChoosing =
+  | {
+      set: OrderType.SellableSet
+      /** มี = แก้รายการนี้ */
+      item?: SetItem
+    }
+  /** เซ็ตที่บันทึกแล้ว ต้องโหลดเซ็ตล่าสุดก่อน */
+  | { set?: undefined; item: SavedSetItem }
+
+type OnSave = (set: OrderType.SellableSet, picks: SetPicks) => void
 
 const getOptionName = ({ productName, variantLabel }: OrderType.SetOption) =>
   variantLabel ? `${productName} (${variantLabel})` : productName
@@ -143,9 +157,16 @@ function MultipleGroup({ group, picks, error, onPick }: GroupProps) {
   )
 }
 
-type FormProps = SetChoosing & { onSave: (picks: SetPicks) => void }
+type FormProps = {
+  set: OrderType.SellableSet
+  item?: SetItem | SavedSetItem
+  onSave: OnSave
+}
 
-function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onSave }: FormProps) {
+function SetChoiceForm({ set, item, onSave }: FormProps) {
+  const [initialPicks] = useState(() =>
+    item ? getCarriedPicks(set, item.components) : getDefaultPicks(set),
+  )
   const [picks, setPicks] = useState(initialPicks)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const { ref, focusInvalid } = useFocusInvalid<HTMLFormElement>()
@@ -153,7 +174,9 @@ function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onS
 
   const issues = set.groups.map((group) => getGroupIssue(group, picks))
   const pending = issues.filter((issue) => issue !== null)
-  const price = getSetPrice(set, picks)
+  const { price, previousPrice, isSame } = getChoicePrice(set, picks, item)
+  // ยังเลือกไม่ครบ ราคาใหม่ยังไม่ใช่ราคาที่จะได้จริง
+  const priceChange = pending.length === 0 ? getPriceChangeText(previousPrice, price) : null
 
   return (
     <form
@@ -163,7 +186,7 @@ function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onS
       onSubmit={(event) => {
         event.preventDefault()
         if (pending.length === 0) {
-          onSave(picks)
+          onSave(set, picks)
           return
         }
         setIsSubmitted(true)
@@ -192,10 +215,9 @@ function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onS
             <span>ราคาต่อเซ็ต</span>
             <span className="text-lg font-semibold tabular-nums">{formatBaht(price)}</span>
           </p>
-          {previousPrice !== undefined && previousPrice !== price && (
-            <p className="text-right text-warning tabular-nums">
-              ราคาเปลี่ยนจาก {formatBaht(previousPrice)}
-            </p>
+          {priceChange && <p className="text-right text-warning tabular-nums">{priceChange}</p>}
+          {isSame && (
+            <p className="text-right text-muted-foreground-strong">ของเหมือนเดิม ใช้ราคาตอนสั่ง</p>
           )}
           {pending.map((issue) => (
             <p key={issue} className="text-muted-foreground-strong">
@@ -204,11 +226,40 @@ function SetChoiceForm({ set, picks: initialPicks, previousPrice, isEditing, onS
           ))}
         </div>
         <Button type="submit" className="w-full">
-          {isEditing ? "ใช้ของที่เลือก" : "เพิ่มในออเดอร์"}
+          {item ? "ใช้ของที่เลือก" : "เพิ่มในออเดอร์"}
         </Button>
       </div>
     </form>
   )
+}
+
+type LatestProps = { item: SavedSetItem; onSave: OnSave }
+
+function LatestSetForm({ item, onSave }: LatestProps) {
+  const {
+    data: set,
+    error,
+    isFetching,
+    isPaused,
+    refetch,
+  } = useQuery(orderQueries.sellableSet(item.setId))
+  if (set) return <SetChoiceForm set={set} item={item} onSave={onSave} />
+  if (isFetching && !isPaused) return <FormSkeleton fields={4} />
+  if (isNotFoundError(error)) {
+    return (
+      <EmptyState
+        icon={PackageX}
+        title="เซ็ตนี้ขายไม่ได้แล้ว"
+        description="เปลี่ยนของไม่ได้ แต่ออเดอร์นี้ยังใช้ของและราคาเดิมได้"
+      />
+    )
+  }
+  return <ErrorState onRetry={refetch} />
+}
+
+const getDescription = ({ set }: SetChoosing) => {
+  if (!set) return "เลือกของสำหรับ 1 เซ็ต จากเซ็ตล่าสุดของร้าน"
+  return isFixedSet(set) ? "ตรวจของและราคาล่าสุด" : "เลือกของสำหรับ 1 เซ็ต"
 }
 
 type Props = {
@@ -216,31 +267,27 @@ type Props = {
   choosing?: SetChoosing
   getReturnFocus: () => HTMLElement | null
   onClose: () => void
-  onSave: (picks: SetPicks) => void
+  onSave: OnSave
 }
 
 export function SetChoiceSheet({ open, choosing, getReturnFocus, onClose, onSave }: Props) {
+  const save: OnSave = (set, picks) => {
+    onClose()
+    onSave(set, picks)
+  }
+
   return (
     <SideSheet
       open={open}
       onClose={onClose}
       size="lg"
-      title={choosing?.set.name ?? "เซ็ต"}
-      description={
-        choosing && (isFixedSet(choosing.set) ? "ตรวจของและราคาล่าสุด" : "เลือกของสำหรับ 1 เซ็ต")
-      }
-      media={choosing && <Thumbnail url={choosing.set.coverUrl} />}
+      title={choosing?.set?.name ?? choosing?.item?.name ?? "เซ็ต"}
+      description={choosing && getDescription(choosing)}
+      media={choosing?.set && <Thumbnail url={choosing.set.coverUrl} />}
       getReturnFocus={getReturnFocus}
     >
-      {choosing && (
-        <SetChoiceForm
-          {...choosing}
-          onSave={(picks) => {
-            onClose()
-            onSave(picks)
-          }}
-        />
-      )}
+      {choosing?.set && <SetChoiceForm {...choosing} onSave={save} />}
+      {choosing && !choosing.set && <LatestSetForm item={choosing.item} onSave={save} />}
     </SideSheet>
   )
 }

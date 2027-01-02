@@ -5,21 +5,32 @@ import {
   customItem,
   orderDetail,
   savedSetLine,
+  savedSetOf,
   sellableSku,
   setItem,
   skuItem,
   validValues,
 } from "./order-form.fixtures"
-import { addSku, applyRefusals, getShortages, restoreItem, saveSet } from "./order-form.items"
+import {
+  addSku,
+  applyRefusals,
+  getShortages,
+  restoreItem,
+  restoreSavedSet,
+  saveSet,
+} from "./order-form.items"
 import { buildOrderPayload, buildUpdatePayload } from "./order-form.payload"
 import { getEditValues, getSavedOrder } from "./order-form.saved"
 import { getStepIssues } from "./order-form.schema"
 import {
   canSell,
+  chooseSet,
   getCarriedPicks,
+  getChoicePrice,
   getDefaultPicks,
   getGroupIssue,
   getMaxPick,
+  getPriceChangeText,
   getSetPrice,
   getUsableSet,
   isFixedSet,
@@ -27,7 +38,7 @@ import {
   type SetPicks,
 } from "./order-form.sets"
 import { getOrderSummary } from "./order-form.summary"
-import type { OrderFormItem, SetItem } from "./order-form.values"
+import type { OrderFormItem, SavedSetItem, SetItem } from "./order-form.values"
 import type { OrderType } from "./order.types"
 
 const EXAMPLE: SetPicks = { drink: { cocoa: 1 }, cookie: { butter: 4, nut: 2 } }
@@ -209,7 +220,7 @@ describe("ตรวจก่อนส่ง", () => {
   })
 
   it("เซ็ตเดิมที่ขายไม่ได้แล้วเก็บหรือลดได้ แต่เพิ่มไม่ได้", () => {
-    const sale = { available: 9, maxQuantity: 2 }
+    const sale = { available: 9, maxQuantity: 2, canChange: false }
     const [line] = getEditValues(orderDetail({ items: [savedSetLine({ sale })] })).items
     expect(issues([{ ...line, quantity: "1" }])).toEqual([])
     expect(issues([{ ...line, quantity: "3" }])).toEqual(["items.0.quantity"])
@@ -316,6 +327,164 @@ describe("API ไม่รับเซ็ต", () => {
     expect(limited(3, ["nut"])).toBe(true)
     expect(limited(2, ["nut"])).toBe(false)
     expect(limited(null, ["nut", "choc"])).toBe(true)
+  })
+})
+
+describe("เปลี่ยนของในเซ็ตที่บันทึกแล้ว", () => {
+  const order = () =>
+    orderDetail({ items: [savedSetOf(EXAMPLE), savedSetOf(EXAMPLE, { id: "line-2" })] })
+  const savedLine = () => getEditValues(order()).items[0] as SavedSetItem
+  const LESS_BUTTER: SetPicks = { drink: { cocoa: 1 }, cookie: { butter: 3, nut: 2, choc: 1 } }
+  /** ร้านแก้เซ็ตแล้ว กลุ่มจึงถูกสร้างใหม่ทั้งหมด */
+  const latestSet = (
+    change: (groups: OrderType.SetGroup[]) => OrderType.SetGroup[] = (groups) => groups,
+  ): OrderType.SellableSet => ({
+    ...cookieSet(),
+    price: "650.00",
+    updatedAt: "2026-03-09T00:00:00.000Z",
+    groups: change(cookieSet().groups.map((group) => ({ ...group, id: `new-${group.id}` }))),
+  })
+  const bodyOf = (items: OrderFormItem[]) =>
+    buildUpdatePayload(
+      { ...getEditValues(order()), items },
+      { saved: getSavedOrder(order()), address: null },
+    ).items
+
+  it("เปลี่ยนรสแล้วราคาใหม่มาจากเซ็ตล่าสุด จำนวนเท่าเดิม และส่ง id ของรายการเดิมโดยไม่มีราคา", () => {
+    const set = latestSet()
+    const line = { ...savedLine(), quantity: "3" }
+    const picks = { "new-drink": { cocoa: 1 }, "new-cookie": { butter: 3, nut: 2, choc: 1 } }
+    const changed = chooseSet(set, picks, line)
+    expect(changed).toMatchObject({
+      type: "SET",
+      key: "line-1",
+      quantity: "3",
+      unitPrice: "685.00",
+    })
+    expect(bodyOf([changed])).toEqual([
+      {
+        type: "SET",
+        id: "line-1",
+        setId: "set-1",
+        setUpdatedAt: set.updatedAt,
+        quantity: 3,
+        choices: [
+          { groupId: "new-drink", options: [{ skuId: "cocoa", quantity: 1 }] },
+          {
+            groupId: "new-cookie",
+            options: [
+              { skuId: "butter", quantity: 3 },
+              { skuId: "nut", quantity: 2 },
+              { skuId: "choc", quantity: 1 },
+            ],
+          },
+        ],
+      },
+    ])
+  })
+
+  it("ยืนยันโดยไม่เปลี่ยนของ ได้รายการเดิมและราคาเดิม แม้เซ็ตล่าสุดราคาเปลี่ยน", () => {
+    const set = latestSet()
+    const line = savedLine()
+    const picks = getCarriedPicks(set, line.components)
+    expect(getChoicePrice(set, picks, line)).toEqual({
+      price: "625.00",
+      previousPrice: "625.00",
+      isSame: true,
+    })
+    expect(chooseSet(set, picks, line)).toEqual(line)
+  })
+
+  it("เปลี่ยนแล้วเลือกกลับเหมือนเดิม ได้รายการเดิม โดยจำนวนเป็นที่แก้ล่าสุด", () => {
+    const line = savedLine()
+    const changed = chooseSet(cookieSet(), LESS_BUTTER, line)
+    expect(chooseSet(cookieSet(), EXAMPLE, { ...changed, quantity: "5" })).toEqual({
+      ...line,
+      quantity: "5",
+    })
+  })
+
+  it("ของตายตัวในเซ็ตล่าสุดเปลี่ยนไป ของที่ลูกค้าได้จึงต่างจากเดิม ต้องใช้ราคาใหม่", () => {
+    const set = latestSet(([fixed, ...groups]) => [
+      { ...fixed, options: [{ ...fixed.options[0], skuId: "orange", productName: "เค้กส้ม" }] },
+      ...groups,
+    ])
+    const line = savedLine()
+    expect(getChoicePrice(set, getCarriedPicks(set, line.components), line)).toEqual({
+      price: "685.00",
+      previousPrice: "625.00",
+      isSame: false,
+    })
+  })
+
+  it("เซ็ตล่าสุดให้เลือกมากขึ้น ของเดิมจึงยังไม่ครบ ไม่บอกว่าใช้ราคาเดิมได้", () => {
+    const set = latestSet((groups) =>
+      groups.map((group) => (group.name === "คุกกี้" ? { ...group, pickCount: 8 } : group)),
+    )
+    const line = savedLine()
+    expect(getChoicePrice(set, getCarriedPicks(set, line.components), line).isSame).toBe(false)
+  })
+
+  it("กลุ่มเปลี่ยนชื่อ ตัวเลือกหายไป หรือจำนวนที่ต้องเลือกเปลี่ยน เหลือให้เลือกใหม่เท่าที่ขาด", () => {
+    const { components } = savedLine()
+    const missing = (change: (group: OrderType.SetGroup) => Partial<OrderType.SetGroup>) => {
+      const set = latestSet((groups) => groups.map((group) => ({ ...group, ...change(group) })))
+      return issuesOf(set, getCarriedPicks(set, components))
+    }
+    const cookie = (fields: (group: OrderType.SetGroup) => Partial<OrderType.SetGroup>) =>
+      missing((group) => (group.name === "คุกกี้" ? fields(group) : {}))
+    expect(missing((group) => (group.name === "เครื่องดื่ม" ? { name: "น้ำ" } : {}))).toEqual([
+      null,
+      "น้ำ เหลืออีก 1 ชิ้น",
+      null,
+    ])
+    const withoutNut = cookie(({ options }) => ({
+      options: options.filter(({ skuId }) => skuId !== "nut"),
+    }))
+    expect(withoutNut[2]).toBe("คุกกี้ เหลืออีก 2 ชิ้น")
+    expect(cookie(() => ({ pickCount: 8 }))[2]).toBe("คุกกี้ เหลืออีก 2 ชิ้น")
+    expect(cookie(() => ({ pickCount: 5 }))[2]).toBe("คุกกี้ เกินมา 1 ชิ้น")
+  })
+
+  it("ไม่รวมกับรายการอื่นแม้เลือกเหมือนกัน เพราะแต่ละรายการมี id ในออเดอร์", () => {
+    const [first, second] = getEditValues(order()).items as SavedSetItem[]
+    const changed = chooseSet(cookieSet(), LESS_BUTTER, first)
+    const items = saveSet([first, second, setItem(LESS_BUTTER)], changed)
+    expect(items.map(({ type }) => type)).toEqual(["SET", "SAVED_SET", "SET"])
+    const both = saveSet(items, chooseSet(cookieSet(), LESS_BUTTER, second))
+    expect(bodyOf(both)).toMatchObject([{ id: "line-1" }, { id: "line-2" }, { type: "SET" }])
+    expect(saveSet(both, setItem(LESS_BUTTER))).toHaveLength(3)
+    expect(restoreItem(both.slice(1), both[0], 0)).toEqual(both)
+  })
+
+  it("API ไม่รับของที่เปลี่ยน ยังจำรายการเดิมไว้ให้กลับไปใช้", () => {
+    const changed = chooseSet(cookieSet(), LESS_BUTTER, savedLine())
+    const refused = { index: 0, setId: "set-1", reason: "SET_CHANGED", currentSet: null } as const
+    const [item] = applyRefusals([changed], [refused]) as SetItem[]
+    expect(getUsableSet(item)).toBeNull()
+    expect(restoreSavedSet([item], item.key)).toEqual([savedLine()])
+    const plain = setItem(EXAMPLE)
+    expect(restoreSavedSet([plain], plain.key)).toEqual([plain])
+  })
+
+  it("เซ็ตที่ยังไม่บันทึก บอกราคาก่อนเซ็ตถูกแก้ เฉพาะเมื่อ API ไม่รับ", () => {
+    const picks = { "new-drink": { cocoa: 1 }, "new-cookie": { butter: 4, nut: 2 } }
+    const currentSet = latestSet()
+    const item = setItem(EXAMPLE)
+    const refused = setItem(EXAMPLE, { refusal: { reason: "SET_CHANGED", currentSet } })
+    expect(getChoicePrice(currentSet, picks, refused)).toMatchObject({
+      price: "685.00",
+      previousPrice: "625.00",
+      isSame: false,
+    })
+    expect(getChoicePrice(cookieSet(), EXAMPLE, item).previousPrice).toBeNull()
+    expect(getChoicePrice(cookieSet(), EXAMPLE).previousPrice).toBeNull()
+  })
+
+  it("บอกราคาเดิมกับราคาใหม่เมื่อไม่เท่ากันเท่านั้น", () => {
+    expect(getPriceChangeText("625.00", "685.00")).toBe("ราคาเดิม ฿625 ราคาใหม่ ฿685")
+    expect(getPriceChangeText("625.00", "625.00")).toBeNull()
+    expect(getPriceChangeText(null, "625.00")).toBeNull()
   })
 })
 

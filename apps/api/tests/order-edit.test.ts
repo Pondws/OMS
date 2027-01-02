@@ -443,7 +443,7 @@ describe("สินค้าในรายการ", () => {
     await create({ items: [skuItem(sku.id, { quantity: 4 })] })
     const salesOf = async () => (await detail(id)).items.map(({ sale }: Body) => sale)
 
-    const sale = { available: 6, maxQuantity: null }
+    const sale = { available: 6, maxQuantity: null, canChange: false }
     expect(await salesOf()).toEqual([sale, sale, null])
     await prisma.order.update({ where: { id }, data: { status: "READY" } })
     expect(await salesOf()).toEqual([null, null, null])

@@ -173,10 +173,15 @@ const formBody = async (id: string) => {
     items: order.items.map((item: Body) => savedItem(item)) as Body[],
   }
 }
-const edit = async (id: string, change: (items: Body[]) => Body[], overrides: Body = {}) => {
+const edit = async (
+  id: string,
+  change: (items: Body[]) => Body[],
+  overrides: Body = {},
+  { agent }: Session = staff,
+) => {
   const body = await formBody(id)
   const items = change(body.items)
-  return (await staff.agent.put(`${ORDERS}/${id}`).send({ ...body, items, ...overrides })) as Answer
+  return (await agent.put(`${ORDERS}/${id}`).send({ ...body, items, ...overrides })) as Answer
 }
 const editOk = async (...args: Parameters<typeof edit>) => {
   const res = await edit(...args)
@@ -694,7 +699,6 @@ describe("แก้ออเดอร์ที่มีเซ็ต", () => {
     await refusedEdit(id, ([first]) => [{ ...first, type: "SAVED_SKU" }], 400)
     await refusedEdit(id, ([, second]) => [{ ...second, type: "SAVED_SET" }], 400)
     await refusedEdit(id, ([first]) => [{ ...first, choices: [] }], 400)
-    await refusedEdit(id, ([first]) => [setItem(set, EXAMPLE, { id: first.id })], 400)
     await refusedEdit(id, ([first]) => [first, first], 400)
   })
 
@@ -724,6 +728,307 @@ describe("แก้ออเดอร์ที่มีเซ็ต", () => {
     expect((await partsOf()).map(([, available]: unknown[]) => available)).toEqual(
       Array(4).fill(null),
     )
+  })
+})
+
+describe("เปลี่ยนของในเซ็ตที่บันทึกแล้ว", () => {
+  const LESS_BUTTER: Picks = { COCOA: 1, BUTTER: 3, NUT: 2, CHOC: 1 }
+
+  const saveBefore = async (quantity = 2) => {
+    const set = await createSet()
+    const id = await create([setItem(set, EXAMPLE, { quantity }), skuItem("BUTTER")])
+    return { set, id }
+  }
+  const swap =
+    (set: SetData, picks: Picks, overrides: Body = {}) =>
+    ([first, ...rest]: Body[]) => [
+      setItem(set, picks, { id: first.id, quantity: first.quantity, ...overrides }),
+      ...rest,
+    ]
+  const partsOf = ({ items }: Awaited<ReturnType<typeof snapshot>>) =>
+    items[0].components.map(({ skuCode, quantity }) => [skuCode, quantity])
+  const move = async (id: string, to: string, extra: Body = {}) => {
+    const { status: from, updatedAt } = await detail(id)
+    const res = await manager.agent
+      .post(`${ORDERS}/${id}/status`)
+      .send({ from, updatedAt, to, ...extra })
+    expect(res.status, JSON.stringify(res.body)).toBe(200)
+  }
+  const stocksOf = async (...codes: Code[]) =>
+    Promise.all(
+      codes.map(
+        async (code) =>
+          (await prisma.productSku.findUniqueOrThrow({ where: { id: skus[code].id } })).stock,
+      ),
+    )
+
+  it("เปลี่ยนรสที่ราคาเท่าเดิม บันทึกจริง มีประวัติ และยอดจองย้ายไปตัวใหม่", async () => {
+    const { set, id } = await saveBefore()
+    const before = await snapshot(id)
+    expect(await reservedOf("BUTTER", "CHOC", "NUT")).toEqual([9, 0, 4])
+
+    await editOk(id, swap(set, LESS_BUTTER))
+    const after = await snapshot(id)
+    expect(after.items.map((item) => item.id)).toEqual(before.items.map((item) => item.id))
+    expect(after.items[0].unitPrice).toEqual(before.items[0].unitPrice)
+    expect(after.items[1]).toEqual(before.items[1])
+    expect(partsOf(after)).toEqual([
+      ["CAKE", 1],
+      ["COCOA", 1],
+      ["BUTTER", 3],
+      ["NUT", 2],
+      ["CHOC", 1],
+    ])
+    expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime())
+    expect(await lastNote(id)).toBe(
+      "เซ็ตปีใหม่ (รายการที่ 1): ลดBUTTER 4 เป็น 3, เพิ่มCHOC 1\nยอดรวม: ฿1600.00 เท่าเดิม",
+    )
+    expect(await reservedOf("BUTTER", "CHOC", "NUT")).toEqual([7, 2, 4])
+  })
+
+  it("คิดราคาใหม่ทั้งรายการจากเซ็ตล่าสุด และคัดลอกชื่อกับราคาแยกชิ้นตอนนี้", async () => {
+    const { set, id } = await saveBefore()
+    const groups = setBody().groups.map((group) =>
+      group.name === "คุกกี้"
+        ? { ...group, options: [option("BUTTER"), option("NUT", { extraPrice: "12.50" })] }
+        : group,
+    )
+    const latest = await changeSet(set, { name: "เซ็ตตรุษจีน", price: "650.00", groups })
+    await setSku("NUT", { price: "42.00" })
+
+    await editOk(id, swap(latest, { TEA: 1, BUTTER: 3, NUT: 3 }))
+    const { items, total } = await snapshot(id)
+    expect(items[0]).toMatchObject({ name: "เซ็ตตรุษจีน", setId: set.id, quantity: 2 })
+    expect(items[0].unitPrice.toFixed(2)).toBe("687.50")
+    expect(
+      items[0].components.map(({ skuCode, extraPrice, listPrice }) => [
+        skuCode,
+        extraPrice.toFixed(2),
+        listPrice.toFixed(2),
+      ]),
+    ).toEqual([
+      ["CAKE", "0.00", "350.00"],
+      ["TEA", "0.00", "350.00"],
+      ["BUTTER", "0.00", "350.00"],
+      ["NUT", "12.50", "42.00"],
+    ])
+    expect(total.toFixed(2)).toBe("1725.00")
+    expect(await lastNote(id)).toBe(
+      "เซ็ตปีใหม่ (รายการที่ 1): ราคา ฿625.00 เป็น ฿687.50, ชื่อเป็น เซ็ตตรุษจีน, " +
+        "ลบCOCOA 1, ลดBUTTER 4 เป็น 3, เพิ่มNUT 2 เป็น 3, เพิ่มTEA 1\n" +
+        "ยอดรวม: ฿1600.00 เป็น ฿1725.00",
+    )
+  })
+
+  it("ส่งของเหมือนเดิมมา ใช้ของและราคาเดิม แม้เซ็ตล่าสุดราคาเปลี่ยน แก้ได้แค่จำนวน", async () => {
+    const { set, id } = await saveBefore()
+    const latest = await changeSet(set, {
+      price: "999.00",
+      groups: setBody().groups.map((group) =>
+        group.name === "คุกกี้" ? { ...group, name: "คุกกี้เลือกรส" } : group,
+      ),
+    })
+    const before = await snapshot(id)
+    await editOk(id, swap(latest, EXAMPLE))
+    expect(await snapshot(id)).toEqual(before)
+
+    await editOk(id, swap(latest, EXAMPLE, { quantity: 3 }))
+    const after = await snapshot(id)
+    expect(after.items[0]).toEqual({ ...before.items[0], quantity: 3 })
+    expect(after.total.toFixed(2)).toBe("2225.00")
+  })
+
+  it("เปลี่ยนของพร้อมจำนวนได้ และเปลี่ยนเฉพาะรายการนั้น แม้มีเซ็ตเดียวกันอีกรายการ", async () => {
+    const { set, id } = await saveBefore()
+    await editOk(id, (items) => [...items, setItem(set, EXAMPLE)])
+    const before = await snapshot(id)
+    await editOk(id, swap(set, LESS_BUTTER, { quantity: 5 }))
+    const after = await snapshot(id)
+    expect(after.items[0].quantity).toBe(5)
+    expect(after.items.slice(1)).toEqual(before.items.slice(1))
+    expect(await prisma.orderItemComponent.count()).toBe(9)
+    expect(await reservedOf("CAKE", "BUTTER", "CHOC")).toEqual([6, 20, 5])
+  })
+
+  it("id ของออเดอร์อื่น คนละเซ็ต คนละประเภท ซ้ำกัน หรือส่งราคามาเอง ตอบ 400", async () => {
+    const { set, id } = await saveBefore()
+    const otherSet = await createSet({ name: "เซ็ตอื่น" })
+    const other = await create([setItem(set)])
+    const [otherItem] = (await detail(other)).items
+    const changes: ((items: Body[]) => Body[])[] = [
+      swap(set, LESS_BUTTER, { id: otherItem.id }),
+      swap(set, LESS_BUTTER, { id: randomUUID() }),
+      swap(otherSet, LESS_BUTTER),
+      ([, second]) => [setItem(set, LESS_BUTTER, { id: second.id })],
+      (items) => [...swap(set, LESS_BUTTER)(items), items[0]],
+      swap(set, LESS_BUTTER, { unitPrice: "1" }),
+      swap(set, { TEA: 1, BUTTER: 5 }),
+    ]
+    for (const change of changes) await refusedEdit(id, change, 400)
+  })
+
+  it("เซ็ตถูกแก้ ลบ หรือของที่เลือกปิดขายระหว่างเลือก ตอบ 409 และออเดอร์ไม่เปลี่ยน", async () => {
+    const { set, id } = await saveBefore()
+    await setSku("CHOC", { status: "INACTIVE" })
+    const closed = await refusedEdit(id, swap(set, LESS_BUTTER), 409)
+    expect(closed.data.items).toEqual([
+      { index: 0, setId: set.id, reason: "OPTION_UNAVAILABLE", skuIds: [skus.CHOC.id] },
+    ])
+    await changeSet(set, { price: "650.00", groups: setBody().groups.slice(0, 2) })
+    const changed = await refusedEdit(id, swap(set, LESS_BUTTER), 409)
+    expect(changed.data.items).toMatchObject([
+      { index: 0, reason: "SET_CHANGED", currentSet: { price: "650.00" } },
+    ])
+    await manager.agent.delete(`${SETS}/${set.id}`).expect(204)
+    const deleted = await refusedEdit(id, swap(set, LESS_BUTTER), 409)
+    expect(deleted.data.items).toMatchObject([{ reason: "SET_CHANGED", currentSet: null }])
+  })
+
+  it("SKU ไม่ซ้ำ 50 แบบนับหลังเปลี่ยน ของเดิมที่เอาออกไม่นับ", async () => {
+    const lines: Body[] = []
+    for (let index = 0; index < 46; index++) {
+      const { id: skuId } = await createSku(1, `E-${index}`)
+      lines.push({ type: "SKU", skuId, unitPrice: "350", quantity: 1 })
+    }
+    const set = await createSet()
+    const id = await create([setItem(set), ...lines])
+    const { errors } = await refusedEdit(id, swap(set, LESS_BUTTER), 400)
+    expect(errors?.[0].field).toBe("items")
+    await editOk(id, swap(set, { TEA: 1, CHOC: 4, NUT: 2 }))
+  })
+
+  it("ยอดเพิ่มแล้วบอกมัดจำที่ขาด ยอดลดแล้วบอกเงินที่ต้องคืน", async () => {
+    const set = await createSet()
+    const payment = { method: "CASH", amount: "312.50" }
+    const id = await create([setItem(set)], { payment })
+    await move(id, "CONFIRMED")
+    await editOk(id, swap(set, { COCOA: 1, NUT: 6 }))
+    expect((await detail(id)).money).toMatchObject({
+      total: "665.00",
+      depositRequired: "332.50",
+      depositMissing: "20.00",
+    })
+
+    const paid = await create([setItem(set)], { payment: { method: "CASH", amount: "625" } })
+    await editOk(paid, swap(set, { TEA: 1, BUTTER: 6 }))
+    expect((await detail(paid)).money).toMatchObject({ total: "590.00", amountToReturn: "35.00" })
+  })
+
+  it("กำลังผลิตพนักงานเปลี่ยนไม่ได้ ผู้จัดการเปลี่ยนได้ และใบงานที่ครัวเปิดค้างกดต่อไม่ได้", async () => {
+    const { set, id } = await saveBefore()
+    await prisma.order.update({ where: { id }, data: { status: "IN_PRODUCTION" } })
+    const kitchen = await login("KITCHEN")
+    const ticketPath = `/api/v1/production/orders/${id}`
+    const readTicket = async () => (await kitchen.agent.get(ticketPath).expect(200)).body.data
+    const finish = ({ updatedAt }: Body) =>
+      kitchen.agent
+        .post(`${ticketPath}/status`)
+        .send({ from: "IN_PRODUCTION", updatedAt, to: "READY" })
+    const opened = await readTicket()
+
+    await refusedEdit(id, swap(set, LESS_BUTTER), 403)
+    const res = await edit(id, swap(set, LESS_BUTTER), {}, manager)
+    expect(res.status, JSON.stringify(res.body)).toBe(200)
+
+    await finish(opened).expect(409)
+    expect(await stocksOf("BUTTER", "CHOC")).toEqual([20, 20])
+    const latest = await readTicket()
+    expect(latest.items[0].components).toContainEqual({
+      name: "CHOC",
+      variantLabel: null,
+      quantity: 1,
+    })
+    await finish(latest).expect(200)
+    expect(await stocksOf("BUTTER", "CHOC")).toEqual([13, 18])
+  })
+
+  it("พร้อมส่งต้องย้อนก่อน สต็อกเดิมคืนครบแล้วตัดใหม่ตามของใหม่", async () => {
+    const { set, id } = await saveBefore()
+    await prisma.order.update({ where: { id }, data: { status: "CONFIRMED" } })
+    await move(id, "READY")
+    expect(await stocksOf("BUTTER", "CHOC")).toEqual([11, 20])
+    await refusedEdit(id, swap(set, LESS_BUTTER), 409)
+
+    await move(id, "IN_PRODUCTION", { reason: "ลูกค้าเปลี่ยนรส" })
+    expect(await stocksOf("BUTTER", "CHOC")).toEqual([20, 20])
+    expect((await edit(id, swap(set, LESS_BUTTER), {}, manager)).status).toBe(200)
+    await move(id, "READY")
+    expect(await stocksOf("BUTTER", "CHOC")).toEqual([13, 18])
+  })
+
+  it("ส่งคำขอเดิมซ้ำหลังเซ็ตถูกแก้ ไม่ได้ผลสองครั้ง แต่เนื้อหาอื่นจากเวอร์ชันเก่าถูกปฏิเสธ", async () => {
+    const { set, id } = await saveBefore()
+    const body = await formBody(id)
+    const send = (picks: Picks) =>
+      staff.agent
+        .put(`${ORDERS}/${id}`)
+        .send({ ...body, items: swap(set, picks)(body.items) })
+        .then(({ status }) => status)
+    expect(await send(LESS_BUTTER)).toBe(200)
+    await changeSet(set, { price: "999.00" })
+    const before = await snapshot(id)
+    expect(await send(LESS_BUTTER)).toBe(200)
+    expect(await send({ TEA: 1, CHOC: 6 })).toBe(409)
+    expect(await snapshot(id)).toEqual(before)
+  })
+
+  it("สองคนเปลี่ยนพร้อมกัน สำเร็จคนเดียว และของที่เลือกไม่ปนกัน", async () => {
+    const { set, id } = await saveBefore()
+    const body = await formBody(id)
+    const wanted: Picks[] = [LESS_BUTTER, { TEA: 1, CHOC: 6 }]
+    const statuses = await Promise.all(
+      wanted.map((picks) =>
+        staff.agent
+          .put(`${ORDERS}/${id}`)
+          .send({ ...body, items: swap(set, picks)(body.items) })
+          .then(({ status }) => status),
+      ),
+    )
+    expect([...statuses].sort()).toEqual([200, 409])
+    const parts = partsOf(await snapshot(id))
+    const expected = { CAKE: 1, ...wanted[statuses.indexOf(200)] }
+    expect(parts).toHaveLength(Object.keys(expected).length)
+    expect(Object.fromEntries(parts)).toEqual(expected)
+  })
+})
+
+describe("GET /orders/sellable-sets/:id และ sale.canChange", () => {
+  const read = (id: string) => staff.agent.get(`${ORDERS}/sellable-sets/${id}`)
+  const canChange = async (id: string) =>
+    (await detail(id)).items.map(({ sale }: { sale: Body | null }) => sale?.canChange)
+
+  it("ได้เซ็ตล่าสุดแบบเดียวกับช่องค้นหา แม้ตัวที่เลือกไว้ปิดขายแต่กลุ่มยังเลือกครบ", async () => {
+    const set = await createSet()
+    const id = await create([setItem(set), skuItem("TEA")])
+    await changeSet(set, { price: "650.00" })
+    await setSku("NUT", { status: "INACTIVE" })
+    const { data } = (await read(set.id).expect(200)).body
+    const list = await staff.agent.get(`${ORDERS}/sellable-sets`).expect(200)
+    expect(list.body.data).toEqual([data])
+    expect(data.price).toBe("650.00")
+    expect(await canChange(id)).toEqual([true, false])
+  })
+
+  it.each<[string, (set: SetData) => Promise<unknown>]>([
+    [
+      "ปิดขาย",
+      (set) => prisma.productSet.update({ where: { id: set.id }, data: { status: "INACTIVE" } }),
+    ],
+    ["ลบแล้ว", (set) => manager.agent.delete(`${SETS}/${set.id}`).expect(204)],
+    ["มีของตายตัวที่ปิดขาย", () => setSku("CAKE", { status: "INACTIVE" })],
+  ])("เซ็ตที่%s ตอบ 404 และเปลี่ยนของไม่ได้", async (_label, close) => {
+    const set = await createSet()
+    const id = await create([setItem(set)])
+    await close(set)
+    await read(set.id).expect(404)
+    expect(await canChange(id)).toEqual([false])
+  })
+
+  it("เซ็ตที่ไม่มีอยู่ตอบ 404 id ผิดรูปแบบตอบ 400 และครัวไม่มีสิทธิ์", async () => {
+    await read(randomUUID()).expect(404)
+    await read("abc").expect(400)
+    const kitchen = await login("KITCHEN")
+    await kitchen.agent.get(`${ORDERS}/sellable-sets/${randomUUID()}`).expect(403)
   })
 })
 
