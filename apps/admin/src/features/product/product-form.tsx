@@ -29,6 +29,7 @@ import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
+import { useSendOnce } from "@/hooks/use-send-once"
 import { handleError, isReloadableConflict } from "@/lib/handle-error"
 import { MAX_SLUG_LENGTH } from "@/lib/slug"
 import { slugFromName } from "@/lib/slug-from-name"
@@ -98,6 +99,8 @@ export function ProductForm({ id }: { id?: string }) {
     reset: clearSaveError,
   } = useSaveProduct(id)
   const guard = useLeaveGuard(isDirty && !isSuccess, PRODUCT.path.list)
+
+  const send = useSendOnce(mutate)
 
   const isLocked = !canEdit || isPending
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
@@ -170,7 +173,7 @@ export function ProductForm({ id }: { id?: string }) {
 
   const save = (values: ProductFormValues) => {
     if (!canEdit) return
-    mutate(toPayload(values), {
+    send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
         guard.leaveSaved(PRODUCT.path.list)

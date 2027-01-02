@@ -17,6 +17,7 @@ import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useCan } from "@/hooks/use-me"
+import { useSendOnce } from "@/hooks/use-send-once"
 import type { ModuleConfig } from "@/lib/define-module"
 import { getFieldError, handleError, isConflictError } from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
@@ -56,6 +57,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     formState: { isDirty },
   } = form
 
+  const send = useSendOnce(mutate)
   const canEdit = useCan(config.feature, "edit")
   const actionText = config.text(id ? "update" : "create")
   const guard = useLeaveGuard(isDirty && !isSuccess, config.path.list)
@@ -69,7 +71,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
 
   const onSubmit = (values: TForm) => {
     if (!canEdit) return
-    mutate(values, {
+    send(values, {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
         guard.leaveSaved(config.path.list)
