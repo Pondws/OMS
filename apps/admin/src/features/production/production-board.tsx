@@ -10,6 +10,7 @@ import { ViewTabs } from "@/components/shared/view-tabs"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useTableQuery } from "@/hooks/use-table-query"
 import { isShowingOldData } from "@/lib/old-data"
 
@@ -62,15 +63,10 @@ export function ProductionBoard() {
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <Tabs value={params.view} onValueChange={(view) => setParams({ view })} className="gap-4 p-4">
       <Header title={PRODUCTION.name} />
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <ViewTabs
-          isLarge
-          views={VIEWS}
-          value={params.view}
-          onChange={(view) => setParams({ view })}
-        />
+        <ViewTabs views={VIEWS} />
         <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium">
           <Switch
             checked={params.customOnly}
@@ -80,19 +76,21 @@ export function ProductionBoard() {
         </label>
       </div>
 
-      {data && isShowingOldData(query) && (
-        // ใต้แถบบน เพราะครัวอาจเลื่อนลงไปดูงานด้านล่างอยู่
-        <div className="sticky top-16 z-10">
-          <StaleNotice
-            dataUpdatedAt={dataUpdatedAt}
-            warning="งานอาจเพิ่ม ถูกแก้ หรือถูกยกเลิกไปแล้ว"
-            isLoading={isFetching}
-            onRetry={() => void refetch()}
-          />
-        </div>
-      )}
-      {renderContent()}
-    </div>
+      <TabsContent value={params.view} className="space-y-4">
+        {data && isShowingOldData(query) && (
+          // ใต้แถบบน เพราะครัวอาจเลื่อนลงไปดูงานด้านล่างอยู่
+          <div className="sticky top-16 z-10">
+            <StaleNotice
+              dataUpdatedAt={dataUpdatedAt}
+              warning="งานอาจเพิ่ม ถูกแก้ หรือถูกยกเลิกไปแล้ว"
+              isLoading={isFetching}
+              onRetry={() => void refetch()}
+            />
+          </div>
+        )}
+        {renderContent()}
+      </TabsContent>
+    </Tabs>
   )
 }
 

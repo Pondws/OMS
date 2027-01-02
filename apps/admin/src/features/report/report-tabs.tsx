@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { getViewTabClass } from "@/components/shared/view-tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MODULE_PAGES } from "@/lib/module-pages"
 
 import { withQuery } from "./report.display"
@@ -19,17 +19,26 @@ type Props = { current: ReportPath; range: ReportType.Range; today: string }
 
 export function ReportTabs({ current, range, today }: Props) {
   return (
-    <nav aria-label="รายงาน" className="flex flex-wrap gap-1 border-b">
-      {TABS.map(({ path, label }) => (
-        <Link
-          key={path}
-          href={withQuery(path, toRangeQuery(range, today))}
-          aria-current={path === current ? "page" : undefined}
-          className={getViewTabClass(path === current)}
-        >
-          {label}
-        </Link>
-      ))}
+    <nav aria-label="รายงาน">
+      <Tabs value={current}>
+        <TabsList>
+          {TABS.map(({ path, label }) => (
+            <TabsTrigger
+              key={path}
+              value={path}
+              nativeButton={false}
+              render={
+                <Link
+                  href={withQuery(path, toRangeQuery(range, today))}
+                  aria-current={path === current ? "page" : undefined}
+                />
+              }
+            >
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
     </nav>
   )
 }
