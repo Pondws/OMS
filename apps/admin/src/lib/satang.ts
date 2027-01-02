@@ -14,7 +14,8 @@ export const toSatang = (text: string) => {
 }
 
 /** รูปแบบเดียวกับจำนวนเงินจาก API ใช้กับ `formatBaht` ได้ */
-export const satangToText = (satang: bigint) => {
+export const satangToText = (satang: bigint): string => {
+  if (satang < BigInt(0)) return `-${satangToText(-satang)}`
   const digits = satang.toString().padStart(3, "0")
   return `${digits.slice(0, -2)}.${digits.slice(-2)}`
 }

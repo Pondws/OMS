@@ -19,6 +19,8 @@ describe("toSatang", () => {
 it("แปลงกลับเป็นข้อความทศนิยม 2 ตำแหน่ง", () => {
   expect(satangToText(BigInt(35050))).toBe("350.50")
   expect(satangToText(BigInt(7))).toBe("0.07")
+  expect(satangToText(BigInt(-7))).toBe("-0.07")
+  expect(satangToText(BigInt(-35050))).toBe("-350.50")
 })
 
 it("บวกแล้วไม่คลาดเคลื่อนแบบทศนิยมฐานสอง", () => {

@@ -15,7 +15,7 @@ const RESULT_LIMIT = 20
 const getSkuName = ({ productName, variantLabel }: OrderType.SellableSku) =>
   [productName, variantLabel].filter(Boolean).join(" · ")
 
-function SkuOption({ sku }: { sku: OrderType.SellableSku }) {
+export function SkuOption({ sku }: { sku: OrderType.SellableSku }) {
   const available = sku.stock - sku.reserved
 
   return (

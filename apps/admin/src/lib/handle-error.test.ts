@@ -1,7 +1,13 @@
 import { AxiosError, type AxiosResponse } from "axios"
 import { describe, expect, it } from "vitest"
 
-import { getFieldError, handleError, isConflictError, isReloadableConflict } from "./handle-error"
+import {
+  getFieldError,
+  getFieldErrors,
+  handleError,
+  isConflictError,
+  isReloadableConflict,
+} from "./handle-error"
 
 describe("handleError", () => {
   it("หมดเวลา: ใช้ข้อความที่ตั้งไว้กับ request", () => {
@@ -43,6 +49,16 @@ describe("getFieldError", () => {
     const error = errorWith({ errors: [{ field: "code", message: "รหัสซ้ำ" }] })
     expect(getFieldError(error, "code")).toBe("รหัสซ้ำ")
     expect(getFieldError(error, "name")).toBeUndefined()
+  })
+
+  it("คืนทุกช่องรวมช่องของรายการย่อย", () => {
+    const errors = [
+      { field: "groups.0.name", message: "ชื่อซ้ำ" },
+      { field: "price", message: "ราคาผิด" },
+    ]
+    expect(getFieldErrors(errorWith({ errors }))).toEqual(errors)
+    expect(getFieldErrors(errorWith({ message: "ซ้ำ" }))).toEqual([])
+    expect(getFieldErrors(null)).toEqual([])
   })
 
   it("ไม่มีข้อมูลของช่องคืน undefined", () => {

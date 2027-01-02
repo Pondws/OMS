@@ -31,10 +31,14 @@ export const isNotFoundError = (error: unknown) =>
 export const isResultUnknown = (error: unknown) =>
   !axios.isAxiosError(error) || !error.response || error.response.status >= 500
 
-export const getFieldError = (error: unknown, field: string) =>
+/** ทุกช่องที่ API บอกว่าผิด `field` ของรายการย่อยเป็นแบบ "groups.0.name" */
+export const getFieldErrors = (error: unknown) =>
   axios.isAxiosError<{ errors?: { field: string; message: string }[] }>(error)
-    ? error.response?.data?.errors?.find((item) => item.field === field)?.message
-    : undefined
+    ? (error.response?.data?.errors ?? [])
+    : []
+
+export const getFieldError = (error: unknown, field: string) =>
+  getFieldErrors(error).find((item) => item.field === field)?.message
 
 export const handleError = (
   error?: unknown,
