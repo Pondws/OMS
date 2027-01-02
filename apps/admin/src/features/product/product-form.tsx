@@ -18,6 +18,7 @@ import { FormTable } from "@/components/shared/form-table"
 import { ImageUpload } from "@/components/shared/image-upload"
 import { LeaveDialog } from "@/components/shared/leave-dialog"
 import { NewTabLink } from "@/components/shared/new-tab-link"
+import { RecordNotFound } from "@/components/shared/record-not-found"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { StatusSelect } from "@/components/shared/status-select"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
@@ -31,7 +32,7 @@ import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
-import { handleError, isReloadableConflict } from "@/lib/handle-error"
+import { handleError, isNotFoundError, isReloadableConflict } from "@/lib/handle-error"
 import { MAX_SLUG_LENGTH } from "@/lib/slug"
 import { slugFromName } from "@/lib/slug-from-name"
 import { cn } from "@/lib/utils"
@@ -91,7 +92,7 @@ export function ProductForm({ id }: { id?: string }) {
   )
   const skusError = errors.skus?.root?.message ?? errors.skus?.message ?? errors.status?.message
 
-  const { data, isFetching, refetch } = useQuery(productQueries.detail(id))
+  const { data, error: loadError, isFetching, refetch } = useQuery(productQueries.detail(id))
   const {
     mutate,
     isPending,
@@ -212,6 +213,9 @@ export function ProductForm({ id }: { id?: string }) {
     savedAttributes: saved.attributes,
     savedImageGroups: saved.imageGroups,
   })
+
+  // ไม่ซ่อนฟอร์มที่กรอกค้างไว้ เพราะผู้ใช้อาจยังต้องคัดลอกสิ่งที่พิมพ์
+  if (isNotFoundError(loadError) && !isDirty) return <RecordNotFound config={PRODUCT} />
 
   return (
     <FormPage
