@@ -23,7 +23,13 @@ describe("product-category.mapper", () => {
       status: "ACTIVE",
       imagePath: image.path,
       parentId: null,
+      updatedAt: category.updatedAt,
     })
+  })
+
+  it("ตอนสร้างไม่มี updatedAt ให้ส่ง เพราะ API ไม่รับ", () => {
+    const values = { ...toFormValues(category), updatedAt: undefined }
+    expect(toPayload(values)).not.toHaveProperty("updatedAt")
   })
 
   it("หมวดย่อยส่ง id ของหมวดหลัก เอาออกส่ง null ไม่ใช่ไม่ส่ง เพราะ API จะอยู่หมวดเดิม", () => {

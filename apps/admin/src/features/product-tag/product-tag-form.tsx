@@ -32,6 +32,7 @@ const toFormValues = (tag: ProductTagType.ProductTag): FormValues => ({
   status: tag.status,
   color: tag.color,
   description: tag.description ?? "",
+  updatedAt: tag.updatedAt,
 })
 
 export function ProductTagForm({ id }: { id?: string }) {

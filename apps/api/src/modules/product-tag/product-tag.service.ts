@@ -1,10 +1,11 @@
 import { Prisma } from "../../../generated/prisma/client"
-import { AppError } from "../../errors/app-error"
+import { AppError, staleError } from "../../errors/app-error"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
+import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPaginationMeta } from "../../utils/pagination"
 import { findPage } from "../../utils/sorting"
 import {
@@ -21,12 +22,25 @@ const DEFAULT_ORDER = [
 ] satisfies Prisma.ProductTagOrderByWithRelationInput[]
 
 // ถ้าบันทึกพร้อมกันยังหลุดการเช็กนี้ได้ จึงมี unique ในฐานข้อมูลกันอีกชั้น
-const assertNameAvailable = async (name: string, exceptId?: string) => {
-  const duplicate = await prisma.productTag.findFirst({
+const assertNameAvailable = async (
+  name: string,
+  exceptId?: string,
+  db: Prisma.TransactionClient = prisma,
+) => {
+  const duplicate = await db.productTag.findFirst({
     where: { name: equalsInsensitive(name), id: { not: exceptId } },
     select: { id: true },
   })
   if (duplicate) throw new AppError(409, "ชื่อนี้ถูกใช้แล้ว")
+}
+
+/** ล็อกแถวก่อนอ่าน เพื่อให้คนที่บันทึกพร้อมกันรอ แล้วเห็น updatedAt ใหม่ */
+const lockForUpdate = async (tx: Prisma.TransactionClient, id: string) => {
+  await tx.$queryRaw`SELECT id FROM product_tag WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+  const current = await tx.productTag.findUnique({ where: { id }, select: { updatedAt: true } })
+
+  if (!current) throw new AppError(404, "ไม่พบแท็กนี้")
+  return current
 }
 
 export const productTagService = {
@@ -99,18 +113,29 @@ export const productTagService = {
 
     return result
   },
-  update: async (id: string, payload: UpdateProductTag) => {
-    await assertNameAvailable(payload.name, id)
+  update: (id: string, { updatedAt, ...payload }: UpdateProductTag) => {
+    return prisma.$transaction(async (tx) => {
+      const current = await lockForUpdate(tx, id)
+      if (current.updatedAt.getTime() !== updatedAt.getTime()) {
+        throw staleError("มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+      }
+      await assertNameAvailable(payload.name, id, tx)
 
-    return prisma.productTag.update({
-      where: {
-        id,
-      },
-      data: payload,
+      return tx.productTag.update({
+        where: { id },
+        data: { ...payload, updatedAt: nextUpdatedAt(current.updatedAt) },
+      })
     })
   },
-  updateStatus: (id: string, payload: UpdateStatus) => {
-    return prisma.productTag.update({ where: { id }, data: payload })
+  updateStatus: (id: string, { status }: UpdateStatus) => {
+    return prisma.$transaction(async (tx) => {
+      const current = await lockForUpdate(tx, id)
+      // ฟอร์มแก้ไขที่เปิดค้างไว้ต้องได้ 409 ไม่งั้นจะบันทึกทับสถานะที่เพิ่งเปลี่ยน
+      return tx.productTag.update({
+        where: { id },
+        data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
+      })
+    })
   },
   delete: async (id: string, { detach }: DeleteProductTag) => {
     if (!detach) {

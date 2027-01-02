@@ -1,11 +1,12 @@
 import { Prisma } from "../../../generated/prisma/client"
-import { AppError } from "../../errors/app-error"
+import { AppError, staleError } from "../../errors/app-error"
 import { imageUrl } from "../../lib/image-storage"
 import { prisma } from "../../lib/prisma"
 import { GetSearchOptions } from "../../shared/schemas/get-search-options"
 import { UpdateStatus } from "../../shared/schemas/status"
 import { containsInsensitive } from "../../utils/contains-insensitive"
 import { equalsInsensitive } from "../../utils/equals-insensitive"
+import { nextUpdatedAt } from "../../utils/next-updated-at"
 import { getPagination, getPaginationMeta } from "../../utils/pagination"
 import { inIdOrder, sortedPageIds } from "../../utils/sorting"
 import { nextDay } from "../../utils/thai-day"
@@ -215,7 +216,7 @@ export const productCategoryService = {
       .slice(0, limit)
       .map(({ id, name, status }) => ({ value: id, label: name, status }))
   },
-  update: async (id: string, payload: UpdateProductCategory) => {
+  update: async (id: string, { updatedAt, ...payload }: UpdateProductCategory) => {
     const { parentId } = payload
     // id จาก path เป็นตัวพิมพ์ใหญ่ได้ ส่วน parentId ถูกแปลงเป็นตัวเล็กแล้ว
     if (parentId === id.toLowerCase()) throw new AppError(400, "หมวดหลักต้องไม่ใช่ตัวเอง", "parentId")
@@ -224,9 +225,12 @@ export const productCategoryService = {
       await lockCategories(tx, parentId ? [id, parentId] : [id])
       const current = await tx.productCategory.findUnique({
         where: { id },
-        select: { parentId: true, _count: { select: { children: true } } },
+        select: { parentId: true, updatedAt: true, _count: { select: { children: true } } },
       })
       if (!current) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
+      if (current.updatedAt.getTime() !== updatedAt.getTime()) {
+        throw staleError("มีคนแก้ไขรายการนี้ไปแล้ว กรุณาโหลดใหม่")
+      }
       await assertNameAvailable(payload.name, id, tx)
 
       const isMoved = parentId !== undefined && parentId !== current.parentId
@@ -239,16 +243,33 @@ export const productCategoryService = {
 
       return tx.productCategory.update({
         where: { id },
-        data: { ...payload, ...(isMoved && { sortOrder: await nextSortOrder(tx, parentId) }) },
+        data: {
+          ...payload,
+          ...(isMoved && { sortOrder: await nextSortOrder(tx, parentId) }),
+          updatedAt: nextUpdatedAt(current.updatedAt),
+        },
         ...detailArgs,
       })
     })
     return toResponse(result)
   },
-  updateStatus: async (id: string, payload: UpdateStatus) => {
-    return toResponse(
-      await prisma.productCategory.update({ where: { id }, data: payload, ...detailArgs }),
-    )
+  updateStatus: async (id: string, { status }: UpdateStatus) => {
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM product_category WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+      const current = await tx.productCategory.findUnique({
+        where: { id },
+        select: { updatedAt: true },
+      })
+      if (!current) throw new AppError(404, "ไม่พบหมวดหมู่นี้")
+
+      // ฟอร์มแก้ไขที่เปิดค้างไว้ต้องได้ 409 ไม่งั้นจะบันทึกทับสถานะที่เพิ่งเปลี่ยน
+      return tx.productCategory.update({
+        where: { id },
+        data: { status, updatedAt: nextUpdatedAt(current.updatedAt) },
+        ...detailArgs,
+      })
+    })
+    return toResponse(result)
   },
   move: async (id: string, { direction }: MoveProductCategory) => {
     const result = await prisma.$transaction(async (tx) => {

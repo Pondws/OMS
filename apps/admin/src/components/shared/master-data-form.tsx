@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query"
 import { Save } from "lucide-react"
 import { Controller, type FieldValues, type Path, type UseFormReturn } from "react-hook-form"
@@ -8,6 +8,7 @@ import { toast } from "sonner"
 
 import { BackButton } from "@/components/shared/back-button"
 import { CardBody } from "@/components/shared/card-body"
+import { ConflictNotice } from "@/components/shared/conflict-notice"
 import { ErrorState } from "@/components/shared/error-state"
 import { FormPage } from "@/components/shared/form-page"
 import { FormSkeleton } from "@/components/shared/form-skeleton"
@@ -21,14 +22,23 @@ import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import type { ModuleConfig } from "@/lib/define-module"
-import { getFieldError, handleError, isConflictError, isNotFoundError } from "@/lib/handle-error"
+import {
+  getFieldError,
+  handleError,
+  isConflictError,
+  isNotFoundError,
+  isReloadableConflict,
+} from "@/lib/handle-error"
 import type { Status } from "@/types/status-type"
 
 type Props<TForm extends FieldValues> = {
   id?: string
   config: ModuleConfig
   detail: Pick<UseQueryResult<TForm>, "data" | "error" | "isFetching" | "refetch">
-  save: Pick<UseMutationResult<unknown, Error, TForm>, "mutate" | "isPending" | "isSuccess">
+  save: Pick<
+    UseMutationResult<unknown, Error, TForm>,
+    "mutate" | "isPending" | "isSuccess" | "error" | "reset"
+  >
   /** แต่ละโมดูลเรียก useForm เอง เพราะ schema และ field ต่างกัน */
   form: UseFormReturn<TForm>
   title: string
@@ -44,7 +54,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   id,
   config,
   detail: { data, error: loadError, isFetching, refetch },
-  save: { mutate, isPending, isSuccess },
+  save: { mutate, isPending, isSuccess, error: saveError, reset: clearSaveError },
   form,
   title,
   conflictFields = [],
@@ -68,9 +78,27 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !id || !!data
 
+  const hasConflict = !!id && isReloadableConflict(saveError)
+
+  const loadedRef = useRef<TForm>(undefined)
   useEffect(() => {
-    if (data) reset(data)
-  }, [data, reset])
+    // ข้อมูลที่โหลดใหม่เบื้องหลังต้องไม่ทับสิ่งที่กำลังพิมพ์
+    if (!data || isDirty || data === loadedRef.current) return
+    loadedRef.current = data
+    reset(data)
+    clearSaveError()
+  }, [data, isDirty, reset, clearSaveError])
+
+  const loadLatest = async () => {
+    const latest = await refetch()
+    if (!latest.isSuccess) {
+      toast.error(handleError(latest.error))
+      return
+    }
+    loadedRef.current = latest.data
+    reset(latest.data)
+    clearSaveError()
+  }
 
   const onSubmit = (values: TForm) => {
     if (!canEdit) return
@@ -85,7 +113,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
           const message = getFieldError(error, field)
           if (message) return setError(field, { message }, { shouldFocus: true })
         }
-        toast.error(handleError(error))
+        if (!id || !isReloadableConflict(error)) toast.error(handleError(error))
       },
     })
   }
@@ -111,6 +139,14 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       }
     >
       {!canEdit && <ViewOnlyNotice hasUnsaved={isDirty} />}
+
+      {hasConflict && (
+        <ConflictNotice
+          message={handleError(saveError)}
+          isLoading={isFetching}
+          onReload={loadLatest}
+        />
+      )}
 
       <CardBody
         title={title}

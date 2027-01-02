@@ -118,17 +118,18 @@ describe.each([
       .expect(201)
 
     const url = `${path}/${body.data.id}`
-    await agent
+    const renamed = await agent
       .put(url)
-      .send({ name: "CAKE", ...extra("a") })
+      .send({ name: "CAKE", ...extra("a"), updatedAt: body.data.updatedAt })
       .expect(200)
+    const { updatedAt } = renamed.body.data
     await agent
       .put(url)
-      .send({ name: "bread", ...extra("a") })
-      .expect(409)
+      .send({ name: "bread", ...extra("a"), updatedAt })
+      .expect(409, { message: "ชื่อนี้ถูกใช้แล้ว" })
     await agent
       .put(url)
-      .send({ name: "CAKE", ...extra("a"), extra: 1 })
+      .send({ name: "CAKE", ...extra("a"), updatedAt, extra: 1 })
       .expect(400)
   })
 })

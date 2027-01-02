@@ -10,6 +10,7 @@ export const toFormValues = (
   status: category.status,
   image: category.image,
   parent: category.parent && { value: category.parent.id, label: category.parent.name },
+  updatedAt: category.updatedAt,
 })
 
 export const toCategoryOption = ({ value, label, status }: ProductCategoryType.CategoryOption) => ({
@@ -26,4 +27,5 @@ export const toPayload = (
   status: values.status,
   parentId: values.parent?.value ?? null,
   imagePath: values.image?.path ?? null,
+  ...(values.updatedAt && { updatedAt: values.updatedAt }),
 })
