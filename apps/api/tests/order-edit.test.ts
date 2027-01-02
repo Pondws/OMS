@@ -167,7 +167,7 @@ const editsOf = async (orderId: string) =>
 const sendNote = async (id: string, shownCustomerId?: string | null) => {
   const order = await prisma.order.findUniqueOrThrow({ where: { id } })
   const customerId = shownCustomerId === undefined ? order.customerId : shownCustomerId
-  const body = { note: "สมใจแพ้ถั่ว", customerId }
+  const body = { requestId: randomUUID(), note: "สมใจแพ้ถั่ว", customerId }
   return (await staff.agent.post(`${PATH}/${id}/notes`).send(body)) as Answer
 }
 const notesOf = async (orderId: string) => {
@@ -828,6 +828,8 @@ describe("คำขอพร้อมกัน", () => {
         .send(body)
         .then((res) => res as Answer)
 
+    const noteBody = (customerId: string) => ({ requestId: randomUUID(), note: "ก", customerId })
+
     // ระหว่างที่สองออเดอร์สลับลูกค้ากัน อาจมีช่วงที่ a ไม่มีออเดอร์ค้างและลบได้ ใบนี้ไม่ถูกย้าย การลบจึงได้ 409 เสมอ
     await create({ customerId: a.id })
 
@@ -842,8 +844,8 @@ describe("คำขอพร้อมกัน", () => {
         // สลับลูกค้ากันพร้อมกัน
         put(first, { ...one, customerId: b.id, items: [...raised(one), ...lines] }),
         put(second, { ...two, customerId: a.id, items: raised(two).reverse() }),
-        send("post", `/orders/${first}/notes`, { note: "ก", customerId: a.id }),
-        send("post", `/orders/${second}/notes`, { note: "ก", customerId: b.id }),
+        send("post", `/orders/${first}/notes`, noteBody(a.id)),
+        send("post", `/orders/${second}/notes`, noteBody(b.id)),
         send("post", "/payments", {
           requestId: randomUUID(),
           orderId: second,

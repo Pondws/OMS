@@ -407,7 +407,7 @@ describe("ย้อนและยกเลิก", () => {
 
     await staff.agent
       .post(`${PATH}/${id}/notes`)
-      .send({ note: "โทรแจ้งแล้ว", customerId: null })
+      .send({ requestId: randomUUID(), note: "โทรแจ้งแล้ว", customerId: null })
       .expect(201)
     const money = { orderId: id, method: "CASH", amount: "700", reason: "ยกเลิก" }
     await manager.agent
@@ -500,7 +500,10 @@ describe("ข้อมูลที่หน้าเว็บเห็นเก�
       .post("/api/v1/payments")
       .send({ requestId: randomUUID(), orderId: id, method: "CASH", amount: "500" })
       .expect(201)
-    await staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ก", customerId: null }).expect(201)
+    await staff.agent
+      .post(`${PATH}/${id}/notes`)
+      .send({ requestId: randomUUID(), note: "ก", customerId: null })
+      .expect(201)
     expect((await post(id, { ...seen, to: "CONFIRMED" })).status).toBe(200)
   })
 
@@ -739,7 +742,7 @@ describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, ()
       () =>
         staff.agent
           .post(`${PATH}/${id}/notes`)
-          .send({ note: "ก", customerId: customer.id })
+          .send({ requestId: randomUUID(), note: "ก", customerId: customer.id })
           .then((res) => res as Answer),
     ])
     const [cancelled, received, refunded, noted] = answers.map(({ status }) => status)

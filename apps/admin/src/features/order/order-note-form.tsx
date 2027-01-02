@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
@@ -9,6 +10,7 @@ import { useCan } from "@/hooks/use-me"
 import { handleError } from "@/lib/handle-error"
 import { VIEW_ONLY_TEXT } from "@/lib/permissions"
 
+import { getNoteRequest, type NoteRequest } from "./order-note-request"
 import { MAX_NOTE_LENGTH, ORDER } from "./order.const"
 import { useAddOrderNote } from "./order.queries"
 import { orderNoteSchema, type OrderNoteValues } from "./order.schema"
@@ -22,6 +24,7 @@ export function OrderNoteForm({
 }) {
   const canEdit = useCan(ORDER.feature, "edit")
   const addNote = useAddOrderNote(orderId)
+  const unsavedRef = useRef<NoteRequest | null>(null)
   const {
     register,
     handleSubmit,
@@ -32,13 +35,27 @@ export function OrderNoteForm({
     defaultValues: { note: "" },
   })
 
-  const onSubmit = handleSubmit((values) => {
+  const addOrResend = ({ note }: OrderNoteValues) => {
     if (!canEdit || addNote.isPending) return
-    addNote.mutate({ ...values, customerId }, { onSuccess: () => reset() })
-  })
+    const request = getNoteRequest(unsavedRef.current, note)
+    unsavedRef.current = request
+    addNote.mutate(
+      { ...request, customerId },
+      {
+        onSuccess: () => {
+          unsavedRef.current = null
+          reset()
+        },
+      },
+    )
+  }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-2" noValidate>
+    <form
+      onSubmit={(event) => void handleSubmit(addOrResend)(event)}
+      className="space-y-2"
+      noValidate
+    >
       <TextareaField
         {...register("note")}
         label="บันทึกภายใน"

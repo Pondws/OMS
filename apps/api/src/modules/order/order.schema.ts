@@ -184,6 +184,7 @@ export const orderSchema = {
   create: createOrderSchema,
   update: updateOrderSchema,
   note: z.strictObject({
+    requestId: z.uuid(),
     note: multilineTextSchema().min(1, "กรุณากรอกบันทึก").max(1000),
     /** ลูกค้าที่หน้าเว็บแสดงอยู่ null = ลูกค้าหน้าร้าน */
     customerId: z.uuid().toLowerCase().nullable(),
