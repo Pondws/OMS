@@ -57,6 +57,37 @@ export const paymentReport: ReportType.Payments = {
   ],
 }
 
+export const productReport: ReportType.Products = {
+  range: { startDate: "2026-12-04", endDate: "2026-12-05" },
+  itemsTotal: "2250.00",
+  rows: [
+    {
+      productId: null,
+      name: null,
+      isDeleted: false,
+      quantity: 1,
+      amount: "1200.00",
+      share: 53.3,
+    },
+    {
+      productId: "product-1",
+      name: "เค้กช็อกโกแลต",
+      isDeleted: false,
+      quantity: 1200,
+      amount: "700.50",
+      share: 31.1,
+    },
+    {
+      productId: "product-2",
+      name: "เค้กเก่า",
+      isDeleted: true,
+      quantity: 1,
+      amount: "349.50",
+      share: 15.5,
+    },
+  ],
+}
+
 export const emptySalesReport: ReportType.Sales = {
   ...salesReport,
   current: {

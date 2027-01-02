@@ -1,4 +1,4 @@
-import type { PaymentsResponse, SalesResponse } from "./report.response"
+import type { PaymentsResponse, ProductsResponse, SalesResponse } from "./report.response"
 
 export namespace ReportType {
   /** YYYY-MM-DD ตามเวลาไทย */
@@ -12,4 +12,7 @@ export namespace ReportType {
 
   export type Payments = PaymentsResponse
   export type PaymentAmounts = Payments["current"]
+
+  export type Products = ProductsResponse
+  export type ProductRow = Products["rows"][number]
 }

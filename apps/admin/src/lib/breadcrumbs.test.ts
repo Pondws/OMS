@@ -22,6 +22,7 @@ describe("getBreadcrumbs", () => {
     ["/payments", ["รายการเงิน"]],
     ["/reports/sales", ["รายงานยอดขาย"]],
     ["/reports/payments", ["รายงานการเงิน"]],
+    ["/reports/products", ["รายงานสินค้าขายดี"]],
     ["/customers", ["ลูกค้า"]],
     ["/customers/abc", ["ลูกค้า", "ข้อมูลลูกค้า"]],
     ["/products/new", ["สินค้า", "สร้างสินค้า"]],

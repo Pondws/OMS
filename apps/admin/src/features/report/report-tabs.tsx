@@ -10,6 +10,7 @@ import type { ReportType } from "./report.types"
 const TABS = [
   { path: MODULE_PAGES.salesReport.path, label: "ยอดขาย" },
   { path: MODULE_PAGES.paymentReport.path, label: "การเงิน" },
+  { path: MODULE_PAGES.productReport.path, label: "สินค้าขายดี" },
 ] as const
 
 export type ReportPath = (typeof TABS)[number]["path"]
