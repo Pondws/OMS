@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { webpPathSchema } from "../../shared/schemas/webp-path"
 
-export const UPLOAD_FOLDERS = ["products", "product-categories", "avatars"] as const
+export const UPLOAD_FOLDERS = ["products", "product-categories", "product-sets", "avatars"] as const
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number]
 
 export const uploadImageSchema = {
