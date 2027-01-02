@@ -9,6 +9,8 @@ describe("getBreadcrumbs", () => {
     ["/products/categories", ["หมวดหมู่สินค้า"]],
     ["/products/tags", ["แท็กสินค้า"]],
     ["/products/attributes", ["คุณลักษณะ"]],
+    ["/products/sets", ["เซ็ตสินค้า"]],
+    ["/products/sets/new", ["เซ็ตสินค้า", "สร้างเซ็ตสินค้า"]],
     ["/inventory", ["สต็อกสินค้า"]],
     ["/inventory/movements", ["สต็อกสินค้า", "ประวัติสต็อก"]],
     ["/staff", ["พนักงาน"]],

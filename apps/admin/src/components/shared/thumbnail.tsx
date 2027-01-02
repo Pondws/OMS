@@ -10,6 +10,7 @@ const SIZES = {
   sm: { px: 36, className: "size-9" },
   md: { px: 40, className: "size-10" },
   lg: { px: 44, className: "size-11" },
+  xl: { px: 80, className: "size-20" },
 }
 
 type ThumbnailProps = {

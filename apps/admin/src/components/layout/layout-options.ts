@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Contact,
   ContactRound,
+  Gift,
   History,
   Layers,
   LayoutDashboard,
@@ -60,6 +61,7 @@ export const SIDEBAR_MENUS = [
     icon: Box,
     items: [
       { ...toItem(MODULE_PAGES.product), icon: Package },
+      { ...toItem(MODULE_PAGES.productSet), icon: Gift },
       { ...toItem(MODULE_PAGES.attribute), icon: Puzzle },
       { ...toItem(MODULE_PAGES.tag), icon: Tag },
       { ...toItem(MODULE_PAGES.category), icon: Layers },

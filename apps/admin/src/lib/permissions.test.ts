@@ -57,6 +57,8 @@ describe("getPageAccess", () => {
     ["/products/tags/new", "product", "edit"],
     ["/products/attributes/new", "product", "edit"],
     ["/products/attributes/abc", "product", "view"],
+    ["/products/sets/new", "product", "edit"],
+    ["/products/sets/abc", "product", "view"],
     ["/inventory", "inventory", "view"],
     ["/inventory/movements", "inventory", "view"],
     ["/staff", "staff", "view"],

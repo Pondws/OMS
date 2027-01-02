@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import { ProductForm } from "@/features/product"
 import { PRODUCT_CATEGORY, ProductCategoryForm } from "@/features/product-category"
+import { PRODUCT_SET, ProductSetForm } from "@/features/product-set"
 import { PRODUCT_TAG, ProductTagForm } from "@/features/product-tag"
 import { PRODUCT } from "@/features/product/product.const"
 import { VARIANT_ATTRIBUTE, VariantAttributeForm } from "@/features/variant-attribute"
@@ -15,6 +16,7 @@ vi.mock("@/hooks/use-me", () => ({ useCan: () => true, useMe: () => ({}) }))
 
 const PAGES = [
   { config: PRODUCT, Form: ProductForm, title: "ไม่พบสินค้านี้" },
+  { config: PRODUCT_SET, Form: ProductSetForm, title: "ไม่พบเซ็ตสินค้านี้" },
   { config: PRODUCT_CATEGORY, Form: ProductCategoryForm, title: "ไม่พบหมวดหมู่สินค้านี้" },
   { config: PRODUCT_TAG, Form: ProductTagForm, title: "ไม่พบแท็กสินค้านี้" },
   { config: VARIANT_ATTRIBUTE, Form: VariantAttributeForm, title: "ไม่พบคุณลักษณะนี้" },
