@@ -3,6 +3,7 @@ import type { Feature } from "./permissions"
 export const MODULE_PAGES = {
   dashboard: { name: "แดชบอร์ด", path: "/dashboard", feature: "order" },
   product: { name: "สินค้า", path: "/products", feature: "product" },
+  productSet: { name: "เซ็ตสินค้า", path: "/products/sets", feature: "product" },
   category: { name: "หมวดหมู่สินค้า", path: "/products/categories", feature: "product" },
   tag: { name: "แท็กสินค้า", path: "/products/tags", feature: "product" },
   attribute: { name: "คุณลักษณะ", path: "/products/attributes", feature: "product" },
