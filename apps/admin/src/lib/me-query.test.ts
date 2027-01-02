@@ -84,6 +84,19 @@ describe("clearSession", () => {
     expect(client.getQueryData(["product", "list"])).toBeUndefined()
   })
 
+  it("ล้างตัวกรองที่จำไว้ เพราะคำค้นอาจเป็นชื่อหรือเบอร์ลูกค้า", async () => {
+    const items = new Map([["list-query:u1:/customers", "search=0812345678"]])
+    vi.stubGlobal("sessionStorage", {
+      length: items.size,
+      key: (index: number) => [...items.keys()][index] ?? null,
+      removeItem: (key: string) => items.delete(key),
+    })
+
+    await clearSession(newClient())
+
+    expect(items.size).toBe(0)
+  })
+
   it("คำตอบ /me ที่ค้างอยู่ไม่เขียนบัญชีเดิมกลับมา", async () => {
     let finish = () => {}
     apiClient.defaults.adapter = (config) =>

@@ -3,6 +3,7 @@ import axios from "axios"
 
 import { apiClient } from "./api-client"
 import { authApi } from "./auth-api"
+import { clearListQueries } from "./list-path"
 
 export const meQuery = queryOptions({
   queryKey: ["auth", "me"],
@@ -20,6 +21,7 @@ export async function clearSession(queryClient: QueryClient) {
   // ไม่ใช้ clear() เพราะ AuthGuard ต้องเห็นค่า null ถึงจะซ่อนหน้าทันที
   queryClient.setQueryData(meQuery.queryKey, null)
   queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== meQuery.queryKey[0] })
+  clearListQueries()
 }
 
 /** ได้ 403 แปลว่าสิทธิ์ที่จำไว้อาจเก่า เช่น เพิ่งถูกเปลี่ยน role */

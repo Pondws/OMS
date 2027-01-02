@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import {
@@ -345,7 +346,8 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     error: saveError,
     reset: clearSaveError,
   } = useSaveVariantAttribute(id)
-  const guard = useLeaveGuard(isDirty && !isSuccess, VARIANT_ATTRIBUTE.path.list)
+  const listPath = useListPath(VARIANT_ATTRIBUTE.path.list)
+  const guard = useLeaveGuard(isDirty && !isSuccess, listPath)
 
   const send = useSendOnce(mutate)
 
@@ -384,7 +386,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
     send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        guard.leaveSaved(VARIANT_ATTRIBUTE.path.list)
+        guard.leaveSaved(listPath)
       },
       onError: (error) => {
         const codeError = isConflictError(error) && getFieldError(error, "code")
@@ -403,7 +405,7 @@ export function VariantAttributeForm({ id }: { id?: string }) {
         title={VARIANT_ATTRIBUTE.text(isEdit ? "update" : "create")}
         actions={
           <>
-            <BackButton onClick={() => guard.requestLeave(VARIANT_ATTRIBUTE.path.list)} />
+            <BackButton onClick={() => guard.requestLeave(listPath)} />
             <Button
               type="submit"
               form={formId}

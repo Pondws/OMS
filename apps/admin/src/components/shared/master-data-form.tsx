@@ -16,6 +16,7 @@ import { StatusSelect } from "@/components/shared/status-select"
 import { ViewOnlyNotice } from "@/components/shared/view-only-notice"
 import { Button } from "@/components/ui/button"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import type { ModuleConfig } from "@/lib/define-module"
@@ -60,7 +61,8 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
   const send = useSendOnce(mutate)
   const canEdit = useCan(config.feature, "edit")
   const actionText = config.text(id ? "update" : "create")
-  const guard = useLeaveGuard(isDirty && !isSuccess, config.path.list)
+  const listPath = useListPath(config.path.list)
+  const guard = useLeaveGuard(isDirty && !isSuccess, listPath)
 
   // แก้ไขได้เมื่อโหลดข้อมูลเดิมแล้วเท่านั้น ไม่งั้นค่าเริ่มต้นของฟอร์มจะไปทับข้อมูลเดิม
   const isReady = !id || !!data
@@ -74,7 +76,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
     send(values, {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        guard.leaveSaved(config.path.list)
+        guard.leaveSaved(listPath)
       },
       onError: (error) => {
         for (const field of isConflictError(error) ? conflictFields : []) {
@@ -91,7 +93,7 @@ export function MasterDataForm<TForm extends FieldValues & { status: Status }>({
       title={actionText}
       actions={
         <>
-          <BackButton onClick={() => guard.requestLeave(config.path.list)} />
+          <BackButton onClick={() => guard.requestLeave(listPath)} />
           <Button
             type="submit"
             disabled={!canEdit || !isReady || !isDirty || isPending || isUploading}

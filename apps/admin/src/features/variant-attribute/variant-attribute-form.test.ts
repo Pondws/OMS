@@ -9,7 +9,7 @@ import { VariantAttributeForm } from "./variant-attribute-form"
 const save = vi.hoisted(() => ({ error: null as unknown }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock("@/hooks/use-me", () => ({ useCan: () => true }))
+vi.mock("@/hooks/use-me", () => ({ useCan: () => true, useMe: () => ({}) }))
 vi.mock("./variant-attribute.queries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSaveVariantAttribute: () => ({ ...save, mutate: vi.fn(), reset: vi.fn(), isPending: false }),

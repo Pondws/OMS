@@ -28,6 +28,7 @@ import { PRODUCT_CATEGORY, productCategoryApi } from "@/features/product-categor
 import { PRODUCT_TAG, productTagApi } from "@/features/product-tag"
 import { VARIANT_ATTRIBUTE, variantAttributeApi } from "@/features/variant-attribute"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import { useListPath } from "@/hooks/use-list-path"
 import { useCan } from "@/hooks/use-me"
 import { useSendOnce } from "@/hooks/use-send-once"
 import { handleError, isReloadableConflict } from "@/lib/handle-error"
@@ -98,7 +99,8 @@ export function ProductForm({ id }: { id?: string }) {
     error: saveError,
     reset: clearSaveError,
   } = useSaveProduct(id)
-  const guard = useLeaveGuard(isDirty && !isSuccess, PRODUCT.path.list)
+  const listPath = useListPath(PRODUCT.path.list)
+  const guard = useLeaveGuard(isDirty && !isSuccess, listPath)
 
   const send = useSendOnce(mutate)
 
@@ -176,7 +178,7 @@ export function ProductForm({ id }: { id?: string }) {
     send(toPayload(values), {
       onSuccess: () => {
         toast.success("บันทึกข้อมูลสำเร็จ")
-        guard.leaveSaved(PRODUCT.path.list)
+        guard.leaveSaved(listPath)
       },
       onError: (error) => {
         if (!isEdit || !isReloadableConflict(error)) toast.error(handleError(error))
@@ -215,7 +217,7 @@ export function ProductForm({ id }: { id?: string }) {
       title={PRODUCT.text(isEdit ? "update" : "create")}
       actions={
         <>
-          <BackButton onClick={() => guard.requestLeave(PRODUCT.path.list)} />
+          <BackButton onClick={() => guard.requestLeave(listPath)} />
           <Button
             type="submit"
             form={formId}
