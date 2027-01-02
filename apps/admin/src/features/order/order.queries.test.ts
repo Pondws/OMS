@@ -57,7 +57,7 @@ it("เพิ่มบันทึกไม่ได้ก็โหลดออ�
   client.setQueryData(queryKey, order)
 
   const add = new MutationObserver(client, addOrderNoteMutation(client, "a"))
-  await expect(add.mutate({ note: "ก", customerId: null })).rejects.toThrow()
+  await expect(add.mutate({ requestId: "r", note: "ก", customerId: null })).rejects.toThrow()
 
   expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true)
 })

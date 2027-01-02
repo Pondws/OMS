@@ -141,7 +141,7 @@
 | | `allergy_note`, `instructions`, `created_by_id`, `updated_at` | – |
 | `order_item` | `order_id`, `type` (`SKU`, `CUSTOM`), `sku_id`, `name`, `variant_label`, `sku_code`, `details`, `cake_message`, `unit_price`, `quantity`, `sort_order` | `SKU` ต้องมี `sku_id`, `CUSTOM` ต้องไม่มี จำนวนมากกว่า 0 |
 | `order_item_image` | `item_id`, `path`, `sort_order` | `path` ไม่ซ้ำ |
-| `order_activity` | `order_id`, `type`, `from_status`, `to_status`, `note`, `payment_id` ว่างได้, `created_by_id` | – |
+| `order_activity` | `order_id`, `request_id` ว่างได้, `type`, `from_status`, `to_status`, `note`, `payment_id` ว่างได้, `created_by_id` | `request_id` ไม่ซ้ำ มีเฉพาะบันทึกภายใน |
 | `payment` | `order_id`, `request_id`, `kind` (`RECEIPT`, `REFUND`), `method` (`CASH`, `TRANSFER`), `status` (`PENDING`, `CONFIRMED`, `REJECTED`, `VOIDED`), `amount`, `slip_path`, `reason`, `created_by_id`, `checked_by_id`, `checked_at` | `amount` มากกว่า 0, `request_id` ไม่ซ้ำ |
 | `stock_movement` | เพิ่ม `order_id` ว่างได้ | – |
 
@@ -212,6 +212,7 @@
 - [x] สถานะงานเป็นป้าย สถานะเงินเป็นวงกลมพร้อมข้อความ ตาม D-O03
 - [x] `/orders/:id`: ขั้นตอน, แถบแพ้อาหารที่ปิดไม่ได้, รายการ, ข้อความบนเค้กตัวใหญ่, รูปตัวอย่าง, ยอดเงิน, วันและที่อยู่, ประวัติ
 - [x] เพิ่มบันทึกภายในด้วย `POST /orders/:id/notes` ลบข้อมูลลูกค้าแล้วเพิ่มบันทึกในออเดอร์ของคนนั้นไม่ได้ (409) เพราะไม่มีทางล้างข้อความนั้นได้อีก
+  - ตกลง 2027-01-02: หน้าเว็บส่ง `requestId` ซึ่งเก็บใน `order_activity.request_id` ที่ไม่ซ้ำ ส่งซ้ำหลังหมดเวลารอได้บันทึกเดิม ไม่เพิ่มรายการ
 - [x] ประวัติออเดอร์ในหน้าลูกค้า
 
 เสร็จเมื่อ: ดูออเดอร์ที่สร้างผ่าน API ได้ครบที่ 1280 และ 1440px

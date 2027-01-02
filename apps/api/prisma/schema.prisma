@@ -612,9 +612,10 @@ model OrderItemImage {
 }
 
 model OrderActivity {
-  id      String @id @default(uuid()) @db.Uuid
-  orderId String @map("order_id") @db.Uuid
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id        String  @id @default(uuid()) @db.Uuid
+  requestId String? @unique @map("request_id") @db.Uuid // หน้าเว็บสร้าง ส่งซ้ำจึงไม่ได้บันทึกใหม่ null = ไม่ใช่บันทึกภายใน หรือเก่ากว่าช่องนี้
+  orderId   String  @map("order_id") @db.Uuid
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   type       OrderActivityType
   fromStatus OrderStatus?      @map("from_status")

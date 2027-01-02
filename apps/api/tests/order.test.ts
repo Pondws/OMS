@@ -948,7 +948,9 @@ describe("GET /orders/:id", () => {
 
 describe("POST /orders/:id/notes", () => {
   const addNote = (id: string, body: Body = {}) =>
-    staff.agent.post(`${PATH}/${id}/notes`).send({ note: "ลูกค้าโทรมา", customerId: null, ...body })
+    staff.agent
+      .post(`${PATH}/${id}/notes`)
+      .send({ requestId: randomUUID(), note: "ลูกค้าโทรมา", customerId: null, ...body })
   const notesOf = async (id: string) =>
     (await detail(id)).activities.map(({ note }: { note: string | null }) => note)
 
@@ -976,6 +978,8 @@ describe("POST /orders/:id/notes", () => {
   })
 
   it.each([
+    { requestId: undefined },
+    { requestId: "ไม่ใช่ uuid" },
     { note: undefined },
     { note: " \n " },
     { note: "ก".repeat(1001) },
@@ -1057,6 +1061,103 @@ describe("POST /orders/:id/notes", () => {
     expect([201, 409]).toContain(note.status)
     expect(erase.status).toBe(204)
     expect(await prisma.orderActivity.count({ where: { note: { not: null } } })).toBe(0)
+  })
+})
+
+describe("ส่งบันทึกภายในซ้ำ", () => {
+  const noteBody = (body: Body = {}) => ({
+    requestId: randomUUID(),
+    note: "ลูกค้าโทรมา",
+    customerId: null,
+    ...body,
+  })
+  const send = (id: string, body: Body, session = staff) =>
+    session.agent.post(`${PATH}/${id}/notes`).send(body)
+  const countNotes = () => prisma.orderActivity.count({ where: { type: "NOTE" } })
+
+  /** ให้ทุกคำขอผ่านการหา requestId เดิมไปแล้ว ก่อนปล่อยให้บันทึก */
+  const sendTogether = async (ids: string[], body: Body) => {
+    let sent: Promise<Awaited<ReturnType<typeof send>>>[] = []
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "order" FOR UPDATE`
+      sent = ids.map((id) => Promise.resolve(send(id, body)))
+      await waitUntilBlocked(ids.length)
+    })
+    return Promise.all(sent)
+  }
+
+  it("requestId เดิมได้บันทึกเดิมด้วย 200 ไม่เพิ่มรายการ", async () => {
+    const { id } = await seedOrder()
+    const body = noteBody()
+    const first = await send(id, body).expect(201)
+
+    const again = await send(id.toUpperCase(), { ...body, note: " ลูกค้าโทรมา " })
+    expect(again.status).toBe(200)
+    expect(again.body).toEqual(first.body)
+    expect(await countNotes()).toBe(1)
+  })
+
+  it("ส่งพร้อมกันได้รายการเดียว", async () => {
+    const { id } = await seedOrder()
+    const results = await sendTogether([id, id], noteBody())
+
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 201])
+    expect(results[0].body).toEqual(results[1].body)
+    expect(await countNotes()).toBe(1)
+  })
+
+  it("ข้อความเดียวกันที่ตั้งใจส่งสองครั้งได้สองรายการ", async () => {
+    const { id } = await seedOrder()
+    await send(id, noteBody()).expect(201)
+    await send(id, noteBody()).expect(201)
+    expect(await countNotes()).toBe(2)
+  })
+
+  it.each(["ข้อความ", "ออเดอร์", "ผู้ใช้"])(
+    "requestId เดิมแต่%sไม่ตรง ตอบ 409 และไม่คืนบันทึกเดิม",
+    async (changed) => {
+      const { id } = await seedOrder()
+      const { id: otherId } = await seedOrder()
+      const body = noteBody()
+      await send(id, body).expect(201)
+
+      const res = await send(
+        changed === "ออเดอร์" ? otherId : id,
+        changed === "ข้อความ" ? { ...body, note: "ข้อความใหม่" } : body,
+        changed === "ผู้ใช้" ? await login("MANAGER") : staff,
+      )
+      expect(res.status).toBe(409)
+      expect(res.body.message).toBe("รหัสคำขอนี้ถูกใช้กับรายการอื่นแล้ว กรุณาโหลดหน้าใหม่")
+      expect(res.body).not.toHaveProperty("data")
+      expect(await countNotes()).toBe(1)
+    },
+  )
+
+  it("requestId เดียวกันของสองออเดอร์ที่มาพร้อมกัน บันทึกได้ออเดอร์เดียว", async () => {
+    const orders = [await seedOrder(), await seedOrder()]
+    const results = await sendTogether(
+      orders.map(({ id }) => id),
+      noteBody(),
+    )
+
+    expect(results.map(({ status }) => status).sort()).toEqual([201, 409])
+    expect(await countNotes()).toBe(1)
+  })
+
+  it("ข้อมูลลูกค้าถูกลบหลังบันทึกแล้ว ส่งซ้ำยังได้รายการเดิมที่ข้อความถูกล้าง", async () => {
+    const customer = await createCustomer()
+    const { id } = await seedOrder({ customerId: customer.id, status: "COMPLETED" })
+    const manager = await login("MANAGER")
+    const body = noteBody({ customerId: customer.id })
+    const first = await send(id, body).expect(201)
+    await manager.agent
+      .delete(`/api/v1/customers/${customer.id}`)
+      .send({ shownOrderIds: [id] })
+      .expect(204)
+
+    const again = await send(id, body).expect(200)
+    expect(again.body.data).toEqual({ ...first.body.data, note: null })
+    expect(await countNotes()).toBe(1)
   })
 })
 

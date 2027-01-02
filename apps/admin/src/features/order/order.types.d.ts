@@ -54,7 +54,7 @@ export namespace OrderType {
   }
 
   /** `customerId` คือลูกค้าที่หน้าเว็บแสดงอยู่ (null = ลูกค้าหน้าร้าน) ถ้าไม่ตรงกับปัจจุบัน API ตอบ 409 */
-  export type NoteBody = OrderNoteValues & { customerId: string | null }
+  export type NoteBody = OrderNoteValues & { requestId: string; customerId: string | null }
 
   export type EraseBody = {
     /** คนล้างเห็นแล้วว่าออเดอร์นี้ยังมีเงินค้าง */
