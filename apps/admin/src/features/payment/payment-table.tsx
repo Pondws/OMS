@@ -8,6 +8,7 @@ import { Header } from "@/components/layout/header"
 import { DataTable } from "@/components/shared/data-table"
 import { OldDataNotice } from "@/components/shared/old-data-notice"
 import { ViewTabs } from "@/components/shared/view-tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useListQuery } from "@/hooks/use-list-query"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
 import { getOrderPath } from "@/lib/order-ref"
@@ -56,10 +57,12 @@ export function PaymentTable() {
   }
 
   return (
-    <div
+    <Tabs
+      value={values.view}
+      onValueChange={changeView}
       ref={containerRef}
       tabIndex={-1}
-      className="flex h-full flex-col overflow-hidden p-4 outline-none"
+      className="h-full gap-0 overflow-hidden p-4 outline-none"
     >
       <Header
         title={PAYMENT.name}
@@ -70,8 +73,6 @@ export function PaymentTable() {
                 { value: "all", label: VIEW_TEXT.all },
                 { value: "pending", label: VIEW_TEXT.pending, count: counts.data?.pending },
               ]}
-              value={values.view}
-              onChange={changeView}
             />
             <PaymentFilters
               values={values}
@@ -105,20 +106,22 @@ export function PaymentTable() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        {...tableProps}
-        // เตือนไว้เหนือยอดรวมแล้ว เพราะยอดรวมก็อาจเก่าด้วย
-        isOldData={false}
-        isFiltered={isFiltered}
-        onClearFilters={clearFilters}
-        getRowId={(row) => row.id}
-        onRowClick={({ order }) => router.push(getOrderPath(order.id))}
-        emptyTitle={isPendingView ? "ไม่มีสลิปรอตรวจ" : `ยังไม่มี${PAYMENT.name}`}
-        emptyDescription={isPendingView ? undefined : "เมื่อบันทึกรับหรือคืนเงินในออเดอร์ รายการจะแสดงที่นี่"}
-      />
+      <TabsContent value={values.view} className="min-h-0">
+        <DataTable
+          columns={columns}
+          {...tableProps}
+          // เตือนไว้เหนือยอดรวมแล้ว เพราะยอดรวมก็อาจเก่าด้วย
+          isOldData={false}
+          isFiltered={isFiltered}
+          onClearFilters={clearFilters}
+          getRowId={(row) => row.id}
+          onRowClick={({ order }) => router.push(getOrderPath(order.id))}
+          emptyTitle={isPendingView ? "ไม่มีสลิปรอตรวจ" : `ยังไม่มี${PAYMENT.name}`}
+          emptyDescription={isPendingView ? undefined : "เมื่อบันทึกรับหรือคืนเงินในออเดอร์ รายการจะแสดงที่นี่"}
+        />
+      </TabsContent>
 
       {sheet && <CheckSlipSheet key={sheet.key} payment={sheet.payment} {...sheet.props} />}
-    </div>
+    </Tabs>
   )
 }

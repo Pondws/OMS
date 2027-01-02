@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useCan } from "@/hooks/use-me"
 import { useTableQuery } from "@/hooks/use-table-query"
 import { formatThaiDay } from "@/lib/day"
@@ -90,7 +91,33 @@ function CustomerContent({
   const reasonId = useId()
   const [isEditing, setIsEditing] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const isOrdersTab = canViewOrders && queryValues.tab === "orders"
+  const tab = queryValues.tab === "orders" ? "orders" : "info"
+
+  const info = (
+    <div className="@container">
+      {/* เช็กพื้นที่จริงด้วย เพราะ lg: ไม่เปลี่ยนตามขนาดตัวอักษรของหน้า */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:@2xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <CardBody title="ข้อมูลติดต่อ">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">เบอร์โทร</dt>
+              <dd className="tabular-nums">{formatPhone(customer.phone)}</dd>
+              <dt className="text-muted-foreground">อีเมล</dt>
+              <dd className="min-w-0 wrap-anywhere">{customer.email ?? "–"}</dd>
+              <dt className="text-muted-foreground">เป็นลูกค้าตั้งแต่</dt>
+              <dd>{formatThaiDay(customer.createdAt)}</dd>
+            </dl>
+          </CardBody>
+          <CardBody title="โน้ตภายใน" description="เห็นเฉพาะพนักงาน ลูกค้าไม่เห็น">
+            <p className="text-sm wrap-anywhere whitespace-pre-line">
+              {customer.note ?? "ยังไม่มีโน้ต"}
+            </p>
+          </CardBody>
+        </div>
+        <CustomerAddresses customer={customer} canEdit={canEdit} />
+      </div>
+    </div>
+  )
 
   return (
     <div className="p-4">
@@ -149,40 +176,18 @@ function CustomerContent({
           </AllergyAlert>
         )}
 
-        {canViewOrders && (
-          <ViewTabs
-            views={[...TABS]}
-            value={isOrdersTab ? "orders" : "info"}
-            onChange={(tab) => updateQuery({ tab: tab === "orders" ? tab : undefined })}
-          />
-        )}
-
-        {isOrdersTab ? (
-          orders
+        {canViewOrders ? (
+          <Tabs
+            value={tab}
+            onValueChange={(next) => updateQuery({ tab: next === "orders" ? next : undefined })}
+            className="gap-4"
+          >
+            <ViewTabs views={TABS} />
+            <TabsContent value="info">{info}</TabsContent>
+            <TabsContent value="orders">{orders}</TabsContent>
+          </Tabs>
         ) : (
-          <div className="@container">
-            {/* เช็กพื้นที่จริงด้วย เพราะ lg: ไม่เปลี่ยนตามขนาดตัวอักษรของหน้า */}
-            <div className="grid grid-cols-1 items-start gap-4 lg:@2xl:grid-cols-2">
-              <div className="min-w-0 space-y-4">
-                <CardBody title="ข้อมูลติดต่อ">
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                    <dt className="text-muted-foreground">เบอร์โทร</dt>
-                    <dd className="tabular-nums">{formatPhone(customer.phone)}</dd>
-                    <dt className="text-muted-foreground">อีเมล</dt>
-                    <dd className="min-w-0 wrap-anywhere">{customer.email ?? "–"}</dd>
-                    <dt className="text-muted-foreground">เป็นลูกค้าตั้งแต่</dt>
-                    <dd>{formatThaiDay(customer.createdAt)}</dd>
-                  </dl>
-                </CardBody>
-                <CardBody title="โน้ตภายใน" description="เห็นเฉพาะพนักงาน ลูกค้าไม่เห็น">
-                  <p className="text-sm wrap-anywhere whitespace-pre-line">
-                    {customer.note ?? "ยังไม่มีโน้ต"}
-                  </p>
-                </CardBody>
-              </div>
-              <CustomerAddresses customer={customer} canEdit={canEdit} />
-            </div>
-          </div>
+          info
         )}
       </div>
 

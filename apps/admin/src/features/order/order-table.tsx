@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Header } from "@/components/layout/header"
 import { CreateButton } from "@/components/shared/create-button"
 import { DataTable } from "@/components/shared/data-table"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useListQuery } from "@/hooks/use-list-query"
 import { clearedFilters, hasActiveFilters } from "@/lib/list-filters"
 import { getOrderPath } from "@/lib/order-ref"
@@ -50,17 +51,19 @@ export function OrderTable() {
   }
 
   return (
-    <div
+    <Tabs
+      value={values.view}
+      onValueChange={changeView}
       ref={containerRef}
       tabIndex={-1}
-      className="flex h-full flex-col overflow-hidden p-4 outline-none"
+      className="h-full gap-0 overflow-hidden p-4 outline-none"
     >
       <Header
         title={ORDER.name}
         actionButton={<CreateButton config={ORDER} />}
         filterBox={
           <div className="space-y-3">
-            <OrderViews value={values.view} counts={counts.data} onChange={changeView} />
+            <OrderViews counts={counts.data} />
             <OrderFilters
               values={values}
               onChange={setFilters}
@@ -71,21 +74,23 @@ export function OrderTable() {
         }
       />
 
-      <DataTable
-        columns={orderColumns}
-        {...tableProps}
-        onRetry={reload}
-        isFiltered={isFiltered}
-        onClearFilters={clearFilters}
-        getRowId={(row) => row.id}
-        onRowClick={({ id }) => router.push(getOrderPath(id))}
-        emptyTitle={
-          values.view === "all"
-            ? `ยังไม่มี${ORDER.name}`
-            : `ไม่มี${ORDER.name}ในมุมมอง "${VIEW_TEXT[values.view]}"`
-        }
-        emptyAction={values.view === "all" && <CreateButton config={ORDER} inEmptyState />}
-      />
-    </div>
+      <TabsContent value={values.view} className="min-h-0">
+        <DataTable
+          columns={orderColumns}
+          {...tableProps}
+          onRetry={reload}
+          isFiltered={isFiltered}
+          onClearFilters={clearFilters}
+          getRowId={(row) => row.id}
+          onRowClick={({ id }) => router.push(getOrderPath(id))}
+          emptyTitle={
+            values.view === "all"
+              ? `ยังไม่มี${ORDER.name}`
+              : `ไม่มี${ORDER.name}ในมุมมอง "${VIEW_TEXT[values.view]}"`
+          }
+          emptyAction={values.view === "all" && <CreateButton config={ORDER} inEmptyState />}
+        />
+      </TabsContent>
+    </Tabs>
   )
 }
