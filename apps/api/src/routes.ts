@@ -9,6 +9,7 @@ import { orderFilesRouter } from "./modules/order-files/order-files.route"
 import { orderRouter } from "./modules/order/order.route"
 import { paymentRouter } from "./modules/payment/payment.route"
 import { productCategoryRouter } from "./modules/product-category/product-category.route"
+import { productSetRouter } from "./modules/product-set/product-set.route"
 import { productTagRouter } from "./modules/product-tag/product-tag.route"
 import { productRouter } from "./modules/product/product.route"
 import { productionRouter } from "./modules/production/production.route"
@@ -38,6 +39,7 @@ export const featureRouters: {
   { path: "/product-tags", feature: "product", router: productTagRouter },
   { path: "/variant-attributes", feature: "product", router: variantAttributeRouter },
   { path: "/products", feature: "product", router: productRouter },
+  { path: "/product-sets", feature: "product", router: productSetRouter },
   { path: "/inventory", feature: "inventory", router: inventoryRouter },
   { path: "/order-files", feature: "order", router: orderFilesRouter },
   { path: "/orders", feature: "order", router: orderRouter },

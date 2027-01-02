@@ -1,13 +1,14 @@
 import { Prisma } from "../../generated/prisma/client"
 import { AppError } from "./app-error"
 
-// ท้ายชื่อ unique index → ข้อความ ใช้คำแรกที่ตรง _item_image_path_key จึงต้องมาก่อน _path_key
+// ท้ายชื่อ unique index → ข้อความ ใช้คำแรกที่ตรง _item_image_path_key และ _set_image_path_key จึงต้องมาก่อน _path_key
 const DUPLICATE_MESSAGES = {
   _name_key: "ชื่อนี้ถูกใช้แล้ว",
   _slug_key: "slug นี้ถูกใช้แล้ว",
   _sku_key: "รหัส SKU นี้ถูกใช้แล้ว",
   _code_key: "รหัสนี้ถูกใช้แล้ว",
   _item_image_path_key: "มีรูปที่ถูกใช้ในออเดอร์อื่นแล้ว กรุณาอัปโหลดใหม่",
+  _set_image_path_key: "รูปนี้ถูกใช้กับเซ็ตอื่นแล้ว กรุณาอัปโหลดใหม่",
   _path_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _url_key: "มีรูปที่ถูกใช้กับสินค้าอื่นแล้ว กรุณาอัปโหลดใหม่",
   _sort_order_key: "ลำดับรูปซ้ำกัน",
@@ -16,7 +17,7 @@ const DUPLICATE_MESSAGES = {
   _request_id_key: "รายการนี้ถูกบันทึกไปแล้ว",
 }
 
-// ท้ายชื่อ CHECK → ข้อความ ใช้คำแรกที่ตรง _compare_at_price_check และ _unit_price_check จึงต้องมาก่อน _price_check
+// ท้ายชื่อ CHECK → ข้อความ ใช้คำแรกที่ตรง ชื่อที่ยาวกว่าจึงต้องมาก่อน _price_check และ _quantity_check
 const CHECK_MESSAGES = {
   _name_check: "ชื่อต้องไม่ว่าง",
   _sku_check: "รหัส SKU ต้องไม่ว่าง",
@@ -24,6 +25,8 @@ const CHECK_MESSAGES = {
   _stock_check: "สต็อกต้องไม่ติดลบ",
   _compare_at_price_check: "ราคาก่อนลดต้องมากกว่าราคาขาย",
   _unit_price_check: "ราคาต้องไม่ติดลบ",
+  _extra_price_check: "ราคาที่บวกต้องไม่ติดลบ",
+  _list_price_check: "ราคาแยกชิ้นต้องไม่ติดลบ",
   _price_check: "ราคาต้องมากกว่า 0",
   _color_hex_check: "รหัสสีไม่ถูกต้อง",
   _slug_check: "slug ไม่ถูกต้อง",
@@ -39,7 +42,10 @@ const CHECK_MESSAGES = {
   _discount_check: "ส่วนลดต้องไม่ติดลบ และไม่เกินราคารวมของรายการ",
   _delivery_fee_check: "ค่าส่งต้องไม่ติดลบ",
   _refunded_amount_check: "ยอดคืนต้องไม่ติดลบ และไม่เกินยอดที่รับแล้ว",
+  _default_quantity_check: "จำนวนเริ่มต้นต้องไม่ติดลบ",
   _quantity_check: "จำนวนต้องมากกว่า 0",
+  _pick_count_check: "จำนวนที่ต้องเลือกต้องอยู่ระหว่าง 1–99 ชิ้น",
+  _max_per_option_check: "จำนวนที่เลือกซ้ำได้ต้องอยู่ระหว่าง 1 ถึงจำนวนที่ต้องเลือก",
   payment_amount_check: "จำนวนเงินต้องมากกว่า 0",
 }
 

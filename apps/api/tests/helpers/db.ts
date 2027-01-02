@@ -21,7 +21,7 @@ export const DEADLOCK_MESSAGE = "มีคนบันทึกข้อมู�
 
 export const resetShop = () =>
   prisma.$executeRaw`
-    TRUNCATE product, product_category, product_tag, variant_attribute, customer, "order"
+    TRUNCATE product, product_category, product_tag, product_set, variant_attribute, customer, "order"
     RESTART IDENTITY CASCADE
   `
 
@@ -68,6 +68,8 @@ export const createCategory = (name = "เค้ก") => prisma.productCategory.
 export const imagePath = () => `products/${randomUUID()}.webp`
 
 export const categoryImagePath = () => `product-categories/${randomUUID()}.webp`
+
+export const setImagePath = () => `product-sets/${randomUUID()}.webp`
 
 const CHOCOLATE_IMAGE = imagePath()
 

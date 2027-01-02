@@ -130,7 +130,7 @@ export function StopCard({ stop, isStandalone = false }: Props) {
 
 function MoneyDue({ stop }: { stop: ScheduleType.Stop }) {
   if (toSatang(stop.outstanding) === BigInt(0)) {
-    return <p className="text-sm font-medium text-success">ชำระครบแล้ว</p>
+    return <p className="text-sm font-medium text-success">ไม่มียอดต้องเก็บ</p>
   }
   return (
     <div className="text-sm">

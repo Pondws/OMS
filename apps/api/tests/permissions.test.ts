@@ -58,6 +58,7 @@ const FEATURE_OF_PATH = {
   "/upload-image": "product",
   "/product-categories": "product",
   "/product-tags": "product",
+  "/product-sets": "product",
   "/variant-attributes": "product",
   "/products": "product",
   "/inventory": "inventory",
