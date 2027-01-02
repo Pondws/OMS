@@ -13,7 +13,7 @@ import { handleError } from "@/lib/handle-error"
 import { multilineTextSchema } from "@/lib/text-schema"
 import { cn } from "@/lib/utils"
 
-import { checkQuantity, signed } from "./check-quantity"
+import { adjustedMessage, checkQuantity, signed } from "./check-quantity"
 import { MAX_STOCK_QUANTITY } from "./inventory.const"
 import { useAdjustInventory } from "./inventory.queries"
 import { InventoryType } from "./inventory.types"
@@ -100,7 +100,7 @@ export function InventoryAdjustForm({ skuId, stock: latestStock, canAdjust }: Pr
       },
       {
         onSuccess: (result) => {
-          toast.success(`บันทึกแล้ว: สต็อก ${stock} → ${result.stock}`)
+          toast.success(adjustedMessage(result))
           reset({ ...defaultValues, type: values.type })
         },
         onError: (error) => toast.error(handleError(error)),
