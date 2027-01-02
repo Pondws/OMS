@@ -28,6 +28,8 @@ export const productCategorySchema = {
     parentId: parentIdSchema,
     imagePath: categoryImagePathSchema,
     status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+    /** ค่าที่ได้ตอนโหลด ใช้ตรวจว่ามีคนแก้ไปก่อนหรือไม่ */
+    updatedAt: z.iso.datetime().transform((value) => new Date(value)),
   }),
   /** moveTo = ย้ายสินค้าทั้งหมดไปหมวดนี้ก่อนลบ */
   delete: z.strictObject({ moveTo: z.uuid("หมวดปลายทางไม่ถูกต้อง").toLowerCase().optional() }),

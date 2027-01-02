@@ -50,8 +50,8 @@ describe("สีแท็ก", () => {
   it.each(["#000000", "#f9dde4", "F9DDE4", "", null])("สี %j ตอบ 400", async (color) => {
     await agent.post(PATH).send({ name: "ก", color }).expect(400)
 
-    const { id } = await create()
-    await agent.put(`${PATH}/${id}`).send({ name: "ก", color }).expect(400)
+    const { id, updatedAt } = await create()
+    await agent.put(`${PATH}/${id}`).send({ name: "ก", color, updatedAt }).expect(400)
     expect((await stored()).color).toBe(DEFAULT_COLOR)
   })
 })
@@ -73,9 +73,12 @@ describe("คำอธิบายแท็ก", () => {
   })
 
   it.each(["", "   ", null])("ล้างด้วย %j เก็บเป็น null", async (description) => {
-    const { id } = await create({ description: "ของเดิม" })
+    const { id, updatedAt } = await create({ description: "ของเดิม" })
 
-    const res = await agent.put(`${PATH}/${id}`).send({ name: "ก", description }).expect(200)
+    const res = await agent
+      .put(`${PATH}/${id}`)
+      .send({ name: "ก", description, updatedAt })
+      .expect(200)
 
     expect(res.body.data.description).toBeNull()
     expect((await stored()).description).toBeNull()
@@ -86,9 +89,9 @@ describe("ค่าที่ไม่ได้ส่ง", () => {
   const kept = { color: "#D5EEE7", description: "ขายช่วงปลายปี" }
 
   it("แก้ชื่อแล้วสีและคำอธิบายไม่หาย", async () => {
-    const { id } = await create(kept)
+    const { id, updatedAt } = await create(kept)
 
-    const res = await agent.put(`${PATH}/${id}`).send({ name: "ข" }).expect(200)
+    const res = await agent.put(`${PATH}/${id}`).send({ name: "ข", updatedAt }).expect(200)
 
     expect(res.body.data).toMatchObject({ name: "ข", ...kept })
   })

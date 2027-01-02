@@ -12,8 +12,10 @@ export namespace ProductTagType {
     status: Status
     color: TagColor
     description: string
+    /** ค่าที่ได้ตอนโหลด ส่งเฉพาะตอนแก้ไข */
+    updatedAt?: string
   }
-  export interface ProductTag extends Omit<ProductTagForm, "description"> {
+  export interface ProductTag extends Omit<ProductTagForm, "description" | "updatedAt"> {
     id: string
     description: string | null
     createdAt: string

@@ -17,6 +17,8 @@ export const productCategoryFormSchema = z.object({
   status: z.enum(["ACTIVE", "INACTIVE"]),
   image: z.object({ path: z.string(), url: z.string() }).nullable(),
   parent: z.object({ value: z.string(), label: z.string() }).nullable(),
+  /** เวอร์ชันที่กำลังแก้ ไม่มีตอนสร้าง */
+  updatedAt: z.string().optional(),
 })
 
 export type ProductCategoryFormValues = z.infer<typeof productCategoryFormSchema>

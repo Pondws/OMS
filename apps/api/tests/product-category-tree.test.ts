@@ -23,8 +23,16 @@ const post = (name: string, parentId?: string | null) =>
   agent.post(PATH).send({ name, slug: slug(), parentId })
 const add = async (name: string, parentId?: string | null): Promise<string> =>
   (await post(name, parentId).expect(201)).body.data.id
-const put = (id: string, body: Record<string, unknown>) =>
-  agent.put(`${PATH}/${id}`).send({ name: id, slug: slug(), ...body })
+const sendPut = async (id: string, body: Record<string, unknown>) => {
+  const current = await prisma.productCategory.findUnique({ where: { id } })
+  const updatedAt = current?.updatedAt ?? new Date()
+  return agent.put(`${PATH}/${id}`).send({ name: id, slug: slug(), updatedAt, ...body })
+}
+const put = async (id: string, body: Record<string, unknown>, status = 200) => {
+  const res = await sendPut(id, body)
+  expect(res.status).toBe(status)
+  return res
+}
 const move = (id: string, direction: string) =>
   agent.patch(`${PATH}/${id}/move`).send({ direction })
 const setStatus = (id: string, status: string) =>
@@ -79,14 +87,14 @@ describe("มีหมวดได้ 2 ชั้น", () => {
     const message = "หมวดที่เลือกเป็นหมวดย่อยอยู่แล้ว จึงเป็นหมวดหลักไม่ได้"
 
     expect((await post("ชั้น 3", fruit).expect(409)).body.message).toBe(message)
-    const updated = await put(gift, { parentId: fruit }).expect(409)
+    const updated = await put(gift, { parentId: fruit }, 409)
     expect(updated.body).toEqual({ message, errors: [{ field: "parentId", message }] })
     expect((await stored(gift)).parentId).toBeNull()
   })
 
   it("หมวดที่มีหมวดย่อยเป็นหมวดย่อยไม่ได้", async () => {
     const { cake, gift } = await seed()
-    const res = await put(cake, { parentId: gift }).expect(409)
+    const res = await put(cake, { parentId: gift }, 409)
     expect(res.body.message).toBe("หมวดนี้มีหมวดย่อยอยู่ จึงเป็นหมวดย่อยไม่ได้")
   })
 
@@ -98,7 +106,7 @@ describe("มีหมวดได้ 2 ชั้น", () => {
       [id, id.toUpperCase()],
       [id.toUpperCase(), id],
     ]) {
-      const res = await put(pathId, { parentId }).expect(400)
+      const res = await put(pathId, { parentId }, 400)
       expect(res.body).toEqual({ message, errors: [{ field: "parentId", message }] })
     }
   })
@@ -107,9 +115,9 @@ describe("มีหมวดได้ 2 ชั้น", () => {
     const id = await add("เค้ก")
     for (const parentId of [randomUUID(), "abc", ""]) {
       await post("ใหม่", parentId).expect(400)
-      await put(id, { parentId }).expect(400)
+      await put(id, { parentId }, 400)
     }
-    await put(randomUUID(), { parentId: id }).expect(404)
+    await put(randomUUID(), { parentId: id }, 404)
   })
 })
 
@@ -117,20 +125,20 @@ describe("เปลี่ยนหมวดหลัก", () => {
   it("ไปต่อท้ายกลุ่มใหม่ ส่ง null กลับเป็นหมวดหลักตัวสุดท้าย", async () => {
     const { cake, gift, fruit } = await seed()
 
-    await put(gift, { name: "ของขวัญ", parentId: cake }).expect(200)
+    await put(gift, { name: "ของขวัญ", parentId: cake })
     expect(await names()).toEqual(["เค้ก", "ผลไม้", "ช็อกโกแลต", "ของขวัญ", "เบเกอรี", "คุกกี้"])
 
-    await put(fruit, { name: "ผลไม้", parentId: null }).expect(200)
+    await put(fruit, { name: "ผลไม้", parentId: null })
     expect(await names()).toEqual(["เค้ก", "ช็อกโกแลต", "ของขวัญ", "เบเกอรี", "คุกกี้", "ผลไม้"])
   })
 
   it("ไม่ส่ง parentId ส่งหมวดหลักเดิม หรือเปลี่ยนสถานะ อยู่ที่เดิมและลำดับเดิม", async () => {
     const { cake, fruit } = await seed()
 
-    await put(fruit, { name: "ผลไม้" }).expect(200)
-    await put(fruit, { name: "ผลไม้", parentId: cake }).expect(200)
-    await put(fruit, { name: "ผลไม้", parentId: cake.toUpperCase() }).expect(200)
-    await put(cake, { name: "เค้ก", parentId: null }).expect(200)
+    await put(fruit, { name: "ผลไม้" })
+    await put(fruit, { name: "ผลไม้", parentId: cake })
+    await put(fruit, { name: "ผลไม้", parentId: cake.toUpperCase() })
+    await put(cake, { name: "เค้ก", parentId: null })
     await setStatus(fruit, "INACTIVE")
     await setStatus(cake, "INACTIVE")
 
@@ -399,7 +407,9 @@ describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, ()
   it("สองหมวดย้ายไปอยู่ใต้กัน สำเร็จแค่คำขอเดียว", async () => {
     await repeat(async (round) => {
       const [a, b] = [await add(`a${round}`), await add(`b${round}`)]
-      expect(await statuses([put(a, { parentId: b }), put(b, { parentId: a })])).toEqual([200, 409])
+      expect(await statuses([sendPut(a, { parentId: b }), sendPut(b, { parentId: a })])).toEqual([
+        200, 409,
+      ])
     })
     expect(await countThirdLevel()).toBe(0)
   })
@@ -408,7 +418,7 @@ describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, ()
     const main = await add("หลัก")
     await repeat(async (round) => {
       const id = await add(`a${round}`)
-      const result = await statuses([put(id, { parentId: main }), post(`ย่อย ${round}`, id)])
+      const result = await statuses([sendPut(id, { parentId: main }), post(`ย่อย ${round}`, id)])
       expect(result).toEqual([expect.toBeOneOf([200, 201]), 409])
     })
     expect(await countThirdLevel()).toBe(0)
@@ -448,7 +458,7 @@ describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, ()
       const isDeleting = round % 2 === 1
       const [products, categories, removed] = await Promise.all([
         statuses([createProduct(sub), createProduct(sub), createProduct(sub)]),
-        statuses([move(sub, "UP"), move(m1, "DOWN"), put(sub, { parentId: m2 })]),
+        statuses([move(sub, "UP"), move(m1, "DOWN"), sendPut(sub, { parentId: m2 })]),
         isDeleting ? statuses([agent.delete(`${PATH}/${sub}`)]) : [],
       ])
 
@@ -472,8 +482,8 @@ describe("คำขอพร้อมกัน", { timeout: ROUNDS_TIMEOUT }, ()
         move(m1, "DOWN"),
         move(m2, "UP"),
         move(m3, "UP"),
-        put(sub, { parentId: m2 }),
-        put(m4, { name: "m4", parentId: round % 2 ? null : m3 }),
+        sendPut(sub, { parentId: m2 }),
+        sendPut(m4, { name: "m4", parentId: round % 2 ? null : m3 }),
         post(`n${round}`),
         post(`o${round}`),
         agent.delete(`${PATH}/${sub}`),
