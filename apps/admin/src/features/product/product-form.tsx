@@ -446,6 +446,7 @@ export function ProductForm({ id }: { id?: string }) {
                               variant="ghost"
                               size="sm"
                               className="text-muted-foreground hover:text-destructive"
+                              aria-label={`เอาคุณลักษณะ${attribute.name}ออก`}
                               disabled={isLocked}
                               onClick={() => removeAttribute(index)}
                             >

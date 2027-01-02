@@ -63,7 +63,8 @@ export const toStatusBody = (
 
 export const getChangedText = (number: number, to: OrderType.Status, now: OrderType.Status) => {
   const name = formatOrderNumber(number)
-  const done =
-    to === "CANCELLED" ? `ยกเลิก ${name} แล้ว` : `เปลี่ยน ${name} เป็น${ORDER_STATUS_TEXT[to]}แล้ว`
+  const status = ORDER_STATUS_TEXT[to]
+  const changed = status.endsWith("แล้ว") ? status : `${status}แล้ว`
+  const done = to === "CANCELLED" ? `ยกเลิก ${name} แล้ว` : `เปลี่ยน ${name} เป็น${changed}`
   return now === to ? done : `${done} ตั้งแต่ครั้งก่อน แต่มีคนเปลี่ยนต่อ ตอนนี้เป็น${ORDER_STATUS_TEXT[now]}`
 }

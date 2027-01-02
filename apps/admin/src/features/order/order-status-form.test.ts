@@ -70,6 +70,7 @@ describe("ค่าที่กรอก", () => {
 
 it("ส่งซ้ำแล้วพบว่าครั้งก่อนสำเร็จแต่คนอื่นเปลี่ยนต่อไปแล้ว ต้องบอกสถานะตอนนี้", () => {
   expect(getChangedText(1042, "READY", "READY")).toBe("เปลี่ยน #1042 เป็นพร้อมส่งหรือรับแล้ว")
+  expect(getChangedText(1042, "CONFIRMED", "CONFIRMED")).toBe("เปลี่ยน #1042 เป็นยืนยันแล้ว")
   expect(getChangedText(1042, "CANCELLED", "CANCELLED")).toBe("ยกเลิก #1042 แล้ว")
   const text = getChangedText(1042, "READY", "IN_PRODUCTION")
   expect(text).toContain("พร้อมส่งหรือรับ")
