@@ -169,8 +169,12 @@ export const orderService = {
         hasCustomCake: items.some(({ type }) => type === "CUSTOM"),
         stockLines,
       }).map(toStatusStep),
-      items: items.map(({ images, ...item }) => ({
+      items: items.map(({ images, components, ...item }) => ({
         ...item,
+        components: components.map(({ skuId: _skuId, skuCode: _skuCode, ...component }) => ({
+          ...component,
+          extraPrice: component.extraPrice.toFixed(2),
+        })),
         unitPrice: item.unitPrice.toFixed(2),
         sale: sales?.get(item.id) ?? null,
         lineTotal: item.unitPrice.times(item.quantity).toFixed(2),

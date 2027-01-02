@@ -41,6 +41,13 @@ export const getOrderSteps = ({ status, items, activities }: StepSource): OrderS
   })
 }
 
+/** ของตายตัวทุกชิ้นอยู่ด้วยกันในกลุ่มที่ไม่มีชื่อ */
+export const getSetGroups = (components: OrderType.Item["components"]) =>
+  [...new Set(components.map(({ groupName }) => groupName))].map((name) => ({
+    name,
+    components: components.filter(({ groupName }) => groupName === name),
+  }))
+
 const getPaymentTitle = (
   type: OrderType.Activity["type"],
   { kind, method, amount }: PaymentType.Summary,

@@ -57,7 +57,7 @@ export const getSavedOrder = (order: OrderType.Detail): SavedOrder => ({
     phone: order.customerPhone,
   },
   address: getSavedAddress(order),
-  skuItems: order.items.map(toFormItem).filter((item) => item.type === "SKU"),
+  skuItems: order.items.flatMap(toFormItem).filter((item) => item.type === "SKU"),
 })
 
 /** ตรงกับ `updateOrder` ของ API ซึ่งล้างบันทึกภายในเมื่อออเดอร์ย้ายจากลูกค้าเดิม */
@@ -75,7 +75,9 @@ export const getSavedNameText = (
     ? `ชื่อตอนสั่ง: ${saved.customer.name}`
     : null
 
-const toFormItem = (item: OrderType.Item): OrderFormItem => {
+const toFormItem = (item: OrderType.Item): OrderFormItem | [] => {
+  // หน้าแก้ไขไม่เปิดฟอร์มให้ออเดอร์ที่มีเซ็ต
+  if (item.type === "SET") return []
   const common = {
     key: item.id,
     name: item.name,
@@ -119,7 +121,7 @@ export const getEditValues = (order: OrderType.Detail): OrderFormValues => {
     walkInPhone: isWalkIn ? (order.customerPhone ?? "") : "",
     channel: order.channel,
     allergyNote: order.allergyNote ?? "",
-    items: order.items.map(toFormItem),
+    items: order.items.flatMap(toFormItem),
     instructions: order.instructions ?? "",
     ...getSavedDue(order),
     fulfillment: order.fulfillment,

@@ -32,7 +32,7 @@ export function ProductReport() {
       today={today}
       onRangeChange={setRange}
       query={query}
-      note="นับออเดอร์ตามวันที่กดสำเร็จ และรวมทุกตัวเลือกของสินค้าเดียวกัน ยอดเป็นราคาก่อนหักส่วนลด เพราะส่วนลดเป็นของทั้งออเดอร์ ผลรวมจึงเท่ากับยอดสินค้าก่อนหักส่วนลดในรายงานยอดขาย"
+      note="นับออเดอร์ตามวันที่กดสำเร็จ และรวมทุกตัวเลือกของสินค้าเดียวกัน เซ็ตนับเป็นจำนวนเซ็ต ไม่แยกตามของที่เลือก ยอดเป็นราคาก่อนหักส่วนลด เพราะส่วนลดเป็นของทั้งออเดอร์ ผลรวมจึงเท่ากับยอดสินค้าก่อนหักส่วนลดในรายงานยอดขาย"
     >
       {(report) =>
         report.rows.length > 0 ? (
@@ -68,7 +68,7 @@ function Products({ report: { itemsTotal, rows } }: { report: ReportType.Product
         </TableHeader>
         <TableBody className="tabular-nums">
           {rows.map((row, index) => (
-            <TableRow key={row.productId ?? "custom"} className="relative">
+            <TableRow key={row.productId ?? row.setId ?? "custom"} className="relative">
               <TableCell className="text-right">{index + 1}</TableCell>
               <TableCell className="whitespace-normal wrap-anywhere">
                 <ProductName row={row} />
@@ -86,18 +86,25 @@ function Products({ report: { itemsTotal, rows } }: { report: ReportType.Product
   )
 }
 
-function ProductName({ row: { productId, name, isDeleted } }: { row: ReportType.ProductRow }) {
-  if (!productId) return "เค้กสั่งทำ"
-  if (isDeleted) {
-    return (
-      <>
-        {name} <span className="text-muted-foreground-strong">ลบแล้ว</span>
-      </>
-    )
-  }
+function ProductName({ row }: { row: ReportType.ProductRow }) {
+  if (row.type === "CUSTOM") return "เค้กสั่งทำ"
+  const note = [row.type === "SET" && "เซ็ต", row.isDeleted && "ลบแล้ว"].filter(Boolean).join(" · ")
+  return (
+    <>
+      {row.isDeleted ? row.name : <ProductLink row={row} />}
+      {note && <span className="text-muted-foreground-strong"> {note}</span>}
+    </>
+  )
+}
+
+function ProductLink({ row: { productId, setId, name } }: { row: ReportType.ProductRow }) {
   return (
     <Link
-      href={`${MODULE_PAGES.product.path}/${productId}`}
+      href={
+        setId
+          ? `${MODULE_PAGES.productSet.path}/${setId}`
+          : `${MODULE_PAGES.product.path}/${productId}`
+      }
       prefetch={false}
       // ลิงก์คลุมทั้งแถว จึงกดตรงไหนของแถวก็ได้
       className="text-link underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"

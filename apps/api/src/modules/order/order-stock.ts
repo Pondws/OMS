@@ -5,24 +5,42 @@ import { formatStockLines, type StockLine } from "./order.status"
 
 type Tx = Prisma.TransactionClient
 
-export const stockItemSelect = {
+const stockLineSelect = {
   skuId: true,
   name: true,
   variantLabel: true,
   skuCode: true,
   quantity: true,
+} as const
+
+export const stockItemSelect = {
+  ...stockLineSelect,
+  components: { orderBy: { sortOrder: "asc" }, select: stockLineSelect },
 } satisfies Prisma.OrderItemSelect
 
 type StockItem = Prisma.OrderItemGetPayload<{ select: typeof stockItemSelect }>
 type StockOrder = { id: string; status: OrderStatus; items: StockItem[] }
 
-const labelOf = ({ name, variantLabel, skuCode }: StockItem) =>
+const labelOf = ({
+  name,
+  variantLabel,
+  skuCode,
+}: Pick<StockItem, "name" | "variantLabel" | "skuCode">) =>
   [name, variantLabel && `(${variantLabel})`, skuCode].filter(Boolean).join(" ")
 
-/** SKU เดียวกันอยู่ได้หลายบรรทัด ต้องรวมก่อน ไม่งั้นแต่ละบรรทัดดูเหมือนของพอ */
+/** จำนวนของที่เลือกในเซ็ตเก็บเป็นต่อ 1 เซ็ต */
+const stockPartsOf = ({ components, ...item }: StockItem) => [
+  item,
+  ...components.map((component) => ({
+    ...component,
+    quantity: component.quantity * item.quantity,
+  })),
+]
+
+/** SKU เดียวกันอยู่ได้หลายบรรทัดและหลายเซ็ต ต้องรวมก่อน ไม่งั้นแต่ละบรรทัดดูเหมือนของพอ */
 const mergeItems = (items: StockItem[]) => {
   const merged = new Map<string, { label: string; quantity: number }>()
-  for (const item of items) {
+  for (const item of items.flatMap(stockPartsOf)) {
     if (!item.skuId) continue
     const quantity = (merged.get(item.skuId)?.quantity ?? 0) + item.quantity
     merged.set(item.skuId, { label: labelOf(item), quantity })

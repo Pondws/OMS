@@ -70,8 +70,9 @@ const image = z.object({
 
 const item = z.object({
   id: z.string(),
-  type: z.enum(["SKU", "CUSTOM"]),
+  type: z.enum(["SKU", "CUSTOM", "SET"]),
   skuId: z.string().nullable(),
+  setId: z.string().nullable(),
   name: z.string(),
   variantLabel: z.string().nullable(),
   skuCode: z.string().nullable(),
@@ -79,10 +80,23 @@ const item = z.object({
   cakeMessage: z.string().nullable(),
   unitPrice: money,
   quantity: z.number(),
-  /** ข้อมูลสำหรับแก้สินค้านี้ null = เค้กสั่งทำ หรือออเดอร์ที่แก้ไม่ได้ */
+  /** ของที่เลือกในเซ็ต ว่างเมื่อไม่ใช่เซ็ต */
+  components: z.array(
+    z.object({
+      /** null = ของตายตัว */
+      groupName: z.string().nullable(),
+      name: z.string(),
+      variantLabel: z.string().nullable(),
+      /** ต่อ 1 เซ็ต */
+      quantity: z.number(),
+      /** ต่อชิ้น รวมอยู่ใน `unitPrice` แล้ว */
+      extraPrice: money,
+    }),
+  ),
+  /** ข้อมูลสำหรับแก้สินค้าหรือเซ็ตนี้ null = เค้กสั่งทำ หรือออเดอร์ที่แก้ไม่ได้ */
   sale: z
     .object({
-      /** สต็อกหักยอดจองของออเดอร์อื่น */
+      /** สต็อกหักยอดจองของออเดอร์อื่น เซ็ตนับเป็นจำนวนเซ็ต */
       available: z.number(),
       /** มี = ไม่ได้ขายแล้ว เพิ่มจำนวนเกินนี้ไม่ได้ */
       maxQuantity: z.number().nullable(),

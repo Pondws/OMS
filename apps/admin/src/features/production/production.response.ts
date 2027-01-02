@@ -10,11 +10,20 @@ export const PRODUCTION_STEPS = ["IN_PRODUCTION", "READY"] as const
 const dateTime = z.iso.datetime()
 
 const item = z.object({
-  type: z.enum(["SKU", "CUSTOM"]),
+  type: z.enum(["SKU", "CUSTOM", "SET"]),
   name: z.string(),
   variantLabel: z.string().nullable(),
   quantity: z.number(),
   cakeMessage: z.string().nullable(),
+  /** ของที่เลือกในเซ็ต ว่างเมื่อไม่ใช่เซ็ต */
+  components: z.array(
+    z.object({
+      name: z.string(),
+      variantLabel: z.string().nullable(),
+      /** ต่อ 1 เซ็ต */
+      quantity: z.number(),
+    }),
+  ),
 })
 
 const listItem = z.object({

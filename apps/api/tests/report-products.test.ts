@@ -17,8 +17,15 @@ beforeEach(resetShop)
 const thai = (text: string) => new Date(`${text.replace(" ", "T")}+07:00`)
 const thaiToday = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
-/** `skuId` ไม่มี = เค้กสั่งทำ */
-type Item = { skuId?: string; price: number; quantity?: number; name?: string }
+/** ไม่มีทั้ง `skuId` และ `setId` = เค้กสั่งทำ, `picks` คือ SKU ที่เลือกในเซ็ต อย่างละ 1 ชิ้น */
+type Item = {
+  skuId?: string
+  setId?: string
+  picks?: string[]
+  price: number
+  quantity?: number
+  name?: string
+}
 
 const seedOrder = (
   at: string,
@@ -40,13 +47,26 @@ const seedOrder = (
       createdAt: thai("2020-01-01 12:00:00"),
       createdById: manager.userId,
       items: {
-        create: items.map(({ skuId, price, quantity = 1, name = "ชื่อตอนขาย" }) => ({
-          type: skuId ? ("SKU" as const) : ("CUSTOM" as const),
-          skuId,
-          name,
-          unitPrice: price.toFixed(2),
-          quantity,
-        })),
+        create: items.map(
+          ({ skuId, setId, picks = [], price, quantity = 1, name = "ชื่อตอนขาย" }) => ({
+            type: setId ? ("SET" as const) : skuId ? ("SKU" as const) : ("CUSTOM" as const),
+            skuId,
+            setId,
+            name,
+            unitPrice: price.toFixed(2),
+            quantity,
+            components: {
+              create: picks.map((pick) => ({
+                skuId: pick,
+                name: "คุกกี้",
+                skuCode: "COOKIE",
+                listPrice: "35.00",
+                extraPrice: "10.00",
+                quantity: 1,
+              })),
+            },
+          }),
+        ),
       },
       activities: {
         create: {
@@ -101,7 +121,9 @@ it("รวมทุก SKU และทุกราคาของสินค�
     itemsTotal: "1970.40",
     rows: [
       {
+        type: "PRODUCT",
         productId: small.productId,
+        setId: null,
         name: "CHOC",
         isDeleted: false,
         quantity: 6,
@@ -127,7 +149,9 @@ it("เค้กสั่งทำเป็นแถวเดียว และ
   const data = await report("2026-12-10")
   expect(data.rows).toEqual([
     {
+      type: "CUSTOM",
       productId: null,
+      setId: null,
       name: null,
       isDeleted: false,
       quantity: 3,
@@ -203,6 +227,64 @@ describe("ตรงกับรายงานยอดขาย", () => {
     ])
     expect(current).toMatchObject({ itemsTotal: "2250.00", discount: "150.00", sales: "2100.00" })
     expect([data.itemsTotal, sumOf(data.rows)]).toEqual([current.itemsTotal, current.itemsTotal])
+  })
+})
+
+describe("เซ็ต", () => {
+  const createSet = (name: string) => prisma.productSet.create({ data: { name, price: "590.00" } })
+
+  it("เป็นแถวเดียวไม่ว่าเลือกอะไร ไม่รวมกับเค้กสั่งทำ และไม่เพิ่มจำนวนของสินค้าเดี่ยว", async () => {
+    const [a, b] = [await createSku(0, "A"), await createSku(0, "B")]
+    const [set, other] = [await createSet("เซ็ตปีใหม่"), await createSet("เซ็ตเล็ก")]
+    await seedOrder(
+      "2026-12-10 10:00:00",
+      [
+        { setId: set.id, picks: [a.id, b.id], price: 610, quantity: 2 },
+        { setId: set.id, picks: [b.id], price: 600.5 },
+        { skuId: a.id, price: 350, quantity: 3 },
+        { price: 1200 },
+      ],
+      { discount: 100 },
+    )
+    await seedOrder("2026-12-10 11:00:00", [{ setId: other.id, picks: [a.id], price: 200 }])
+
+    const data = await report("2026-12-10")
+    expect(data.rows).toMatchObject([
+      {
+        type: "SET",
+        setId: set.id,
+        productId: null,
+        name: "เซ็ตปีใหม่",
+        isDeleted: false,
+        quantity: 3,
+        amount: "1820.50",
+      },
+      { type: "CUSTOM", setId: null, productId: null, quantity: 1, amount: "1200.00" },
+      { type: "PRODUCT", setId: null, productId: a.productId, quantity: 3, amount: "1050.00" },
+      { type: "SET", setId: other.id, quantity: 1, amount: "200.00" },
+    ])
+    const { current } = await salesReport("2026-12-10")
+    expect([data.itemsTotal, sumOf(data.rows)]).toEqual([current.itemsTotal, current.itemsTotal])
+  })
+
+  it("เปลี่ยนชื่อหรือลบเซ็ต ยอดเดิมยังอยู่ และเรียงชื่อรวมกับสินค้า", async () => {
+    const { id: skuId } = await createSku(0, "B")
+    const [renamed, deleted] = [await createSet("ชื่อเดิม"), await createSet("C")]
+    await seedOrder("2026-12-10 10:00:00", [
+      { setId: deleted.id, price: 100 },
+      { skuId, price: 100 },
+      { price: 100 },
+      { setId: renamed.id, price: 100 },
+    ])
+    await prisma.productSet.update({ where: { id: renamed.id }, data: { name: "A" } })
+    await prisma.productSet.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
+
+    expect((await report("2026-12-10")).rows).toMatchObject([
+      { type: "SET", name: "A", isDeleted: false },
+      { type: "PRODUCT", name: "B", isDeleted: false },
+      { type: "SET", name: "C", isDeleted: true },
+      { type: "CUSTOM", name: null, isDeleted: false },
+    ])
   })
 })
 

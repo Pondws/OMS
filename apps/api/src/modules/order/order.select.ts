@@ -1,4 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client"
+import { stockItemSelect } from "./order-stock"
 
 const moneySelect = {
   status: true,
@@ -81,14 +82,15 @@ export const orderDetailSelect = {
     select: {
       id: true,
       type: true,
-      skuId: true,
-      name: true,
-      variantLabel: true,
-      skuCode: true,
+      ...stockItemSelect,
+      setId: true,
       details: true,
       cakeMessage: true,
       unitPrice: true,
-      quantity: true,
+      components: {
+        orderBy: { sortOrder: "asc" },
+        select: { ...stockItemSelect.components.select, groupName: true, extraPrice: true },
+      },
       images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
     },
   },

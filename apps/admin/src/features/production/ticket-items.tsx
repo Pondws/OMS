@@ -1,7 +1,10 @@
 import { CardBody } from "@/components/shared/card-body"
 import { SignedImages } from "@/components/shared/signed-images"
 
+import { getPrepareText, getQuantityText } from "./production.display"
 import type { ProductionType } from "./production.types"
+
+const TYPE_TEXT = { CUSTOM: "เค้กสั่งทำ", SET: "เซ็ต" }
 
 type Props = {
   ticket: Pick<ProductionType.Ticket, "items" | "instructions">
@@ -21,13 +24,28 @@ function TicketItem({
         <div className="min-w-0 wrap-anywhere">
           <p className="text-xl font-semibold">{item.name}</p>
           <p className="text-base text-muted-foreground-strong">
-            {item.type === "CUSTOM" ? "เค้กสั่งทำ" : item.variantLabel}
+            {item.type === "SKU" ? item.variantLabel : TYPE_TEXT[item.type]}
           </p>
         </div>
-        <p className="shrink-0 text-xl font-semibold tabular-nums">
-          {item.quantity.toLocaleString()} ชิ้น
-        </p>
+        <p className="shrink-0 text-xl font-semibold tabular-nums">{getQuantityText(item)}</p>
       </div>
+
+      {item.components.length > 0 && (
+        <ul className="divide-y rounded-md bg-muted px-4 text-base">
+          {item.components.map(({ name, variantLabel, quantity }, index) => (
+            // ของในเซ็ตไม่มี id และลำดับมาจาก API
+            <li key={index} className="flex items-start justify-between gap-4 py-2">
+              <span className="min-w-0 wrap-anywhere">
+                {name}
+                {variantLabel && ` (${variantLabel})`}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                {getPrepareText(quantity, item.quantity)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {item.cakeMessage && (
         <div className="rounded-md border border-brand-yellow bg-brand-yellow-soft p-4">

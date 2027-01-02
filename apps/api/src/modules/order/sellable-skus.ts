@@ -22,12 +22,29 @@ const sellableWhere = ({ search }: GetSearchOptions): Prisma.ProductSkuWhereInpu
   }),
 })
 
-type SavedItem = { id: string; skuId: string | null; quantity: number }
+type SavedItem = {
+  id: string
+  skuId: string | null
+  setId: string | null
+  quantity: number
+  components: { skuId: string; quantity: number }[]
+}
 
-/** ข้อมูลที่ฟอร์มแก้ไขใช้กับสินค้าที่อยู่ในออเดอร์แล้ว ใช้กับออเดอร์ที่ยังไม่ตัดสต็อกเท่านั้น */
+/** จำนวนของแต่ละ SKU ใน 1 หน่วยของรายการ SKU เดียวกันอยู่ได้หลายกลุ่มในเซ็ต */
+const unitQuantities = ({ skuId, components }: SavedItem) => {
+  const quantities = new Map<string, number>(skuId ? [[skuId, 1]] : [])
+  for (const component of components) {
+    quantities.set(component.skuId, (quantities.get(component.skuId) ?? 0) + component.quantity)
+  }
+  return quantities
+}
+
+/** ข้อมูลที่ฟอร์มแก้ไขใช้กับสินค้าหรือเซ็ตที่อยู่ในออเดอร์แล้ว ใช้กับออเดอร์ที่ยังไม่ตัดสต็อกเท่านั้น */
 export const getItemSales = async (items: SavedItem[]) => {
-  const skuIds = items.flatMap(({ skuId }) => skuId ?? [])
-  const [skus, reserved] = await Promise.all([
+  const lines = items.map((item) => ({ ...item, perUnit: unitQuantities(item) }))
+  const skuIds = [...new Set(lines.flatMap(({ perUnit }) => [...perUnit.keys()]))]
+  const setIds = items.flatMap(({ setId }) => setId ?? [])
+  const [skus, sets, reserved] = await Promise.all([
     prisma.productSku.findMany({
       where: { id: { in: skuIds } },
       select: {
@@ -38,22 +55,33 @@ export const getItemSales = async (items: SavedItem[]) => {
         product: { select: { status: true, deletedAt: true } },
       },
     }),
+    setIds.length
+      ? prisma.productSet.findMany({
+          where: { id: { in: setIds }, status: "ACTIVE", deletedAt: null },
+          select: { id: true },
+        })
+      : [],
     getReservedQuantities(skuIds),
   ])
   const ownQuantity = (skuId: string) =>
-    items.reduce((sum, item) => (item.skuId === skuId ? sum + item.quantity : sum), 0)
+    lines.reduce((sum, { perUnit, quantity }) => sum + (perUnit.get(skuId) ?? 0) * quantity, 0)
+  const availableOf = ({ id, stock }: { id: string; stock: number }) =>
+    stock - (reserved.get(id) ?? 0) + ownQuantity(id)
 
   return new Map(
-    items.flatMap((item) => {
-      const sku = skus.find(({ id }) => id === item.skuId)
-      if (!sku) return []
+    lines.flatMap(({ id, setId, quantity, perUnit }) => {
+      const parts = skus.filter((sku) => perUnit.has(sku.id))
+      if (!parts.length) return []
+      const isSetOpen = !setId || sets.some((set) => set.id === setId)
       const sale = {
-        /** สต็อกหักยอดจองของออเดอร์อื่น */
-        available: sku.stock - (reserved.get(sku.id) ?? 0) + ownQuantity(sku.id),
+        /** สต็อกหักยอดจองของออเดอร์อื่น เซ็ตคิดจากของที่เลือกซึ่งเหลือน้อยที่สุด */
+        available: Math.min(
+          ...parts.map((sku) => Math.floor(availableOf(sku) / perUnit.get(sku.id)!)),
+        ),
         /** เพิ่มจำนวนได้ไม่เกินนี้ null = ไม่จำกัด */
-        maxQuantity: isSellable(sku) ? null : item.quantity,
+        maxQuantity: isSetOpen && parts.every(isSellable) ? null : quantity,
       }
-      return [[item.id, sale] as const]
+      return [[id, sale] as const]
     }),
   )
 }

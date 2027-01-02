@@ -84,6 +84,8 @@ const detail = {
       id: "i",
       type: "CUSTOM",
       skuId: null,
+      setId: null,
+      components: [],
       name: "เค้กวันเกิด",
       variantLabel: null,
       skuCode: null,
@@ -177,6 +179,25 @@ describe("orderApi", () => {
     const walkIn = { ...detail, customer: null, customerName: null, customerPhone: null }
     respond({ data: walkIn })
     await expect(orderApi.getById("a")).resolves.toStrictEqual(walkIn)
+  })
+
+  it("รายละเอียดรับรายการเซ็ต และถ้าไม่บอกของที่เลือกเป็น error", async () => {
+    const set = {
+      ...detail.items[0],
+      type: "SET",
+      setId: "s",
+      components: [
+        { groupName: null, name: "เค้ก", variantLabel: null, quantity: 1, extraPrice: "0.00" },
+      ],
+    }
+    const spy = vi.spyOn(apiClient, "get")
+    spy.mockResolvedValue({ data: { data: { ...detail, items: [set] } } })
+    await expect(orderApi.getById("a")).resolves.toMatchObject({ items: [set] })
+
+    spy.mockResolvedValue({
+      data: { data: { ...detail, items: [{ ...set, components: undefined }] } },
+    })
+    await expect(orderApi.getById("a")).rejects.toThrow()
   })
 
   it("รายละเอียดที่ไม่มีข้อมูลการแพ้เป็น error ไม่ใช่แสดงว่าไม่แพ้", async () => {
