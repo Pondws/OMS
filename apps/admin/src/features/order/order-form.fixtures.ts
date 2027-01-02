@@ -136,11 +136,17 @@ export const savedSetLine = (override: Partial<OrderType.Item> = {}): OrderType.
   cakeMessage: null,
   unitPrice: "625.00",
   quantity: 2,
-  sale: { available: 2, maxQuantity: null },
+  sale: { available: 2, maxQuantity: null, canChange: true },
   lineTotal: "1250.00",
   images: [],
   ...override,
 })
+
+/** เซ็ตที่บันทึกแล้วซึ่งเลือกตามที่ระบุจาก `cookieSet` */
+export const savedSetOf = (picks: SetPicks, override: Partial<OrderType.Item> = {}) => {
+  const { components, unitPrice } = toSetItem(cookieSet(), picks)
+  return savedSetLine({ components, unitPrice, ...override })
+}
 
 export const address = {
   id: "address-1",
@@ -221,7 +227,7 @@ export const orderDetail = (override: Partial<OrderType.Detail> = {}): OrderType
       cakeMessage: null,
       unitPrice: "450.00",
       quantity: 2,
-      sale: { available: 3, maxQuantity: null },
+      sale: { available: 3, maxQuantity: null, canChange: false },
       lineTotal: "900.00",
       images: [],
     },

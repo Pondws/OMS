@@ -1,8 +1,9 @@
 import isEqual from "lodash/isEqual"
 
+import { formatBaht } from "@/lib/format-money"
 import { satangToText, toSatang } from "@/lib/satang"
 
-import type { OrderFormItem, SetComponent, SetItem } from "./order-form.values"
+import type { OrderFormItem, SavedSetItem, SetComponent, SetItem } from "./order-form.values"
 import type { OrderType } from "./order.types"
 
 /** id ของกลุ่ม → SKU → จำนวนที่เลือก ไม่มีของตายตัว เพราะ API เติมเอง */
@@ -134,10 +135,67 @@ export const toSetItem = (set: OrderType.SellableSet, picks: SetPicks): SetItem 
   refusal: null,
 })
 
-/** เซ็ตเวอร์ชันเดียวกันที่เลือกเหมือนกันทุกชิ้น */
+/** จำนวนของแต่ละ SKU ไม่ว่ามาจากกลุ่มไหน กฎเดียวกับ `componentChanges` ของ API */
+const countSkus = (components: SetComponent[]) =>
+  components.reduce<Record<string, number>>(
+    (counts, { skuId, quantity }) => ({ ...counts, [skuId]: (counts[skuId] ?? 0) + quantity }),
+    {},
+  )
+
+const getSavedSet = (item?: SetItem | SavedSetItem) =>
+  item?.type === "SAVED_SET" ? item : item?.saved
+
+const hasSavedContents = (saved: SavedSetItem | undefined, components: SetComponent[]) =>
+  !!saved && isEqual(countSkus(saved.components), countSkus(components))
+
+/**
+ * รายการที่ได้เมื่อยืนยันของที่เลือก `item` คือรายการที่กำลังแก้
+ * เซ็ตที่บันทึกแล้วและเลือกเหมือนเดิมได้รายการเดิม ราคาที่ตกลงไว้จึงไม่เปลี่ยนตามเซ็ตล่าสุด
+ */
+export const chooseSet = (
+  set: OrderType.SellableSet,
+  picks: SetPicks,
+  item?: SetItem | SavedSetItem,
+): SetItem | SavedSetItem => {
+  const chosen = toSetItem(set, picks)
+  if (!item) return chosen
+  const { key, quantity } = item
+  const saved = getSavedSet(item)
+  if (!saved) return { ...chosen, key, quantity }
+  return hasSavedContents(saved, chosen.components)
+    ? { ...saved, quantity }
+    : { ...chosen, key, quantity, saved }
+}
+
+/** ราคาต่อเซ็ตที่จะได้เมื่อยืนยัน เทียบกับที่บอกลูกค้าไว้ (`null` = ยังไม่เคยบอกราคาอื่น) */
+export const getChoicePrice = (
+  set: OrderType.SellableSet,
+  picks: SetPicks,
+  item?: SetItem | SavedSetItem,
+) => {
+  const saved = getSavedSet(item)
+  const isRefused = item?.type === "SET" && item.refusal !== null
+  const isComplete = set.groups.every((group) => getGroupIssue(group, picks) === null)
+  const isSame = isComplete && hasSavedContents(saved, getComponents(set, picks))
+  return {
+    price: saved && isSame ? saved.unitPrice : getSetPrice(set, picks),
+    previousPrice: saved?.unitPrice ?? (isRefused ? item.unitPrice : null),
+    /** ของเหมือนที่บันทึกไว้ทุกชิ้น */
+    isSame,
+  }
+}
+
+export const getPriceChangeText = (previousPrice: string | null, price: string) =>
+  previousPrice === null || previousPrice === price
+    ? null
+    : `ราคาเดิม ${formatBaht(previousPrice)} ราคาใหม่ ${formatBaht(price)}`
+
+/** เซ็ตเวอร์ชันเดียวกันที่เลือกเหมือนกันทุกชิ้น ไม่นับเซ็ตที่บันทึกแล้ว เพราะแต่ละรายการมี id ในออเดอร์ */
 export const isSameSet = (a: OrderFormItem, b: OrderFormItem) =>
   a.type === "SET" &&
   b.type === "SET" &&
+  !a.saved &&
+  !b.saved &&
   a.setId === b.setId &&
   a.set.updatedAt === b.set.updatedAt &&
   isEqual(a.choices, b.choices)

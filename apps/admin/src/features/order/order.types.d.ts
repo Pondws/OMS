@@ -136,7 +136,8 @@ export namespace OrderType {
         | SkuItem
         /** สินค้าที่อยู่ในออเดอร์แล้ว ใช้ราคาเดิมเสมอจึงไม่ส่งราคา */
         | { type: "SAVED_SKU"; id: string; quantity: number }
-        | SetItem
+        /** มี id = เปลี่ยนของในเซ็ตที่อยู่ในออเดอร์แล้ว ซึ่งคิดราคาใหม่จากเซ็ตล่าสุด */
+        | (SetItem & { id?: string })
         /** เซ็ตที่อยู่ในออเดอร์แล้ว ใช้ของและราคาเดิมเสมอ */
         | { type: "SAVED_SET"; id: string; quantity: number }
         | (CustomItem & { id?: string })

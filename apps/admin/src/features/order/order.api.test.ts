@@ -343,6 +343,12 @@ describe("orderApi", () => {
     await expect(orderApi.getSellableSets({})).rejects.toThrow()
   })
 
+  it("เซ็ตล่าสุดตัวเดียวใช้รูปแบบเดียวกับรายการ", async () => {
+    const get = respond({ data: cookieSet() })
+    await expect(orderApi.getSellableSet("set-1")).resolves.toEqual(cookieSet())
+    expect(get).toHaveBeenCalledWith("/orders/sellable-sets/set-1")
+  })
+
   it("อัปโหลดรูปตัวอย่างไปที่เก็บส่วนตัว", async () => {
     const image = { url: "https://signed", path: "references/a.webp" }
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { data: [image] } })

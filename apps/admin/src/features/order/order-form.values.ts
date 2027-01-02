@@ -72,6 +72,8 @@ export type SetItem = SetFields & {
   /** เซ็ตเวอร์ชันที่ใช้เลือกของและแสดงราคา */
   set: OrderType.SellableSet
   choices: OrderType.SetChoice[]
+  /** มี = เปลี่ยนของของเซ็ตที่อยู่ในออเดอร์แล้ว เก็บรายการเดิมไว้ให้กลับไปใช้ได้ */
+  saved?: SavedSetItem
   /** API ไม่รับรายการนี้ เพราะเซ็ตหรือของที่เลือกเปลี่ยนไปหลังเพิ่ม */
   refusal:
     | { reason: "SET_CHANGED"; currentSet: OrderType.SellableSet | null }
@@ -83,6 +85,8 @@ export type SetItem = SetFields & {
 export type SavedSetItem = SetFields & {
   type: "SAVED_SET"
   saved: NonNullable<SkuItem["saved"]>
+  /** เซ็ตยังขายได้ จึงเปลี่ยนของได้ */
+  canChange: boolean
 }
 
 export type OrderFormItem = SkuItem | CustomItem | SetItem | SavedSetItem

@@ -37,6 +37,14 @@ export const orderQueries = {
       queryKey: [...ORDER.queryKey.all, "sellable-sets", params] as const,
       queryFn: () => orderApi.getSellableSets(params),
     }),
+  /** โหลดใหม่ทุกครั้งที่เปิดแผง แต่ไม่โหลดซ้ำระหว่างเลือก เพราะของที่เลือกอ้าง id ของกลุ่มในชุดที่เปิดมา */
+  sellableSet: (id: string) =>
+    queryOptions({
+      queryKey: [...ORDER.queryKey.all, "sellable-set", id] as const,
+      queryFn: () => orderApi.getSellableSet(id),
+      staleTime: Infinity,
+      gcTime: 0,
+    }),
   /** ไม่ตั้ง staleTime เพราะการแพ้อาหารของลูกค้าต้องเป็นข้อมูลล่าสุดทุกครั้งที่เปิด */
   detail: (id: string) =>
     queryOptions({

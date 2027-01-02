@@ -53,7 +53,9 @@ const toNewItem = (item: OrderFormItem): OrderType.CreateBody["items"] => {
 const toEditedItem = (item: OrderFormItem): OrderType.UpdateBody["items"][number] => {
   if (item.type === "CUSTOM")
     return { ...toCustomItem(item), ...(item.saved && { id: item.saved.id }) }
-  if (item.type === "SET") return toSetBody(item)
+  if (item.type === "SET") {
+    return { ...toSetBody(item), ...(item.saved && { id: item.saved.saved.id }) }
+  }
   const quantity = parseQuantity(item.quantity)
   if (item.type === "SAVED_SET") return { type: item.type, id: item.saved.id, quantity }
   if (!item.saved) return toSkuItem(item)

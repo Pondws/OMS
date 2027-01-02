@@ -103,6 +103,8 @@ const item = z.object({
       available: z.number(),
       /** มี = ไม่ได้ขายแล้ว เพิ่มจำนวนเกินนี้ไม่ได้ */
       maxQuantity: z.number().nullable(),
+      /** เปลี่ยนของในเซ็ตได้ สินค้าเดี่ยวเป็น false เสมอ */
+      canChange: z.boolean(),
     })
     .nullable(),
   lineTotal: money,
@@ -289,6 +291,7 @@ export const orderResponse = {
   created: z.object({ data: z.object({ id: z.string(), number: z.number() }) }),
   sellableSkus: z.object({ data: z.array(sellableSku) }),
   sellableSets: z.object({ data: z.array(sellableSet) }),
+  sellableSet: z.object({ data: sellableSet }),
   refused: z.object({ data: z.object({ items: z.array(refusedItem) }) }),
   files: z.object({ data: z.array(z.object({ url: z.string(), path: z.string() })) }),
 }

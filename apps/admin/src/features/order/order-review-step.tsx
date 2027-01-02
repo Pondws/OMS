@@ -9,7 +9,7 @@ import { formatThaiDateTime, toThaiDateTime } from "@/lib/day"
 import { formatBaht } from "@/lib/format-money"
 
 import { FulfillmentLabel } from "./fulfillment-label"
-import { CustomCakeDetails } from "./order-form-item"
+import { CustomCakeDetails, SetPriceChange } from "./order-form-item"
 import { getShortages } from "./order-form.items"
 import { ORDER_LENGTH } from "./order-form.schema"
 import type { OrderStepProps } from "./order-form.types"
@@ -87,6 +87,7 @@ export function OrderReviewStep({
                   {(item.type === "SET" || item.type === "SAVED_SET") && " เซ็ต"}
                 </span>
               </p>
+              <SetPriceChange item={item} />
               {(item.type === "SET" || item.type === "SAVED_SET") && (
                 <SetContents components={item.components} />
               )}

@@ -38,6 +38,11 @@ export const orderApi = {
     const res = await apiClient.get(`${PREFIX_ORDER}/sellable-sets`, { params })
     return response.sellableSets.parse(res.data).data
   },
+  /** เซ็ตล่าสุด ขายไม่ได้แล้วตอบ 404 */
+  getSellableSet: async (id: string) => {
+    const res = await apiClient.get(`${PREFIX_ORDER}/sellable-sets/${id}`)
+    return response.sellableSet.parse(res.data).data
+  },
   /** คืนตามลำดับไฟล์ */
   uploadReferences: async (files: File[]) =>
     response.files.parse(await postImages("/order-files", "references", files)).data,

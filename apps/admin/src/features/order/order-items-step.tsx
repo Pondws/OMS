@@ -10,19 +10,25 @@ import { Button } from "@/components/ui/button"
 
 import { CustomCakeSheet } from "./custom-cake-sheet"
 import { getEditButtonId, OrderFormItemCard } from "./order-form-item"
-import { acceptPrice, addSku, getShortages, restoreItem, saveSet } from "./order-form.items"
+import {
+  acceptPrice,
+  addSku,
+  getShortages,
+  restoreItem,
+  restoreSavedSet,
+  saveSet,
+} from "./order-form.items"
 import type { CustomCakeValues } from "./order-form.schema"
 import {
-  getCarriedPicks,
+  chooseSet,
   getDefaultPicks,
   getUsableSet,
   isFixedSet,
-  toSetItem,
   type SetPicks,
 } from "./order-form.sets"
 import { getOrderSummary } from "./order-form.summary"
 import type { OrderStepProps } from "./order-form.types"
-import type { CustomItem, OrderFormItem, SetItem } from "./order-form.values"
+import type { CustomItem, OrderFormItem, SavedSetItem, SetItem } from "./order-form.values"
 import { OrderSkuPicker } from "./order-sku-picker"
 import { KITCHEN_HINT } from "./order.const"
 import type { OrderType } from "./order.types"
@@ -41,7 +47,7 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
   const [isCakeOpen, setIsCakeOpen] = useState(false)
   const [editing, setEditing] = useState<CustomItem>()
   const [isSetOpen, setIsSetOpen] = useState(false)
-  const [choosing, setChoosing] = useState<SetChoosing & { item?: SetItem }>()
+  const [choosing, setChoosing] = useState<SetChoosing>()
   const listRef = useRef<HTMLElement>(null)
   const pickerRef = useRef<HTMLElement>(null)
   const shortages = getShortages(items, saved?.available)
@@ -64,37 +70,30 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
         : [...current, { type: "CUSTOM", key: crypto.randomUUID(), ...cake }],
     )
 
+  const openSet = (next: SetChoosing) => {
+    setChoosing(next)
+    setIsSetOpen(true)
+  }
+
   const addSet = (set: OrderType.SellableSet) => {
-    const picks = getDefaultPicks(set)
-    if (isFixedSet(set)) {
-      changeItems((current) => saveSet(current, toSetItem(set, picks)))
+    if (!isFixedSet(set)) {
+      openSet({ set })
       return
     }
-    setChoosing({ set, picks, isEditing: false })
-    setIsSetOpen(true)
+    changeItems((current) => saveSet(current, chooseSet(set, getDefaultPicks(set))))
   }
 
-  const editSet = (item: SetItem) => {
+  const editSet = (item: SetItem | SavedSetItem) => {
+    if (item.type === "SAVED_SET") {
+      openSet({ item })
+      return
+    }
     const set = getUsableSet(item)
-    if (!set) return
-    setChoosing({
-      set,
-      item,
-      picks: getCarriedPicks(set, item.components),
-      previousPrice: item.refusal ? item.unitPrice : undefined,
-      isEditing: true,
-    })
-    setIsSetOpen(true)
+    if (set) openSet({ set, item })
   }
 
-  const savePicks = (picks: SetPicks) => {
-    if (!choosing) return
-    const { set, item } = choosing
-    const chosen = toSetItem(set, picks)
-    changeItems((current) =>
-      saveSet(current, item ? { ...chosen, key: item.key, quantity: item.quantity } : chosen),
-    )
-  }
+  const savePicks = (set: OrderType.SellableSet, picks: SetPicks) =>
+    changeItems((current) => saveSet(current, chooseSet(set, picks, choosing?.item)))
 
   const getSetReturnFocus = () => {
     if (!choosing?.item) return pickerRef.current?.querySelector("input") ?? null
@@ -155,8 +154,9 @@ export function OrderItemsStep({ form, values, saved, createPreview, showUndo }:
                 onAcceptPrice={() => changeItems((current) => acceptPrice(current, item.key))}
                 onEdit={() => {
                   if (item.type === "CUSTOM") openCake(item)
-                  if (item.type === "SET") editSet(item)
+                  if (item.type === "SET" || item.type === "SAVED_SET") editSet(item)
                 }}
+                onRestore={() => changeItems((current) => restoreSavedSet(current, item.key))}
                 onRemove={() => removeItem(item, index)}
               />
             ))}
