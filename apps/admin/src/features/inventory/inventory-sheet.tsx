@@ -29,6 +29,7 @@ export function InventorySheet({ skuId, onClose }: Props) {
   const {
     data: detail,
     isFetching,
+    isFetchedAfterMount,
     isError,
     error,
     refetch,
@@ -105,6 +106,7 @@ export function InventorySheet({ skuId, onClose }: Props) {
               key={detail.id}
               skuId={detail.id}
               stock={detail.stock}
+              isLoaded={isFetchedAfterMount}
               canAdjust={canAdjust}
             />
           ) : (
